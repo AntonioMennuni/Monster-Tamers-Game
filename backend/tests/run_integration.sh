@@ -79,7 +79,7 @@ run_bruno '01-flusso'
 # real profile_read audit event and before XP crediting takes place.
 previous_reads="$(profile_read_count)"
 RUNNER_LOG="$(mktemp "${TMPDIR:-/tmp}/monster-tamers-integration-runner.XXXXXX")"
-docker "${COMPOSE[@]}" --profile tests run -T --no-deps --rm runner run integration/02-guasto --env integration-docker --bail >"$RUNNER_LOG" 2>&1 &
+"${COMPOSE[@]}" --profile tests run -T --no-deps --rm runner run integration/02-guasto --env integration-docker --bail >"$RUNNER_LOG" 2>&1 &
 RUNNER_PID=$!
 profile_read_observed=0
 for ((attempt=0; attempt<350; attempt++)); do
