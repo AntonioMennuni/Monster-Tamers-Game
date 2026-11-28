@@ -78,7 +78,7 @@ jobs:
       # Upload available reports even if an earlier step in this job failed.
       - name: Preserve analysis reports
         if: always()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: security-code-reports
           path: security-reports/
@@ -105,7 +105,7 @@ jobs:
       # Image scan reports are separate from test logs; upload available reports even after a failure.
       # This job scans images but does not publish them.
       - if: always()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: security-image-reports
           path: security-reports/
