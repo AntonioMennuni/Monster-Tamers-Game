@@ -1,0 +1,28 @@
+# Scopo: La rete e il percorso corretti non autorizzano una richiesta senza bearer.
+# Attesa: HTTP 401. Eseguire nell'ordine della cartella.
+{
+  "info": {
+    "name": "Accesso senza token",
+    "type": "http",
+    "seq": 4
+  },
+  "http": {
+    "method": "GET",
+    "url": "{{gatewayUrl}}/api/v1/players/{{securityPlayerId}}",
+    "headers": [
+      {
+        "name": "Authorization",
+        "value": ""
+      }
+    ]
+  },
+  "runtime": {
+    "assertions": [
+      {
+        "expression": "res.status",
+        "operator": "eq",
+        "value": "401"
+      }
+    ]
+  }
+}

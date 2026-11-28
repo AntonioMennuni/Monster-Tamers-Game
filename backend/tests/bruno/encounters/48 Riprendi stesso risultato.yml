@@ -1,0 +1,47 @@
+# Scopo: Riprendi stesso risultato.
+# Attesa HTTP 200: la richiesta viene gestita correttamente.
+# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
+# Usiamo l'ID dell'incontro pendente. Esito e premio devono restare gli stessi mentre si completano
+# gli effetti mancanti.
+# Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
+# della stessa cartella.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Riprendi stesso risultato"
+  type: "http"
+  seq: 48
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "POST"
+  url: "{{baseUrl}}/players/{{playerId}}/encounters/{{encounterId}}/resolve"
+  auth: "inherit"
+  body:
+    type: "json"
+    data: "{}"
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Riprendi stesso risultato", function () {
+        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
+        // Ricostruiamo lo snapshot salvato; deep.equal confronta i dati interni, non l'identita dell'oggetto.
+        expect(res.body.status).to.equal("completed"); expect(res.body.xp_after).to.equal(150); expect(res.body.rewards).to.deep.equal(JSON.parse(bru.getVar("rewardSnapshot")));
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

@@ -1,0 +1,40 @@
+# Scopo: Immagine JPEG epico pubblico.
+# Attesa HTTP 200.
+# Destinatario: Gateway reale, con servizi e database reali.
+# Stesse attese del test di componente, raggiunte attraverso il Gateway.
+# Eseguire nell'ordine numerico della fase indicata nella guida.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Immagine JPEG epico pubblico"
+  type: "http"
+  seq: 8
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "GET"
+  url: "{{catalogUrl}}/monsters/leviatano-cremisi/image"
+  auth: "inherit"
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Immagine JPEG epico pubblico", function () {
+        expect(res.headers["content-type"]).to.include("image/jpeg"); expect(Number(res.headers["content-length"])).to.be.greaterThan(1000);
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

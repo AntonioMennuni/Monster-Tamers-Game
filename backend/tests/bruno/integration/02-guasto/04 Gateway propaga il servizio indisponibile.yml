@@ -1,0 +1,40 @@
+# Scopo: Gateway propaga il servizio indisponibile.
+# Attesa HTTP 502.
+# Destinatario: Gateway reale, con servizi e database reali.
+# Giocatori e ora fermo realmente: il Gateway traduce l'errore di connessione in 502.
+# Eseguire nell'ordine numerico della fase indicata nella guida.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Gateway propaga il servizio indisponibile"
+  type: "http"
+  seq: 4
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "GET"
+  url: "{{gatewayUrl}}/api/v1/players/integration-recovery"
+  auth: "inherit"
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "502"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Gateway propaga il servizio indisponibile", function () {
+        expect(res.body.error).to.equal("upstream_error");
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

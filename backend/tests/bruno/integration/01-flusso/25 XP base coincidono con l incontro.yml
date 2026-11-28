@@ -1,0 +1,39 @@
+# Scopo: XP base coincidono con l incontro.
+# Attesa HTTP 200.
+# Destinatario: Gateway reale, con servizi e database reali.
+# Eseguire nell'ordine numerico della fase indicata nella guida.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "XP base coincidono con l incontro"
+  type: "http"
+  seq: 25
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "GET"
+  url: "{{gatewayUrl}}/api/v1/players/integration-player"
+  auth: "inherit"
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("XP base coincidono con l incontro", function () {
+        expect(res.body.xp).to.equal(JSON.parse(bru.getVar("encounterSnapshot")).xp_after);
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

@@ -1,0 +1,50 @@
+# Scopo: Avanzamento a 275.
+# Attesa HTTP 200: la richiesta viene gestita correttamente.
+# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
+# Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
+# della stessa cartella.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Avanzamento a 275"
+  type: "http"
+  seq: 19
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "POST"
+  url: "{{baseUrl}}/internal/players/{{playerId}}/xp"
+  auth: "inherit"
+  body:
+    type: "json"
+    data: |-
+      {
+        "encounter_id": "win-5",
+        "outcome": "win",
+        "xp_earned": 50
+      }
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Avanzamento a 275", function () {
+        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
+        // Confronto completo del contenuto di liste o oggetti, compresi valori e ordine degli elementi.
+        expect(res.body.xp_after).to.equal(275); expect(res.body.reward_thresholds).to.deep.equal([]);
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

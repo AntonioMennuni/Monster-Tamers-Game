@@ -1,0 +1,51 @@
+# Scopo: Squadra base 2v2.
+# Attesa HTTP 200.
+# Destinatario: Gateway reale, con servizi e database reali.
+# Incontri verifica il profilo in Giocatori e la proprieta dei mostri in Collezione.
+# Eseguire nell'ordine numerico della fase indicata nella guida.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Squadra base 2v2"
+  type: "http"
+  seq: 21
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "PUT"
+  url: "{{gatewayUrl}}/api/v1/players/integration-player/team"
+  auth: "inherit"
+  body:
+    type: "json"
+    data: |-
+      {
+        "monster_ids": [
+          "{{starterA}}",
+          "{{starterB}}"
+        ]
+      }
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Squadra base 2v2", function () {
+        expect(res.body.valid).to.equal(true);
+        expect(res.body.monster_ids).to.deep.equal(res.body.items.map(m => m.id));
+        bru.setVar("teamIds", JSON.stringify(res.body.monster_ids));
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

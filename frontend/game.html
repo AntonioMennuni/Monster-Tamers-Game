@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1524">
+  <title>Monster Tamer — Avventura</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="club-cards.css">
+  <link rel="stylesheet" href="club-theme.css">
+  <script src="prototype.js" defer></script>
+  <script src="gameplay.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Navigazione principale">
+      <a class="brand" href="#home" data-view="home" aria-label="Monster Tamer, home">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <span class="brand-name">monster<span>tamer</span></span>
+      </a>
+
+      <div class="nav-caption">IL TUO MONDO</div>
+      <nav class="main-nav">
+        <button class="nav-link active" data-view="home"><span class="nav-icon">⌂</span> Panoramica</button>
+        <button class="nav-link" data-view="catalog"><span class="nav-icon">◈</span> Catalogo</button>
+        <button class="nav-link" data-view="collection"><span class="nav-icon">▦</span> Collezione <span class="nav-count" data-player-monster-count>00</span></button>
+        <button class="nav-link" data-view="team"><span class="nav-icon">⚑</span> Squadra e incontri</button>
+        <button class="nav-link" data-view="history"><span class="nav-icon">◷</span> Storico</button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="guide-card">
+          <div class="guide-spark">✧</div>
+          <strong>La tua avventura<br>ti aspetta.</strong>
+          <span>Scopri il catalogo e<br>i mostri della tua collezione.</span>
+        </div>
+        <div class="profile-button" id="profile-auth" aria-label="Account giocatore">
+          <span class="avatar">✦</span><span class="profile-label"><b id="authenticated-name">Giocatore</b><small>Account connesso</small></span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="breadcrumb"><span>La tua avventura</span><span class="crumb-divider">/</span><b id="page-label">Panoramica</b></div>
+        <div class="top-actions">
+          <span class="gateway-status" id="gateway-status"><i></i> Connessione al Gateway…</span>
+          <button id="logout" class="signin-button" type="button">Esci</button>
+        </div>
+      </header>
+
+      <div class="preview-notice"><span>✦</span><span><b>La tua avventura</b> · Esplora, componi la squadra e affronta nuovi incontri.</span></div>
+
+      <section class="view active" id="view-home" aria-labelledby="welcome-title">
+        <div class="welcome-row">
+          <div>
+            <div class="eyebrow">CLUB EDITION · 40 MOSTRI, UNA SOLA PASSIONE</div>
+            <h1 id="welcome-title">Il tuo prossimo<br><span>fuoriclasse.</span></h1>
+            <p class="intro">I colori dei grandi club, lo spirito dei mostri.<br class="desktop-break"> Colleziona le card e prepara la tua squadra.</p>
+            <button class="button button-dark" type="button" data-go="catalog">Esplora il catalogo <span>→</span></button>
+          </div>
+          <div class="club-hero">
+            <div class="hero-club-copy"><span>IL CALCIO DIVENTA FANTASIA</span><h2>Una maglia.<br>Un mostro.<br>La tua squadra.</h2><p>Scopri il bestiario ispirato<br>ai club europei.</p></div>
+            <div class="hero-portrait" id="hero-monster" aria-label="La prima card del catalogo"></div>
+          </div>
+        </div>
+
+        <div class="section-heading"><div><div class="eyebrow">IL TUO PUNTO DI PARTENZA</div><h2>La tua avventura</h2></div><span class="heading-note">Il tuo cammino da tamer</span></div>
+        <div class="overview-grid">
+          <article class="overview-card collection-summary">
+            <div class="card-topline"><span class="card-icon pale-green">▦</span><span class="card-kicker">COLLEZIONE</span><button class="arrow-link" data-go="collection" aria-label="Apri collezione">↗</button></div>
+            <div class="metric"><span data-player-monster-count>00</span> <span>mostri</span></div><p>La tua collezione</p>
+            <div class="mini-monsters"><b>Solo i mostri assegnati al tuo profilo</b></div>
+          </article>
+          <article class="overview-card team-summary">
+            <div class="card-topline"><span class="card-icon pale-blue">◈</span><span class="card-kicker">CATALOGO</span><button class="arrow-link" data-go="catalog" aria-label="Apri catalogo">↗</button></div>
+            <div class="metric"><span id="home-catalog-count">—</span> <span>mostri</span></div><p>Disponibili nel gioco</p>
+            <div class="empty-slots"><b>Tutte le rarità, immagini e caratteristiche</b></div>
+          </article>
+          <article class="overview-card progress-summary">
+            <div class="card-topline"><span class="card-icon pale-orange">●</span><span class="card-kicker">ESPERIENZA</span></div>
+            <div class="metric"><b id="player-xp">—</b> <span>XP</span></div><p>Prossimo premio a <b id="next-reward">—</b> XP</p>
+          </article>
+        </div>
+
+        <div class="section-heading lower-heading"><div><div class="eyebrow">PRONTI A CONOSCERTI</div><h2>I tuoi mostri</h2></div><button class="text-link" data-go="collection">Vedi collezione <span>→</span></button></div>
+        <div class="monster-grid" id="home-monsters"></div>
+      </section>
+
+      <section class="view" id="view-collection" aria-labelledby="collection-title">
+        <div class="view-heading"><div><div class="eyebrow">IL TUO ALBUM DI FUORICLASSE</div><h1 id="collection-title">La collezione</h1><p>Maglie diverse, una sola squadra: la tua. Scegli chi portare in campo.</p></div><div class="collection-total"><b data-player-monster-count>00</b><span>mostri<br>posseduti</span></div></div>
+        <div class="toolbar"><div class="searchbox"><span>⌕</span><input id="collection-search" type="search" placeholder="Cerca mostro o club…" aria-label="Cerca nella collezione"></div><div class="filter-pills" role="group" aria-label="Filtra per rarità"><button class="filter-pill selected" data-collection-filter="tutti">Tutti <span id="collection-total">0</span></button><button class="filter-pill" data-collection-filter="comune">Comune</button><button class="filter-pill" data-collection-filter="raro">Raro</button><button class="filter-pill" data-collection-filter="epico">Epico</button></div></div>
+        <div class="monster-grid collection-grid" id="collection-monsters"></div>
+        <div class="catalog-note"><span>✧</span> Qui trovi i mostri della tua collezione.</div>
+      </section>
+
+      <section class="view" id="view-catalog" aria-labelledby="catalog-title">
+        <div class="view-heading"><div><span class="club-edition-tag">CLUB EDITION</span><h1 id="catalog-title">Il bestiario dei club</h1><p>40 identità, 40 maglie. Trova il tuo prossimo compagno di squadra.</p></div><div class="collection-total"><b id="catalog-count">00</b><span>mostri<br>nel catalogo</span></div></div>
+        <div class="toolbar"><div class="searchbox"><span>⌕</span><input id="catalog-search" type="search" placeholder="Cerca un club o una creatura…" aria-label="Cerca nel catalogo"></div><div class="filter-pills" role="group" aria-label="Filtra il catalogo per rarità"><button class="filter-pill selected" data-catalog-filter="tutti">Tutti <span id="catalog-filter-total">0</span></button><button class="filter-pill" data-catalog-filter="comune">Comune</button><button class="filter-pill" data-catalog-filter="raro">Raro</button><button class="filter-pill" data-catalog-filter="epico">Epico</button></div></div>
+        <div class="catalog-intro"><div class="rarity-legend"><span><i></i>22 comuni</span><span><i class="rare-dot"></i>12 rari</span><span><i class="epic-dot"></i>6 epici</span></div></div>
+        <div class="monster-grid collection-grid" id="catalog-monsters"></div>
+      </section>
+
+      <section class="view" id="view-team" aria-labelledby="team-title">
+        <div class="view-heading"><div><span class="club-edition-tag">PRIMA DELL'INCONTRO</span><h1 id="team-title">La tua formazione</h1><p>Scegli da uno a tre mostri. Il resto si decide in campo.</p></div></div>
+        <div class="prematch-heading"><div><div class="eyebrow">PRONTI A SCENDERE IN CAMPO</div><h2>La squadra selezionata</h2></div><span class="lineup-mode" id="lineup-mode">—</span></div>
+        <div class="lineup-pitch"><div class="lineup-grid" id="lineup-preview"></div><p class="prematch-note">Le card degli avversari saranno rivelate soltanto al termine dell'incontro.</p></div>
+        <div class="gameplay-actions"><button class="button button-outline" id="edit-team" type="button">Modifica formazione</button><button class="button button-outline" id="save-team" type="button">Salva squadra</button><button class="button button-dark" id="start-encounter" type="button">Inizia incontro →</button></div>
+        <details class="team-picker" id="team-picker" open><summary><b>Scegli dalla collezione</b><span>Apri / chiudi ↕</span></summary><p class="draft-counter">Modalità: <span id="encounter-options">—</span> · Selezionati: <b id="team-selection-count">0</b> / 3</p><div class="monster-grid" id="team-members"></div></details>
+      </section>
+      <section class="view" id="view-result" aria-labelledby="result-title">
+        <div class="view-heading"><div><span class="club-edition-tag">DOPO L'INCONTRO</span><h1 id="result-title">Il fischio finale</h1><p>Le due squadre, i loro punteggi e il tuo prossimo passo.</p></div></div>
+        <div class="encounter-result" id="encounter-result" aria-live="polite"></div>
+        <button class="button button-dark" id="resume-encounter" type="button" hidden>Riprendi incontro da completare</button>
+        <div class="gameplay-actions result-return"><button class="button button-outline" type="button" data-go="team">← Torna alla squadra</button><span>Ogni incontro, una nuova storia.</span><button class="button button-dark" type="button" data-go="history">Apri lo storico →</button></div>
+      </section>
+      <section class="view" id="view-history" aria-labelledby="history-title">
+        <div class="view-heading"><div><div class="eyebrow">LE TUE SFIDE</div><h1 id="history-title">Storico incontri</h1><p>Apri un incontro per consultare squadre, punteggi e progressi.</p></div></div>
+        <div id="encounter-history"></div>
+        <div class="gameplay-actions"><button class="button button-outline" id="history-prev" type="button">Precedenti</button><span id="history-page"></span><button class="button button-outline" id="history-next" type="button">Successivi</button></div>
+      </section>
+      <footer class="page-footer"><span>MONSTER TAMER</span><span>Una maglia, una storia, un mostro alla volta <b>✦</b></span></footer>
+    </main>
+  </div>
+  <dialog class="encounter-dialog" id="encounter-loading" aria-labelledby="encounter-loading-title">
+    <div class="encounter-spinner" aria-hidden="true"></div>
+    <h2 id="encounter-loading-title" tabindex="-1" autofocus>Incontro in corso</h2>
+  </dialog>
+  <dialog id="card-detail" class="card-detail-dialog" aria-labelledby="card-detail-title"><button class="dialog-close" id="card-detail-close" type="button" aria-label="Chiudi dettaglio">×</button><h2 id="card-detail-title">La card</h2><div id="card-detail-content"></div></dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

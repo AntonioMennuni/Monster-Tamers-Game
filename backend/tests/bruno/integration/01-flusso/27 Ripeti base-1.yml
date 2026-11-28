@@ -1,0 +1,46 @@
+# Scopo: Ripeti base-1.
+# Attesa HTTP 200.
+# Destinatario: Gateway reale, con servizi e database reali.
+# Stesso request_id: devono tornare lo stesso incontro, avversari e premio, con HTTP 200.
+# Eseguire nell'ordine numerico della fase indicata nella guida.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Ripeti base-1"
+  type: "http"
+  seq: 27
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "POST"
+  url: "{{gatewayUrl}}/api/v1/players/integration-player/encounters"
+  auth: "inherit"
+  body:
+    type: "json"
+    data: |-
+      {
+        "request_id": "base-1"
+      }
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Ripeti base-1", function () {
+        expect(res.body).to.deep.equal(JSON.parse(bru.getVar("encounterSnapshot")));
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

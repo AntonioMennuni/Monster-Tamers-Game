@@ -1,0 +1,47 @@
+# Scopo: Accredito senza giocatore.
+# Attesa HTTP 404: la risorsa richiesta non esiste per il giocatore o nel catalogo.
+# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Accredito senza giocatore"
+  type: "http"
+  seq: 17
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "POST"
+  url: "{{baseUrl}}/internal/players/nonexistent-component-player/xp"
+  auth: "inherit"
+  body:
+    type: "json"
+    data: |-
+      {
+        "encounter_id": "bad",
+        "outcome": "win",
+        "xp_earned": 50
+      }
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "404"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Accredito senza giocatore", function () {
+        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
+        expect(res.body.error).to.equal("player_not_found");
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

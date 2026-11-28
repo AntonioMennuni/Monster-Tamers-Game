@@ -1,0 +1,47 @@
+# Scopo: Catalogo invalid_json.
+# Attesa HTTP 502: una dipendenza fallisce o restituisce una risposta che il servizio non puo usare.
+# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
+# Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
+# della stessa cartella.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Catalogo invalid_json"
+  type: "http"
+  seq: 37
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "POST"
+  url: "{{baseUrl}}/players/{{playerId}}/encounters"
+  auth: "inherit"
+  body:
+    type: "json"
+    data: |-
+      {
+        "request_id": "bad-invalid_json"
+      }
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "502"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Catalogo invalid_json", function () {
+        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
+        expect(res.body.error).to.equal("upstream_unavailable");
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

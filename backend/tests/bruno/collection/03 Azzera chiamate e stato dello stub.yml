@@ -1,0 +1,42 @@
+# Scopo: Azzera chiamate e stato dello stub.
+# Attesa HTTP 200: la richiesta viene gestita correttamente.
+# Destinatario: stub di prova. Questa richiesta prepara lo scenario o osserva le chiamate e gli
+# effetti simulati.
+# Si azzera soltanto la memoria dello stub; il database del componente rimane separato e non viene
+# cancellato.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Azzera chiamate e stato dello stub"
+  type: "http"
+  seq: 3
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "POST"
+  url: "{{stubUrl}}/__reset"
+  auth: "inherit"
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Azzera chiamate e stato dello stub", function () {
+        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
+        expect(res.body.calls).to.equal(0);
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

@@ -1,0 +1,47 @@
+# Scopo: Servizio pronto.
+# Attesa HTTP 200: la richiesta viene gestita correttamente.
+# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
+# Preparazione: viene generato un playerId nuovo in memoria, riutilizzato dalle richieste successive
+# della sequenza.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Servizio pronto"
+  type: "http"
+  seq: 1
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "GET"
+  url: "{{baseUrl}}/health"
+  auth: "inherit"
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "before-request"
+      code: |-
+        // Preparazione delle variabili prima dell'invio della richiesta.
+        // Conserviamo valori in memoria per le richieste successive, senza modificare gli ambienti sul disco.
+        bru.setVar("playerId", "component-" + Date.now() + "-" + Math.random().toString(16).slice(2, 9));
+    -
+      type: "tests"
+      code: |-
+        test("Servizio pronto", function () {
+        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
+        expect(res.body.status).to.equal("ok");
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

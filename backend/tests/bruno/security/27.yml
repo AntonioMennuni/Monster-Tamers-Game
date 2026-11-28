@@ -1,0 +1,26 @@
+# Scopo: Il formato JPEG non deve rendere pubblico l'endpoint protetto delle immagini.
+# Attesa: HTTP 401. Eseguire tutta la cartella security in ordine.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "JPEG senza token rifiutato"
+  type: "http"
+  seq: 27
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "GET"
+  url: "{{gatewayUrl}}/api/v1/catalog/monsters/braciacoda/image"
+  headers:
+    -
+      name: "Authorization"
+      value: ""
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "401"
+  scripts: []

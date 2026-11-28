@@ -1,0 +1,49 @@
+# Scopo: Completa incontro dopo riavvio.
+# Attesa HTTP 200.
+# Destinatario: Gateway reale, con servizi e database reali.
+# Si completano gli effetti pendenti tramite API reali; la soglia 150 produce un solo premio.
+# Eseguire nell'ordine numerico della fase indicata nella guida.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Completa incontro dopo riavvio"
+  type: "http"
+  seq: 5
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "POST"
+  url: "{{gatewayUrl}}/api/v1/players/integration-recovery/encounters/{{encounterId}}/resolve"
+  auth: "inherit"
+  body:
+    type: "json"
+    data: "{}"
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Completa incontro dopo riavvio", function () {
+        const pending = JSON.parse(bru.getVar("pendingSnapshot"));
+        expect(res.body.status).to.equal("completed"); expect(res.body.xp_after).to.equal(150);
+        for (const key of ["encounter_id","request_id","player_team","opponent_team","player_score","opponent_score","outcome","upgrades"]) expect(res.body[key]).to.deep.equal(pending[key]);
+        expect(res.body.rewards).to.have.length(1); expect(res.body.rewards[0].threshold_xp).to.equal(150);
+        expect(res.body.rewards[0].status).to.equal("assigned");
+        expect(res.body).not.to.have.property("last_error");
+        bru.setVar("encounterSnapshot", JSON.stringify(res.body));
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

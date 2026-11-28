@@ -1,0 +1,174 @@
+# Ambiente di prova di Collezione: servizio reale e database dedicato.
+# Il nome del progetto separa container e rete da quelli del backend normale.
+name: "monster-component-collection"
+services:
+  # MySQL reale del componente; queste credenziali appartengono solo ai test.
+  database:
+    image: "monster-tamers-mysql:8.4.13"
+    environment:
+      MYSQL_DATABASE: "component_db"
+      MYSQL_USER: "component"
+      MYSQL_PASSWORD_FILE: /run/secrets/db-password
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db-root-password
+    command: ["--require-secure-transport=ON", "--ssl-cert=/run/secrets/server.crt", "--ssl-key=/run/secrets/server.key"]
+    secrets:
+    - source: mysql-component-cert
+      target: server.crt
+    - source: mysql-component-key
+      target: server.key
+    # I dati sono temporanei: fermare il container elimina questo filesystem in memoria.
+    - source: component-db-password
+      target: db-password
+    - source: component-db-root-password
+      target: db-root-password
+    tmpfs:
+    - /var/lib/mysql:uid=999,gid=999,mode=0700
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - MYSQL_PWD=$$(cat /run/secrets/db-root-password) mysqladmin ping -uroot --silent
+      interval: "3s"
+      timeout: "3s"
+      retries: 60
+      start_period: "15s"
+  # Stessa implementazione applicativa del prototipo, chiamata direttamente dai test.
+    user: mysql
+    build:
+      context: ..
+      dockerfile: backend/mysql/Dockerfile
+  service:
+    build:
+      context: ..
+      dockerfile: backend/us06/Dockerfile
+    environment:
+      DB_HOST: "database"
+      DB_NAME: "component_db"
+      DB_USER: "component"
+      REQUEST_TIMEOUT_SECONDS: "0.4"
+      # Il Catalogo viene sostituito dallo stub, configurabile dai casi di prova.
+      US10_URL: "https://dependencies:5000"
+      INITIAL_COMMON_MONSTERS: "3"
+      TLS_CERT_FILE: "/run/secrets/server.crt"
+      TLS_KEY_FILE: "/run/secrets/server.key"
+      TLS_CA_BUNDLE: "/run/secrets/ca-bundle.pem"
+      DB_TLS_CA_FILE: "/run/secrets/mysql-ca.pem"
+      JWT_PUBLIC_KEY_FILE: /run/secrets/jwt-public.pem
+      DATA_KEY_FILE: /run/secrets/data-key
+      SERVICE_TOKEN_FILE: /run/secrets/component-token
+      DB_PASSWORD_FILE: /run/secrets/db-password
+    secrets:
+    - source: us06-cert
+      target: server.crt
+    - source: us06-key
+      target: server.key
+    - source: tls-ca-bundle
+      target: ca-bundle.pem
+    - source: mysql-component-cert
+      target: mysql-ca.pem
+    # La porta del componente e disponibile soltanto sul computer locale.
+    - source: component-jwt-public
+      target: jwt-public.pem
+    - source: us06-data-key
+      target: data-key
+    - source: component-token
+      target: component-token
+    - source: component-db-password
+      target: db-password
+    ports:
+    - "127.0.0.1:5102:5000"
+    # service_healthy attende che le risorse necessarie rispondano ai loro healthcheck.
+    depends_on:
+      database:
+        condition: "service_healthy"
+      dependencies:
+        condition: "service_healthy"
+    healthcheck:
+      test:
+      - "CMD"
+      - "python"
+      - "-c"
+      - "import ssl,urllib.request; c=ssl.create_default_context(cafile='/run/secrets/ca-bundle.pem'); urllib.request.urlopen('https://localhost:5000/health', context=c,
+        timeout=2)"
+      interval: "3s"
+      timeout: "3s"
+      retries: 40
+      start_period: "10s"
+  # In questo ruolo lo stub fornisce il catalogo e simula i suoi guasti.
+  dependencies:
+    build: "./tests/dependency-stub"
+    environment:
+      STUB_ROLE: "catalog"
+      TLS_CERT_FILE: "/run/secrets/server.crt"
+      TLS_KEY_FILE: "/run/secrets/server.key"
+    secrets:
+    - source: dependency-stub-cert
+      target: server.crt
+    - source: dependency-stub-key
+      target: server.key
+    - source: tls-ca-bundle
+      target: ca-bundle.pem
+    ports:
+    - "127.0.0.1:5202:5000"
+    healthcheck:
+      test:
+      - "CMD"
+      - "python"
+      - "-c"
+      - "import ssl,urllib.request; c=ssl.create_default_context(cafile='/run/secrets/ca-bundle.pem'); urllib.request.urlopen('https://localhost:5000/health', context=c,
+        timeout=2)"
+      interval: "3s"
+      timeout: "3s"
+      retries: 40
+      start_period: "10s"
+  # Il profilo tests avvia Bruno solo quando richiesto esplicitamente nei comandi della guida.
+  runner:
+    profiles:
+    - "tests"
+    image: "monster-tamers-bruno:4.3.0"
+    build:
+      context: ".."
+      dockerfile: "backend/tests/bruno-runner/Dockerfile"
+    depends_on:
+      service:
+        condition: "service_healthy"
+    environment:
+      NODE_EXTRA_CA_CERTS: /run/secrets/ca-bundle.pem
+      TOKEN_FILE: /run/secrets/component-token
+    secrets:
+    - source: tls-ca-bundle
+      target: ca-bundle.pem
+    # Esegue la cartella di questo componente con gli indirizzi interni Docker.
+    # --bail ferma la sequenza al primo fallimento, evitando controlli su dati non preparati.
+    - source: component-token
+      target: component-token
+    command:
+    - "run"
+    - "collection"
+    - "--env"
+    - "collection-docker"
+    - "--bail"
+secrets:
+  mysql-component-cert:
+    file: ./secrets/mysql-component/server.crt
+  mysql-component-key:
+    file: ./secrets/mysql-component/server.key
+  us06-cert:
+    file: ./secrets/us06/server.crt
+  us06-key:
+    file: ./secrets/us06/server.key
+  dependency-stub-cert:
+    file: ./secrets/dependency-stub/server.crt
+  dependency-stub-key:
+    file: ./secrets/dependency-stub/server.key
+  tls-ca-bundle:
+    file: ./secrets/ca-bundle.pem
+  us06-data-key:
+    file: ./secrets/us06-data-key
+  component-jwt-public:
+    file: ./secrets/component-jwt-public.pem
+  component-token:
+    file: ./secrets/component-token
+  component-db-password:
+    file: ./secrets/mysql-component/password
+  component-db-root-password:
+    file: ./secrets/mysql-component/root-password

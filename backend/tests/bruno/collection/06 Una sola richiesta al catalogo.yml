@@ -1,0 +1,43 @@
+# Scopo: Una sola richiesta al catalogo.
+# Attesa HTTP 200: la richiesta viene gestita correttamente.
+# Destinatario: stub di prova. Questa richiesta prepara lo scenario o osserva le chiamate e gli
+# effetti simulati.
+# La prima inizializzazione consulta lo stub, la seconda riconosce i dati gia creati e non lo
+# richiama.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Una sola richiesta al catalogo"
+  type: "http"
+  seq: 6
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "GET"
+  url: "{{stubUrl}}/__calls"
+  auth: "inherit"
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Una sola richiesta al catalogo", function () {
+        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
+        // Controlliamo anche quante risorse o chiamate sono presenti, non soltanto un singolo valore.
+        expect(res.body).to.have.length(1); expect(res.body[0].path).to.equal("/monsters");
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

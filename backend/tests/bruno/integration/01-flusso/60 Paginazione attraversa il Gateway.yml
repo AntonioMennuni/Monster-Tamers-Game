@@ -1,0 +1,39 @@
+# Scopo: Paginazione attraversa il Gateway.
+# Attesa HTTP 200.
+# Destinatario: Gateway reale, con servizi e database reali.
+# Eseguire nell'ordine numerico della fase indicata nella guida.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Paginazione attraversa il Gateway"
+  type: "http"
+  seq: 60
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "GET"
+  url: "{{gatewayUrl}}/api/v1/players/integration-winner/encounters?limit=2&offset=1"
+  auth: "inherit"
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Paginazione attraversa il Gateway", function () {
+        expect(res.body.count).to.equal(4); expect(res.body.items).to.deep.equal(JSON.parse(bru.getVar("historySnapshot")).slice(1,3));
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

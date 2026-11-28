@@ -1,0 +1,54 @@
+services:
+  mysql-us06:
+    volumes: !reset []
+    tmpfs:
+    - /var/lib/mysql:uid=999,gid=999,mode=0700
+  mysql-us10:
+    volumes: !reset []
+    tmpfs:
+    - /var/lib/mysql:uid=999,gid=999,mode=0700
+  mysql-players:
+    volumes: !reset []
+    tmpfs:
+    - /var/lib/mysql:uid=999,gid=999,mode=0700
+  mysql-us14:
+    volumes: !reset []
+    tmpfs:
+    - /var/lib/mysql:uid=999,gid=999,mode=0700
+  mysql-auth:
+    volumes: !reset []
+    tmpfs:
+    - /var/lib/mysql:uid=999,gid=999,mode=0700
+  api-gateway:
+    ports: !override
+    - 127.0.0.1:5400:8000
+  runner:
+    profiles:
+    - tests
+    image: monster-tamers-bruno:4.3.0
+    build:
+      context: ..
+      dockerfile: backend/tests/bruno-runner/Dockerfile
+    networks:
+    - services
+    environment:
+      NODE_EXTRA_CA_CERTS: /run/secrets/ca-bundle.pem
+    secrets:
+    - source: tls-ca-bundle
+      target: ca-bundle.pem
+    - source: test-admin-password
+      target: test-admin-password
+    - source: expired-token
+      target: expired-token
+    command:
+    - run
+    - security
+    - --env
+    - integration-docker
+    - --bail
+volumes: !reset {}
+secrets:
+  test-admin-password:
+    file: ./secrets/test-admin-password
+  expired-token:
+    file: ./secrets/expired-token

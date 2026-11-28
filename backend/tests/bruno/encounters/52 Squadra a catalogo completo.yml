@@ -1,0 +1,41 @@
+# Scopo: Squadra a catalogo completo.
+# Attesa HTTP 200: la richiesta viene gestita correttamente.
+# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
+# Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
+# della stessa cartella.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Squadra a catalogo completo"
+  type: "http"
+  seq: 52
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "PUT"
+  url: "{{baseUrl}}/players/{{playerId}}/team"
+  auth: "inherit"
+  body:
+    type: "json"
+    data: |-
+      {
+        "monster_ids": [
+          "common-a"
+        ]
+      }
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

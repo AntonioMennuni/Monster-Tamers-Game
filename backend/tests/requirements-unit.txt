@@ -1,0 +1,4 @@
+# Strumenti dei test: non vengono installati nelle immagini del gioco.
+pytest==9.2.0
+# Stesse dipendenze applicative per importare le funzioni dei servizi senza avviarli.
+-r ../players/requirements.txt

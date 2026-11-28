@@ -1,0 +1,98 @@
+# Optional load-test environment. Combine this file with docker-compose.yml.
+# Requires Docker Compose 2.24.4+ for !reset and !override.
+services:
+  # Keep load-test data isolated from the persistent prototype volumes.
+  mysql-us06:
+    volumes: !reset []
+    tmpfs:
+    - /var/lib/mysql:uid=999,gid=999,mode=0700
+  mysql-us10:
+    volumes: !reset []
+    tmpfs:
+    - /var/lib/mysql:uid=999,gid=999,mode=0700
+  mysql-players:
+    volumes: !reset []
+    tmpfs:
+    - /var/lib/mysql:uid=999,gid=999,mode=0700
+  mysql-us14:
+    volumes: !reset []
+    tmpfs:
+    - /var/lib/mysql:uid=999,gid=999,mode=0700
+
+  api-gateway:
+    # Do not occupy the prototype's host port 8000.
+    ports: !override ["127.0.0.1:5301:8000"]
+
+  prepare-load:
+    profiles: [load]
+    build: ./tests/load
+    environment:
+      LOAD_PLAYER_COUNT: "30"
+      GATEWAY_URL: https://api-gateway:8000
+      PLAYERS_URL: https://players:5000
+      TLS_CA_BUNDLE: /run/secrets/ca-bundle.pem
+    # La preparazione e Locust condividono gli ID senza montare cartelle del PC.
+    volumes:
+    - load-fixtures:/fixtures
+    secrets:
+    - source: tls-ca-bundle
+      target: ca-bundle.pem
+    - source: load-password-key
+      target: load-password-key
+    networks: [services]
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    restart: "no"
+
+  locust:
+    profiles: [load]
+    # Lo scenario viene copiato nell'immagine anche se il progetto e su Drive.
+    build:
+      context: ./tests/load
+      dockerfile: Dockerfile.locust
+    working_dir: /mnt/locust
+    command:
+    - -f
+    - /mnt/locust/locustfile.py
+    - --host
+    - https://api-gateway:8000
+    - --web-host
+    - 0.0.0.0
+    - --web-port
+    - "8089"
+    - --csv
+    - /results/locust
+    - --html
+    - /results/report.html
+    ports:
+    - "127.0.0.1:8089:8089"
+    volumes:
+    - load-fixtures:/mnt/locust/fixtures:ro
+    - load-results:/results
+    secrets:
+    - source: tls-ca-bundle
+      target: ca-bundle.pem
+    - source: load-password-key
+      target: load-password-key
+    networks: [services]
+    depends_on:
+      prepare-load:
+        condition: service_completed_successfully
+    restart: "no"
+
+# I database restano temporanei; questi volumi contengono solo fixture e report.
+# !override esclude i volumi MySQL definiti nel Compose ordinario.
+  mysql-auth:
+    volumes: !reset []
+    tmpfs:
+    - /var/lib/mysql:uid=999,gid=999,mode=0700
+  auth:
+    environment:
+      AUTH_RATE_LIMIT: '120'
+volumes: !override
+  load-fixtures:
+  load-results:
+secrets:
+  load-password-key:
+    file: ./secrets/load-password-key

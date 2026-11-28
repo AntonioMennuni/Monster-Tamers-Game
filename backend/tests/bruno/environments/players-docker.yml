@@ -1,0 +1,10 @@
+# Ambiente del runner Docker: usa i nomi dei container nella rete isolata del componente.
+# baseUrl indica il servizio reale; stubUrl, se presente, indica il suo sostituto HTTP controllabile.
+name: "players-docker"
+variables:
+  -
+    name: "baseUrl"
+    value: "https://service:5000"
+  -
+    name: "accessToken"
+    value: ""

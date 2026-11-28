@@ -1,0 +1,43 @@
+# Scopo: Nessuna consegna a catalogo completo.
+# Attesa HTTP 200: la richiesta viene gestita correttamente.
+# Destinatario: stub di prova. Questa richiesta prepara lo scenario o osserva le chiamate e gli
+# effetti simulati.
+# Nel registro non deve esserci POST /rewards: US-14 registra localmente il catalogo esaurito.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Nessuna consegna a catalogo completo"
+  type: "http"
+  seq: 54
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "GET"
+  url: "{{stubUrl}}/__calls"
+  auth: "inherit"
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Nessuna consegna a catalogo completo", function () {
+        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
+        // filter seleziona soltanto i mostri o le chiamate che soddisfano la condizione indicata.
+        // Controlliamo anche quante risorse o chiamate sono presenti, non soltanto un singolo valore.
+        expect(res.body.filter(c=>c.path.endsWith("/rewards"))).to.have.length(0);
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

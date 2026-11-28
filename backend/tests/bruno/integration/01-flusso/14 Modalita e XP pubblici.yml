@@ -1,0 +1,40 @@
+# Scopo: Modalita e XP pubblici.
+# Attesa HTTP 200.
+# Destinatario: Gateway reale, con servizi e database reali.
+# Eseguire nell'ordine numerico della fase indicata nella guida.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Modalita e XP pubblici"
+  type: "http"
+  seq: 14
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "GET"
+  url: "{{gatewayUrl}}/api/v1/encounter-options"
+  auth: "inherit"
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Modalita e XP pubblici", function () {
+        expect(res.body.items.map(m => m.team_size)).to.deep.equal([1,2,3]);
+        expect(res.body.xp).to.deep.equal({win:50,draw:25,loss:0});
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

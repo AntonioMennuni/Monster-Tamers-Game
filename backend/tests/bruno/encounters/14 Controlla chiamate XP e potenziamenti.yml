@@ -1,0 +1,53 @@
+# Scopo: Controlla chiamate XP e potenziamenti.
+# Attesa HTTP 200: la richiesta viene gestita correttamente.
+# Destinatario: stub di prova. Questa richiesta prepara lo scenario o osserva le chiamate e gli
+# effetti simulati.
+# Interroghiamo il registro dello stub: il successo richiede anche invii corretti, non soltanto una
+# risposta positiva al client.
+# Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
+# della stessa cartella.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Controlla chiamate XP e potenziamenti"
+  type: "http"
+  seq: 14
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "GET"
+  url: "{{stubUrl}}/__calls"
+  auth: "inherit"
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Controlla chiamate XP e potenziamenti", function () {
+        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
+        // filter seleziona soltanto i mostri o le chiamate che soddisfano la condizione indicata.
+        // Controlliamo anche quante risorse o chiamate sono presenti, non soltanto un singolo valore.
+        const events=res.body.filter(c=>c.path.endsWith("/xp")); expect(events).to.have.length(1); expect(events[0].body.xp_earned).to.equal(50);
+        expect(events[0].body.encounter_id).to.equal(bru.getVar("encounterId"));
+        // filter seleziona soltanto i mostri o le chiamate che soddisfano la condizione indicata.
+        // every deve risultare true: la condizione deve valere per tutti gli elementi della lista.
+        // Controlliamo anche quante risorse o chiamate sono presenti, non soltanto un singolo valore.
+        const upgrades=res.body.filter(c=>c.path.endsWith("/upgrade")); expect(upgrades).to.have.length(2); expect(upgrades.every(c=>c.body.amount===10)).to.equal(true);
+        // Conserviamo valori in memoria per le richieste successive, senza modificare gli ambienti sul disco.
+        bru.setVar("callCount",res.body.length);
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

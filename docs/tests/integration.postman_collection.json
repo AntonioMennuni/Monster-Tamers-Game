@@ -1,0 +1,3262 @@
+{
+  "info": {
+    "name": "Monster Tamers - integrazione",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "gatewayUrl",
+      "value": "https://localhost:5300"
+    },
+    {
+      "key": "catalogUrl",
+      "value": "https://localhost:5300/api/v1/catalog"
+    }
+  ],
+  "item": [
+    {
+      "name": "01-flusso",
+      "item": [
+        {
+          "name": "01 Gateway pronto",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/health",
+            "description": "Scopo: Gateway pronto.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\n\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Gateway pronto\", function(){",
+                  "pm.expect(pm.response.json().status).to.equal(\"ok\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 Catalogo pubblico",
+          "request": {
+            "method": "GET",
+            "url": "{{catalogUrl}}/monsters",
+            "description": "Scopo: Catalogo pubblico.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nStesse attese del test di componente, raggiunte attraverso il Gateway.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Catalogo pubblico\", function(){",
+                  "pm.expect(pm.response.json().count).to.equal(40);",
+                  "pm.expect(pm.response.json().items).to.have.length(40);",
+                  "pm.expect(pm.response.json().items.filter(m => m.rarity === \"comune\")).to.have.length(22);",
+                  "pm.expect(pm.response.json().items.filter(m => m.rarity === \"raro\")).to.have.length(12);",
+                  "pm.expect(pm.response.json().items.filter(m => m.rarity === \"epico\")).to.have.length(6);",
+                  "// I metadati sono di presentazione; i 40 ID e la distribuzione restano quelli del gioco.",
+                  "pm.expect(new Set(pm.response.json().items.map(m => m.id)).size).to.equal(40);",
+                  "pm.expect(pm.response.json().items.map(m => m.club_rank).sort((a,b) => a-b)).to.deep.equal(Array.from({length:40}, (_,i) => i+1));",
+                  "for (const monster of pm.response.json().items) {",
+                  "  pm.expect(monster.name).to.be.a(\"string\").and.not.to.equal(\"\");",
+                  "  pm.expect(monster.club).to.be.a(\"string\").and.not.to.equal(\"\");",
+                  "  pm.expect(monster.club_country).to.be.a(\"string\").and.not.to.equal(\"\");",
+                  "  pm.expect(monster.club_monogram).to.be.a(\"string\").and.not.to.equal(\"\");",
+                  "  const expectedRarity = monster.club_rank <= 6 ? \"epico\" : monster.club_rank <= 18 ? \"raro\" : \"comune\";",
+                  "  pm.expect(monster.rarity).to.equal(expectedRarity);",
+                  "}",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 Filtro raro pubblico",
+          "request": {
+            "method": "GET",
+            "url": "{{catalogUrl}}/monsters?rarity=raro",
+            "description": "Scopo: Filtro raro pubblico.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nStesse attese del test di componente, raggiunte attraverso il Gateway.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Filtro raro pubblico\", function(){",
+                  "pm.expect(pm.response.json().count).to.equal(12); pm.expect(pm.response.json().items.every(m => m.rarity === \"raro\")).to.equal(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 Rarita non valida pubblico",
+          "request": {
+            "method": "GET",
+            "url": "{{catalogUrl}}/monsters?rarity=leggendario",
+            "description": "Scopo: Rarita non valida pubblico.\nAttesa HTTP 400.\nDestinatario: Gateway reale, con servizi e database reali.\nStesse attese del test di componente, raggiunte attraverso il Gateway.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function() { pm.response.to.have.status(400); });",
+                  "pm.test(\"Rarita non valida pubblico\", function(){",
+                  "pm.expect(pm.response.json().error).to.equal(\"invalid_rarity\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 Dettagli Diavolo di Manchester pubblico",
+          "request": {
+            "method": "GET",
+            "url": "{{catalogUrl}}/monsters/braciacoda",
+            "description": "Scopo: Dettagli Diavolo di Manchester pubblico.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nStesse attese del test di componente, raggiunte attraverso il Gateway.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Dettagli Diavolo di Manchester pubblico\", function(){",
+                  "pm.expect(pm.response.json().id).to.equal(\"braciacoda\");",
+                  "pm.expect(pm.response.json().name).to.equal(\"Diavolo di Manchester\");",
+                  "pm.expect(pm.response.json().club).to.equal(\"Manchester United\");",
+                  "pm.expect(pm.response.json().club_rank).to.equal(24);",
+                  "pm.expect(pm.response.json().stats).to.deep.equal({forza:95, salute:170, velocita:70, resistenza:260});",
+                  "pm.expect(pm.response.json().image_url).to.include(\"braciacoda/image\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 Mostro assente pubblico",
+          "request": {
+            "method": "GET",
+            "url": "{{catalogUrl}}/monsters/non-esiste",
+            "description": "Scopo: Mostro assente pubblico.\nAttesa HTTP 404.\nDestinatario: Gateway reale, con servizi e database reali.\nStesse attese del test di componente, raggiunte attraverso il Gateway.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function() { pm.response.to.have.status(404); });",
+                  "pm.test(\"Mostro assente pubblico\", function(){",
+                  "pm.expect(pm.response.json().error).to.equal(\"monster_not_found\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 Immagine JPEG comune pubblico",
+          "request": {
+            "method": "GET",
+            "url": "{{catalogUrl}}/monsters/braciacoda/image",
+            "description": "Scopo: Immagine JPEG comune pubblico.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nStesse attese del test di componente, raggiunte attraverso il Gateway.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Immagine JPEG comune pubblico\", function(){",
+                  "pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"image/jpeg\"); pm.expect(Number(pm.response.headers.get(\"Content-Length\"))).to.be.greaterThan(1000);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 Immagine JPEG epico pubblico",
+          "request": {
+            "method": "GET",
+            "url": "{{catalogUrl}}/monsters/leviatano-cremisi/image",
+            "description": "Scopo: Immagine JPEG epico pubblico.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nStesse attese del test di componente, raggiunte attraverso il Gateway.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Immagine JPEG epico pubblico\", function(){",
+                  "pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"image/jpeg\"); pm.expect(Number(pm.response.headers.get(\"Content-Length\"))).to.be.greaterThan(1000);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 Immagine JPEG raro pubblico",
+          "request": {
+            "method": "GET",
+            "url": "{{catalogUrl}}/monsters/frostalto/image",
+            "description": "Scopo: Immagine JPEG raro pubblico.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nStesse attese del test di componente, raggiunte attraverso il Gateway.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Immagine JPEG raro pubblico\", function(){",
+                  "pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"image/jpeg\"); pm.expect(Number(pm.response.headers.get(\"Content-Length\"))).to.be.greaterThan(1000);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 Immagine assente pubblico",
+          "request": {
+            "method": "GET",
+            "url": "{{catalogUrl}}/monsters/non-esiste/image",
+            "description": "Scopo: Immagine assente pubblico.\nAttesa HTTP 404.\nDestinatario: Gateway reale, con servizi e database reali.\nStesse attese del test di componente, raggiunte attraverso il Gateway.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function() { pm.response.to.have.status(404); });",
+                  "pm.test(\"Immagine assente pubblico\", function(){",
+                  "pm.expect(pm.response.json().error).to.equal(\"monster_not_found\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 Snapshot del catalogo reale",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/catalog/monsters",
+            "description": "Scopo: Snapshot del catalogo reale.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nIl catalogo reale permette di controllare avversari, statistiche iniziali e premi.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Snapshot del catalogo reale\", function(){",
+                  "",
+                  "pm.expect(pm.response.json().count).to.equal(40);",
+                  "pm.collectionVariables.set(\"catalogSnapshot\", JSON.stringify(pm.response.json().items));",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 Profilo integration-player a 0 XP",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-player",
+            "description": "Scopo: Profilo integration-player a 0 XP.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nVerifica che il totale persista in Giocatori e che gli XP non vengano consumati dai premi.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Profilo integration-player a 0 XP\", function(){",
+                  "",
+                  "// Il totale viene letto da Giocatori passando dal Gateway, dopo gli effetti di Incontri.",
+                  "pm.expect(pm.response.json().player_id).to.equal(\"integration-player\");",
+                  "pm.expect(pm.response.json().xp).to.equal(0);",
+                  "pm.expect(pm.response.json().next_reward_at).to.equal(150);",
+                  "pm.expect(pm.response.json()).not.to.have.property(\"pending_rewards\");",
+                  "pm.collectionVariables.set(\"xpBefore\", pm.response.json().xp);",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13 Collezione iniziale preparata",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-player/collection",
+            "description": "Scopo: Collezione iniziale preparata.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nIl servizio prepare crea esplicitamente profilo e collezione iniziale tramite le API interne prima che inizi la suite.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Collezione iniziale preparata\", function(){",
+                  "",
+                  "pm.expect(pm.response.json().items).to.have.length(3);",
+                  "pm.expect(pm.response.json().items.every(m => m.rarity === \"comune\")).to.equal(true);",
+                  "pm.expect(new Set(pm.response.json().items.map(m => m.id)).size).to.equal(3);",
+                  "const catalog = JSON.parse(pm.collectionVariables.get(\"catalogSnapshot\"));",
+                  "for (const monster of pm.response.json().items) pm.expect(monster.stats).to.deep.equal(catalog.find(m => m.id === monster.id).stats);",
+                  "pm.collectionVariables.set(\"starterA\", pm.response.json().items[0].id); pm.collectionVariables.set(\"starterB\", pm.response.json().items[1].id); pm.collectionVariables.set(\"starterC\", pm.response.json().items[2].id);",
+                  "pm.collectionVariables.set(\"notOwned\", catalog.find(m => !pm.response.json().items.some(owned => owned.id === m.id)).id);",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14 Modalita e XP pubblici",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/encounter-options",
+            "description": "Scopo: Modalita e XP pubblici.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\n\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Modalita e XP pubblici\", function(){",
+                  "",
+                  "pm.expect(pm.response.json().items.map(m => m.team_size)).to.deep.equal([1,2,3]);",
+                  "pm.expect(pm.response.json().xp).to.deep.equal({win:50,draw:25,loss:0});",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15 Salva bozza vuota",
+          "request": {
+            "method": "PUT",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-player/team",
+            "description": "Scopo: Salva bozza vuota.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\n\nEseguire nell'ordine numerico della fase indicata nella guida.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"monster_ids\": []}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Salva bozza vuota\", function(){",
+                  "pm.expect(pm.response.json().valid).to.equal(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16 Bozza vuota non combatte",
+          "request": {
+            "method": "POST",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-player/encounters",
+            "description": "Scopo: Bozza vuota non combatte.\nAttesa HTTP 400.\nDestinatario: Gateway reale, con servizi e database reali.\n\nEseguire nell'ordine numerico della fase indicata nella guida.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"request_id\": \"empty\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function() { pm.response.to.have.status(400); });",
+                  "pm.test(\"Bozza vuota non combatte\", function(){",
+                  "pm.expect(pm.response.json().error).to.equal(\"invalid_team\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17 Mostro non posseduto",
+          "request": {
+            "method": "PUT",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-player/team",
+            "description": "Scopo: Mostro non posseduto.\nAttesa HTTP 400.\nDestinatario: Gateway reale, con servizi e database reali.\nL'errore generato da Incontri deve arrivare al client con codice e contenuto corretti.\nEseguire nell'ordine numerico della fase indicata nella guida.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"monster_ids\": [\"{{notOwned}}\"]}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function() { pm.response.to.have.status(400); });",
+                  "pm.test(\"Mostro non posseduto\", function(){",
+                  "pm.expect(pm.response.json().error).to.equal(\"invalid_team\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18 Duplicato nella squadra",
+          "request": {
+            "method": "PUT",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-player/team",
+            "description": "Scopo: Duplicato nella squadra.\nAttesa HTTP 400.\nDestinatario: Gateway reale, con servizi e database reali.\nL'errore generato da Incontri deve arrivare al client con codice e contenuto corretti.\nEseguire nell'ordine numerico della fase indicata nella guida.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"monster_ids\": [\"{{starterA}}\", \"{{starterA}}\"]}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function() { pm.response.to.have.status(400); });",
+                  "pm.test(\"Duplicato nella squadra\", function(){",
+                  "pm.expect(pm.response.json().error).to.equal(\"invalid_team\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19 Squadra oltre tre",
+          "request": {
+            "method": "PUT",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-player/team",
+            "description": "Scopo: Squadra oltre tre.\nAttesa HTTP 400.\nDestinatario: Gateway reale, con servizi e database reali.\nL'errore generato da Incontri deve arrivare al client con codice e contenuto corretti.\nEseguire nell'ordine numerico della fase indicata nella guida.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"monster_ids\": [\"{{starterA}}\", \"{{starterB}}\", \"{{starterC}}\", \"{{notOwned}}\"]}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function() { pm.response.to.have.status(400); });",
+                  "pm.test(\"Squadra oltre tre\", function(){",
+                  "pm.expect(pm.response.json().error).to.equal(\"invalid_team\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "20 Errori non cambiano la bozza",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-player/team",
+            "description": "Scopo: Errori non cambiano la bozza.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\n\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Errori non cambiano la bozza\", function(){",
+                  "pm.expect(pm.response.json().monster_ids).to.deep.equal([]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "21 Squadra base 2v2",
+          "request": {
+            "method": "PUT",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-player/team",
+            "description": "Scopo: Squadra base 2v2.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nIncontri verifica il profilo in Giocatori e la proprieta dei mostri in Collezione.\nEseguire nell'ordine numerico della fase indicata nella guida.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"monster_ids\": [\"{{starterA}}\", \"{{starterB}}\"]}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Squadra base 2v2\", function(){",
+                  "",
+                  "pm.expect(pm.response.json().valid).to.equal(true);",
+                  "pm.expect(pm.response.json().monster_ids).to.deep.equal(pm.response.json().items.map(m => m.id));",
+                  "pm.collectionVariables.set(\"teamIds\", JSON.stringify(pm.response.json().monster_ids));",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "22 Client non decide l esito",
+          "request": {
+            "method": "POST",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-player/encounters",
+            "description": "Scopo: Client non decide l esito.\nAttesa HTTP 400.\nDestinatario: Gateway reale, con servizi e database reali.\n\nEseguire nell'ordine numerico della fase indicata nella guida.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"request_id\": \"forged\", \"outcome\": \"win\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function() { pm.response.to.have.status(400); });",
+                  "pm.test(\"Client non decide l esito\", function(){",
+                  "pm.expect(pm.response.json().error).to.equal(\"invalid_request\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "23 Fotografa collezione integration-player",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-player/collection",
+            "description": "Scopo: Fotografa collezione integration-player.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nSnapshot di prova: i dati sono letti dal vero servizio Collezione.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Fotografa collezione integration-player\", function(){",
+                  "",
+                  "// Questa copia rappresenta i mostri posseduti prima dell'azione successiva.",
+                  "pm.expect(pm.response.json().count).to.equal(pm.response.json().items.length);",
+                  "pm.expect(new Set(pm.response.json().items.map(m => m.id)).size).to.equal(pm.response.json().count);",
+                  "pm.collectionVariables.set(\"ownedBefore\", JSON.stringify(pm.response.json().items));",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "24 Incontro base con avversari casuali",
+          "request": {
+            "method": "POST",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-player/encounters",
+            "description": "Scopo: Incontro base con avversari casuali.\nAttesa HTTP 201.\nDestinatario: Gateway reale, con servizi e database reali.\nIl risultato puo variare: controlliamo formula, squadre, XP e potenziamenti sugli avversari effettivamente estratti.\nEseguire nell'ordine numerico della fase indicata nella guida.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"request_id\": \"base-1\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function() { pm.response.to.have.status(201); });",
+                  "pm.test(\"Incontro base con avversari casuali\", function(){",
+                  "",
+                  "const result = pm.response.json();",
+                  "const catalog = JSON.parse(pm.collectionVariables.get(\"catalogSnapshot\"));",
+                  "const owned = JSON.parse(pm.collectionVariables.get(\"ownedBefore\"));",
+                  "const weights = {forza:7, salute:6, velocita:3, resistenza:5};",
+                  "const score = m => Math.floor(Object.entries(weights).reduce((sum,[key,w]) => sum + m.stats[key]*w, 0) / 21 + 0.5);",
+                  "const ids = result.player_team.map(m => m.id);",
+                  "pm.expect(ids).to.deep.equal(JSON.parse(pm.collectionVariables.get(\"teamIds\")));",
+                  "pm.expect(result.opponent_team).to.have.length(ids.length);",
+                  "pm.expect(new Set(result.opponent_team.map(m => m.id)).size).to.equal(ids.length);",
+                  "// Ogni avversario deve provenire dal catalogo reale ed essere diverso dai mostri schierati.",
+                  "for (const enemy of result.opponent_team) {",
+                  "  const original = catalog.find(m => m.id === enemy.id);",
+                  "  pm.expect(original).not.to.equal(undefined);",
+                  "  pm.expect(ids.includes(enemy.id)).to.equal(false);",
+                  "  pm.expect(enemy.stats).to.deep.equal(original.stats);",
+                  "  pm.expect(enemy.score).to.equal(score(enemy));",
+                  "}",
+                  "for (const member of result.player_team) {",
+                  "  pm.expect(member.stats).to.deep.equal(owned.find(m => m.id === member.id).stats);",
+                  "  pm.expect(member.score).to.equal(score(member));",
+                  "}",
+                  "const playerScore = result.player_team.reduce((sum,m) => sum + score(m), 0);",
+                  "const opponentScore = result.opponent_team.reduce((sum,m) => sum + score(m), 0);",
+                  "pm.expect(result.player_score).to.equal(playerScore);",
+                  "pm.expect(result.opponent_score).to.equal(opponentScore);",
+                  "const difference = playerScore - opponentScore;",
+                  "const outcome = difference > 0 ? \"win\" : difference === 0 ? \"draw\" : \"loss\";",
+                  "pm.expect(result.outcome).to.equal(outcome);",
+                  "pm.expect(result.xp_earned).to.equal({win:50, draw:25, loss:0}[outcome]);",
+                  "const percent = {comune:10, raro:5, epico:2};",
+                  "const upgrades = difference > 0 ? result.player_team.map(m => ({monster_id:m.id, amount:Math.floor(difference*percent[m.rarity]/100 + 0.5)})) : [];",
+                  "pm.expect(result.upgrades).to.deep.equal(upgrades);",
+                  "",
+                  "pm.expect(result.status).to.equal(\"completed\");",
+                  "const beforeXP = Number(pm.collectionVariables.get(\"xpBefore\"));",
+                  "pm.expect(result.xp_after).to.equal(beforeXP + result.xp_earned);",
+                  "// Verifichiamo l'attraversamento delle soglie, anche quando il totale supera 150.",
+                  "const thresholds = [];",
+                  "for (let step = Math.floor(beforeXP/150)+1; step <= Math.floor(result.xp_after/150); step++) thresholds.push(step*150);",
+                  "pm.expect(result.rewards.map(r => r.threshold_xp)).to.deep.equal(thresholds);",
+                  "for (const reward of result.rewards) {",
+                  "  if (owned.length === catalog.length) {",
+                  "    pm.expect(reward.status).to.equal(\"exhausted\"); pm.expect(reward.monster).to.equal(null);",
+                  "  } else {",
+                  "    pm.expect(reward.status).to.equal(\"assigned\");",
+                  "    pm.expect(owned.some(m => m.id === reward.monster.id)).to.equal(false);",
+                  "    pm.expect(reward.monster.stats).to.deep.equal(catalog.find(m => m.id === reward.monster.id).stats);",
+                  "  }",
+                  "}",
+                  "pm.collectionVariables.set(\"encounterSnapshot\", JSON.stringify(result));",
+                  "pm.collectionVariables.set(\"encounterId\", result.encounter_id);",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "25 XP base coincidono con l incontro",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-player",
+            "description": "Scopo: XP base coincidono con l incontro.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\n\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"XP base coincidono con l incontro\", function(){",
+                  "",
+                  "pm.expect(pm.response.json().xp).to.equal(JSON.parse(pm.collectionVariables.get(\"encounterSnapshot\")).xp_after);",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "26 Controlla effetti in Collezione integration-player",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-player/collection",
+            "description": "Scopo: Controlla effetti in Collezione integration-player.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nVerifica incrementi, massimali, nuovi premi e assenza di duplicati nel database di Collezione.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Controlla effetti in Collezione integration-player\", function(){",
+                  "",
+                  "const encounter = JSON.parse(pm.collectionVariables.get(\"encounterSnapshot\"));",
+                  "const before = JSON.parse(pm.collectionVariables.get(\"ownedBefore\"));",
+                  "const assigned = encounter.rewards.filter(r => r.status === \"assigned\");",
+                  "pm.expect(pm.response.json().count).to.equal(before.length + assigned.length);",
+                  "pm.expect(new Set(pm.response.json().items.map(m => m.id)).size).to.equal(pm.response.json().count);",
+                  "const caps = {",
+                  "  comune:{forza:200,salute:300,velocita:150,resistenza:500},",
+                  "  raro:{forza:400,salute:500,velocita:320,resistenza:750},",
+                  "  epico:{forza:600,salute:750,velocita:500,resistenza:1000}",
+                  "};",
+                  "// Partiamo dagli snapshot PRIMA dell'incontro: anche dopo un recupero l'incremento deve comparire una sola volta.",
+                  "for (const previous of before) {",
+                  "  const actual = pm.response.json().items.find(m => m.id === previous.id);",
+                  "  const upgrade = encounter.upgrades.find(u => u.monster_id === previous.id);",
+                  "  const original = encounter.player_team.find(m => m.id === previous.id) || previous;",
+                  "  const expected = {...original.stats};",
+                  "  if (upgrade) for (const key of Object.keys(expected)) expected[key] = Math.min(caps[previous.rarity][key], expected[key]+upgrade.amount);",
+                  "  pm.expect(actual.stats).to.deep.equal(expected);",
+                  "}",
+                  "for (const reward of assigned) {",
+                  "  pm.expect(pm.response.json().items.find(m => m.id === reward.monster.id).stats).to.deep.equal(reward.monster.stats);",
+                  "}",
+                  "pm.collectionVariables.set(\"collectionAfter\", JSON.stringify(pm.response.json().items));",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "27 Ripeti base-1",
+          "request": {
+            "method": "POST",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-player/encounters",
+            "description": "Scopo: Ripeti base-1.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nStesso request_id: devono tornare lo stesso incontro, avversari e premio, con HTTP 200.\nEseguire nell'ordine numerico della fase indicata nella guida.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"request_id\": \"base-1\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Ripeti base-1\", function(){",
+                  "pm.expect(pm.response.json()).to.deep.equal(JSON.parse(pm.collectionVariables.get(\"encounterSnapshot\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "28 Collezione invariata dopo base-1",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-player/collection",
+            "description": "Scopo: Collezione invariata dopo base-1.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nLa ripetizione non deve applicare nuovamente gli incrementi o consegnare un secondo premio.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Collezione invariata dopo base-1\", function(){",
+                  "pm.expect(pm.response.json().items).to.deep.equal(JSON.parse(pm.collectionVariables.get(\"collectionAfter\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "29 Storico base contiene un solo incontro",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-player/encounters",
+            "description": "Scopo: Storico base contiene un solo incontro.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\n\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Storico base contiene un solo incontro\", function(){",
+                  "pm.expect(pm.response.json().count).to.equal(1); pm.expect(pm.response.json().items[0]).to.deep.equal(JSON.parse(pm.collectionVariables.get(\"encounterSnapshot\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "30 Fotografa collezione integration-winner",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner/collection",
+            "description": "Scopo: Fotografa collezione integration-winner.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nSnapshot di prova: i dati sono letti dal vero servizio Collezione.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Fotografa collezione integration-winner\", function(){",
+                  "",
+                  "// Questa copia rappresenta i mostri posseduti prima dell'azione successiva.",
+                  "pm.expect(pm.response.json().count).to.equal(pm.response.json().items.length);",
+                  "pm.expect(new Set(pm.response.json().items.map(m => m.id)).size).to.equal(pm.response.json().count);",
+                  "pm.collectionVariables.set(\"ownedBefore\", JSON.stringify(pm.response.json().items));",
+                  "",
+                  "// La fixture ha potenziato gli epici in ordine di ID: usiamo lo stesso ordine.",
+                  "const epics = pm.response.json().items.filter(m => m.rarity === \"epico\").sort((a,b) => a.id.localeCompare(b.id));",
+                  "pm.expect(epics.length).to.be.at.least(1);",
+                  "pm.collectionVariables.set(\"epicA\", epics[0].id);",
+                  "if (epics.length >= 3) { pm.collectionVariables.set(\"epicB\", epics[1].id); pm.collectionVariables.set(\"epicC\", epics[2].id); }",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "31 Profilo integration-winner a 125 XP",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner",
+            "description": "Scopo: Profilo integration-winner a 125 XP.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nVerifica che il totale persista in Giocatori e che gli XP non vengano consumati dai premi.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Profilo integration-winner a 125 XP\", function(){",
+                  "",
+                  "// Il totale viene letto da Giocatori passando dal Gateway, dopo gli effetti di Incontri.",
+                  "pm.expect(pm.response.json().player_id).to.equal(\"integration-winner\");",
+                  "pm.expect(pm.response.json().xp).to.equal(125);",
+                  "pm.expect(pm.response.json().next_reward_at).to.equal(150);",
+                  "pm.expect(pm.response.json()).not.to.have.property(\"pending_rewards\");",
+                  "pm.collectionVariables.set(\"xpBefore\", pm.response.json().xp);",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "32 Salva squadra vincente 1 da 1",
+          "request": {
+            "method": "PUT",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner/team",
+            "description": "Scopo: Salva squadra vincente 1 da 1.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nIncontri verifica il profilo in Giocatori e la proprieta dei mostri in Collezione.\nEseguire nell'ordine numerico della fase indicata nella guida.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"monster_ids\": [\"{{epicA}}\"]}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Salva squadra vincente 1 da 1\", function(){",
+                  "",
+                  "pm.expect(pm.response.json().valid).to.equal(true);",
+                  "pm.expect(pm.response.json().monster_ids).to.deep.equal(pm.response.json().items.map(m => m.id));",
+                  "pm.collectionVariables.set(\"teamIds\", JSON.stringify(pm.response.json().monster_ids));",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "33 Fotografa collezione integration-winner",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner/collection",
+            "description": "Scopo: Fotografa collezione integration-winner.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nSnapshot di prova: i dati sono letti dal vero servizio Collezione.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Fotografa collezione integration-winner\", function(){",
+                  "",
+                  "// Questa copia rappresenta i mostri posseduti prima dell'azione successiva.",
+                  "pm.expect(pm.response.json().count).to.equal(pm.response.json().items.length);",
+                  "pm.expect(new Set(pm.response.json().items.map(m => m.id)).size).to.equal(pm.response.json().count);",
+                  "pm.collectionVariables.set(\"ownedBefore\", JSON.stringify(pm.response.json().items));",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "34 Vittoria 1 in 1v1 totale 175",
+          "request": {
+            "method": "POST",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner/encounters",
+            "description": "Scopo: Vittoria 1 in 1v1 totale 175.\nAttesa HTTP 201.\nDestinatario: Gateway reale, con servizi e database reali.\nAttesi 175 XP; i premi sono uno a 175 e uno a 325, per le soglie 150 e 300.\nEseguire nell'ordine numerico della fase indicata nella guida.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"request_id\": \"winner-1\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function() { pm.response.to.have.status(201); });",
+                  "pm.test(\"Vittoria 1 in 1v1 totale 175\", function(){",
+                  "",
+                  "const result = pm.response.json();",
+                  "const catalog = JSON.parse(pm.collectionVariables.get(\"catalogSnapshot\"));",
+                  "const owned = JSON.parse(pm.collectionVariables.get(\"ownedBefore\"));",
+                  "const weights = {forza:7, salute:6, velocita:3, resistenza:5};",
+                  "const score = m => Math.floor(Object.entries(weights).reduce((sum,[key,w]) => sum + m.stats[key]*w, 0) / 21 + 0.5);",
+                  "const ids = result.player_team.map(m => m.id);",
+                  "pm.expect(ids).to.deep.equal(JSON.parse(pm.collectionVariables.get(\"teamIds\")));",
+                  "pm.expect(result.opponent_team).to.have.length(ids.length);",
+                  "pm.expect(new Set(result.opponent_team.map(m => m.id)).size).to.equal(ids.length);",
+                  "// Ogni avversario deve provenire dal catalogo reale ed essere diverso dai mostri schierati.",
+                  "for (const enemy of result.opponent_team) {",
+                  "  const original = catalog.find(m => m.id === enemy.id);",
+                  "  pm.expect(original).not.to.equal(undefined);",
+                  "  pm.expect(ids.includes(enemy.id)).to.equal(false);",
+                  "  pm.expect(enemy.stats).to.deep.equal(original.stats);",
+                  "  pm.expect(enemy.score).to.equal(score(enemy));",
+                  "}",
+                  "for (const member of result.player_team) {",
+                  "  pm.expect(member.stats).to.deep.equal(owned.find(m => m.id === member.id).stats);",
+                  "  pm.expect(member.score).to.equal(score(member));",
+                  "}",
+                  "const playerScore = result.player_team.reduce((sum,m) => sum + score(m), 0);",
+                  "const opponentScore = result.opponent_team.reduce((sum,m) => sum + score(m), 0);",
+                  "pm.expect(result.player_score).to.equal(playerScore);",
+                  "pm.expect(result.opponent_score).to.equal(opponentScore);",
+                  "const difference = playerScore - opponentScore;",
+                  "const outcome = difference > 0 ? \"win\" : difference === 0 ? \"draw\" : \"loss\";",
+                  "pm.expect(result.outcome).to.equal(outcome);",
+                  "pm.expect(result.xp_earned).to.equal({win:50, draw:25, loss:0}[outcome]);",
+                  "const percent = {comune:10, raro:5, epico:2};",
+                  "const upgrades = difference > 0 ? result.player_team.map(m => ({monster_id:m.id, amount:Math.floor(difference*percent[m.rarity]/100 + 0.5)})) : [];",
+                  "pm.expect(result.upgrades).to.deep.equal(upgrades);",
+                  "",
+                  "pm.expect(result.status).to.equal(\"completed\");",
+                  "const beforeXP = Number(pm.collectionVariables.get(\"xpBefore\"));",
+                  "pm.expect(result.xp_after).to.equal(beforeXP + result.xp_earned);",
+                  "// Verifichiamo l'attraversamento delle soglie, anche quando il totale supera 150.",
+                  "const thresholds = [];",
+                  "for (let step = Math.floor(beforeXP/150)+1; step <= Math.floor(result.xp_after/150); step++) thresholds.push(step*150);",
+                  "pm.expect(result.rewards.map(r => r.threshold_xp)).to.deep.equal(thresholds);",
+                  "for (const reward of result.rewards) {",
+                  "  if (owned.length === catalog.length) {",
+                  "    pm.expect(reward.status).to.equal(\"exhausted\"); pm.expect(reward.monster).to.equal(null);",
+                  "  } else {",
+                  "    pm.expect(reward.status).to.equal(\"assigned\");",
+                  "    pm.expect(owned.some(m => m.id === reward.monster.id)).to.equal(false);",
+                  "    pm.expect(reward.monster.stats).to.deep.equal(catalog.find(m => m.id === reward.monster.id).stats);",
+                  "  }",
+                  "}",
+                  "pm.collectionVariables.set(\"encounterSnapshot\", JSON.stringify(result));",
+                  "pm.collectionVariables.set(\"encounterId\", result.encounter_id);",
+                  "",
+                  "pm.expect(result.outcome).to.equal(\"win\"); pm.expect(result.xp_after).to.equal(175);",
+                  "pm.collectionVariables.set(\"firstWinner\", JSON.stringify(result));",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "35 Controlla effetti in Collezione integration-winner",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner/collection",
+            "description": "Scopo: Controlla effetti in Collezione integration-winner.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nVerifica incrementi, massimali, nuovi premi e assenza di duplicati nel database di Collezione.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Controlla effetti in Collezione integration-winner\", function(){",
+                  "",
+                  "const encounter = JSON.parse(pm.collectionVariables.get(\"encounterSnapshot\"));",
+                  "const before = JSON.parse(pm.collectionVariables.get(\"ownedBefore\"));",
+                  "const assigned = encounter.rewards.filter(r => r.status === \"assigned\");",
+                  "pm.expect(pm.response.json().count).to.equal(before.length + assigned.length);",
+                  "pm.expect(new Set(pm.response.json().items.map(m => m.id)).size).to.equal(pm.response.json().count);",
+                  "const caps = {",
+                  "  comune:{forza:200,salute:300,velocita:150,resistenza:500},",
+                  "  raro:{forza:400,salute:500,velocita:320,resistenza:750},",
+                  "  epico:{forza:600,salute:750,velocita:500,resistenza:1000}",
+                  "};",
+                  "// Partiamo dagli snapshot PRIMA dell'incontro: anche dopo un recupero l'incremento deve comparire una sola volta.",
+                  "for (const previous of before) {",
+                  "  const actual = pm.response.json().items.find(m => m.id === previous.id);",
+                  "  const upgrade = encounter.upgrades.find(u => u.monster_id === previous.id);",
+                  "  const original = encounter.player_team.find(m => m.id === previous.id) || previous;",
+                  "  const expected = {...original.stats};",
+                  "  if (upgrade) for (const key of Object.keys(expected)) expected[key] = Math.min(caps[previous.rarity][key], expected[key]+upgrade.amount);",
+                  "  pm.expect(actual.stats).to.deep.equal(expected);",
+                  "}",
+                  "for (const reward of assigned) {",
+                  "  pm.expect(pm.response.json().items.find(m => m.id === reward.monster.id).stats).to.deep.equal(reward.monster.stats);",
+                  "}",
+                  "pm.collectionVariables.set(\"collectionAfter\", JSON.stringify(pm.response.json().items));",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "36 Ripeti winner-1",
+          "request": {
+            "method": "POST",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner/encounters",
+            "description": "Scopo: Ripeti winner-1.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nStesso request_id: devono tornare lo stesso incontro, avversari e premio, con HTTP 200.\nEseguire nell'ordine numerico della fase indicata nella guida.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"request_id\": \"winner-1\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Ripeti winner-1\", function(){",
+                  "pm.expect(pm.response.json()).to.deep.equal(JSON.parse(pm.collectionVariables.get(\"encounterSnapshot\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "37 Collezione invariata dopo winner-1",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner/collection",
+            "description": "Scopo: Collezione invariata dopo winner-1.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nLa ripetizione non deve applicare nuovamente gli incrementi o consegnare un secondo premio.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Collezione invariata dopo winner-1\", function(){",
+                  "pm.expect(pm.response.json().items).to.deep.equal(JSON.parse(pm.collectionVariables.get(\"collectionAfter\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "38 Profilo integration-winner a 175 XP",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner",
+            "description": "Scopo: Profilo integration-winner a 175 XP.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nVerifica che il totale persista in Giocatori e che gli XP non vengano consumati dai premi.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Profilo integration-winner a 175 XP\", function(){",
+                  "",
+                  "// Il totale viene letto da Giocatori passando dal Gateway, dopo gli effetti di Incontri.",
+                  "pm.expect(pm.response.json().player_id).to.equal(\"integration-winner\");",
+                  "pm.expect(pm.response.json().xp).to.equal(175);",
+                  "pm.expect(pm.response.json().next_reward_at).to.equal(300);",
+                  "pm.expect(pm.response.json()).not.to.have.property(\"pending_rewards\");",
+                  "pm.collectionVariables.set(\"xpBefore\", pm.response.json().xp);",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "39 Salva squadra vincente 2 da 2",
+          "request": {
+            "method": "PUT",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner/team",
+            "description": "Scopo: Salva squadra vincente 2 da 2.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nIncontri verifica il profilo in Giocatori e la proprieta dei mostri in Collezione.\nEseguire nell'ordine numerico della fase indicata nella guida.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"monster_ids\": [\"{{epicA}}\", \"{{epicB}}\"]}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Salva squadra vincente 2 da 2\", function(){",
+                  "",
+                  "pm.expect(pm.response.json().valid).to.equal(true);",
+                  "pm.expect(pm.response.json().monster_ids).to.deep.equal(pm.response.json().items.map(m => m.id));",
+                  "pm.collectionVariables.set(\"teamIds\", JSON.stringify(pm.response.json().monster_ids));",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "40 Fotografa collezione integration-winner",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner/collection",
+            "description": "Scopo: Fotografa collezione integration-winner.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nSnapshot di prova: i dati sono letti dal vero servizio Collezione.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Fotografa collezione integration-winner\", function(){",
+                  "",
+                  "// Questa copia rappresenta i mostri posseduti prima dell'azione successiva.",
+                  "pm.expect(pm.response.json().count).to.equal(pm.response.json().items.length);",
+                  "pm.expect(new Set(pm.response.json().items.map(m => m.id)).size).to.equal(pm.response.json().count);",
+                  "pm.collectionVariables.set(\"ownedBefore\", JSON.stringify(pm.response.json().items));",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "41 Vittoria 2 in 2v2 totale 225",
+          "request": {
+            "method": "POST",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner/encounters",
+            "description": "Scopo: Vittoria 2 in 2v2 totale 225.\nAttesa HTTP 201.\nDestinatario: Gateway reale, con servizi e database reali.\nAttesi 225 XP; i premi sono uno a 175 e uno a 325, per le soglie 150 e 300.\nEseguire nell'ordine numerico della fase indicata nella guida.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"request_id\": \"winner-2\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function() { pm.response.to.have.status(201); });",
+                  "pm.test(\"Vittoria 2 in 2v2 totale 225\", function(){",
+                  "",
+                  "const result = pm.response.json();",
+                  "const catalog = JSON.parse(pm.collectionVariables.get(\"catalogSnapshot\"));",
+                  "const owned = JSON.parse(pm.collectionVariables.get(\"ownedBefore\"));",
+                  "const weights = {forza:7, salute:6, velocita:3, resistenza:5};",
+                  "const score = m => Math.floor(Object.entries(weights).reduce((sum,[key,w]) => sum + m.stats[key]*w, 0) / 21 + 0.5);",
+                  "const ids = result.player_team.map(m => m.id);",
+                  "pm.expect(ids).to.deep.equal(JSON.parse(pm.collectionVariables.get(\"teamIds\")));",
+                  "pm.expect(result.opponent_team).to.have.length(ids.length);",
+                  "pm.expect(new Set(result.opponent_team.map(m => m.id)).size).to.equal(ids.length);",
+                  "// Ogni avversario deve provenire dal catalogo reale ed essere diverso dai mostri schierati.",
+                  "for (const enemy of result.opponent_team) {",
+                  "  const original = catalog.find(m => m.id === enemy.id);",
+                  "  pm.expect(original).not.to.equal(undefined);",
+                  "  pm.expect(ids.includes(enemy.id)).to.equal(false);",
+                  "  pm.expect(enemy.stats).to.deep.equal(original.stats);",
+                  "  pm.expect(enemy.score).to.equal(score(enemy));",
+                  "}",
+                  "for (const member of result.player_team) {",
+                  "  pm.expect(member.stats).to.deep.equal(owned.find(m => m.id === member.id).stats);",
+                  "  pm.expect(member.score).to.equal(score(member));",
+                  "}",
+                  "const playerScore = result.player_team.reduce((sum,m) => sum + score(m), 0);",
+                  "const opponentScore = result.opponent_team.reduce((sum,m) => sum + score(m), 0);",
+                  "pm.expect(result.player_score).to.equal(playerScore);",
+                  "pm.expect(result.opponent_score).to.equal(opponentScore);",
+                  "const difference = playerScore - opponentScore;",
+                  "const outcome = difference > 0 ? \"win\" : difference === 0 ? \"draw\" : \"loss\";",
+                  "pm.expect(result.outcome).to.equal(outcome);",
+                  "pm.expect(result.xp_earned).to.equal({win:50, draw:25, loss:0}[outcome]);",
+                  "const percent = {comune:10, raro:5, epico:2};",
+                  "const upgrades = difference > 0 ? result.player_team.map(m => ({monster_id:m.id, amount:Math.floor(difference*percent[m.rarity]/100 + 0.5)})) : [];",
+                  "pm.expect(result.upgrades).to.deep.equal(upgrades);",
+                  "",
+                  "pm.expect(result.status).to.equal(\"completed\");",
+                  "const beforeXP = Number(pm.collectionVariables.get(\"xpBefore\"));",
+                  "pm.expect(result.xp_after).to.equal(beforeXP + result.xp_earned);",
+                  "// Verifichiamo l'attraversamento delle soglie, anche quando il totale supera 150.",
+                  "const thresholds = [];",
+                  "for (let step = Math.floor(beforeXP/150)+1; step <= Math.floor(result.xp_after/150); step++) thresholds.push(step*150);",
+                  "pm.expect(result.rewards.map(r => r.threshold_xp)).to.deep.equal(thresholds);",
+                  "for (const reward of result.rewards) {",
+                  "  if (owned.length === catalog.length) {",
+                  "    pm.expect(reward.status).to.equal(\"exhausted\"); pm.expect(reward.monster).to.equal(null);",
+                  "  } else {",
+                  "    pm.expect(reward.status).to.equal(\"assigned\");",
+                  "    pm.expect(owned.some(m => m.id === reward.monster.id)).to.equal(false);",
+                  "    pm.expect(reward.monster.stats).to.deep.equal(catalog.find(m => m.id === reward.monster.id).stats);",
+                  "  }",
+                  "}",
+                  "pm.collectionVariables.set(\"encounterSnapshot\", JSON.stringify(result));",
+                  "pm.collectionVariables.set(\"encounterId\", result.encounter_id);",
+                  "",
+                  "pm.expect(result.outcome).to.equal(\"win\"); pm.expect(result.xp_after).to.equal(225);",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "42 Controlla effetti in Collezione integration-winner",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner/collection",
+            "description": "Scopo: Controlla effetti in Collezione integration-winner.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nVerifica incrementi, massimali, nuovi premi e assenza di duplicati nel database di Collezione.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Controlla effetti in Collezione integration-winner\", function(){",
+                  "",
+                  "const encounter = JSON.parse(pm.collectionVariables.get(\"encounterSnapshot\"));",
+                  "const before = JSON.parse(pm.collectionVariables.get(\"ownedBefore\"));",
+                  "const assigned = encounter.rewards.filter(r => r.status === \"assigned\");",
+                  "pm.expect(pm.response.json().count).to.equal(before.length + assigned.length);",
+                  "pm.expect(new Set(pm.response.json().items.map(m => m.id)).size).to.equal(pm.response.json().count);",
+                  "const caps = {",
+                  "  comune:{forza:200,salute:300,velocita:150,resistenza:500},",
+                  "  raro:{forza:400,salute:500,velocita:320,resistenza:750},",
+                  "  epico:{forza:600,salute:750,velocita:500,resistenza:1000}",
+                  "};",
+                  "// Partiamo dagli snapshot PRIMA dell'incontro: anche dopo un recupero l'incremento deve comparire una sola volta.",
+                  "for (const previous of before) {",
+                  "  const actual = pm.response.json().items.find(m => m.id === previous.id);",
+                  "  const upgrade = encounter.upgrades.find(u => u.monster_id === previous.id);",
+                  "  const original = encounter.player_team.find(m => m.id === previous.id) || previous;",
+                  "  const expected = {...original.stats};",
+                  "  if (upgrade) for (const key of Object.keys(expected)) expected[key] = Math.min(caps[previous.rarity][key], expected[key]+upgrade.amount);",
+                  "  pm.expect(actual.stats).to.deep.equal(expected);",
+                  "}",
+                  "for (const reward of assigned) {",
+                  "  pm.expect(pm.response.json().items.find(m => m.id === reward.monster.id).stats).to.deep.equal(reward.monster.stats);",
+                  "}",
+                  "pm.collectionVariables.set(\"collectionAfter\", JSON.stringify(pm.response.json().items));",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "43 Profilo integration-winner a 225 XP",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner",
+            "description": "Scopo: Profilo integration-winner a 225 XP.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nVerifica che il totale persista in Giocatori e che gli XP non vengano consumati dai premi.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Profilo integration-winner a 225 XP\", function(){",
+                  "",
+                  "// Il totale viene letto da Giocatori passando dal Gateway, dopo gli effetti di Incontri.",
+                  "pm.expect(pm.response.json().player_id).to.equal(\"integration-winner\");",
+                  "pm.expect(pm.response.json().xp).to.equal(225);",
+                  "pm.expect(pm.response.json().next_reward_at).to.equal(300);",
+                  "pm.expect(pm.response.json()).not.to.have.property(\"pending_rewards\");",
+                  "pm.collectionVariables.set(\"xpBefore\", pm.response.json().xp);",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "44 Salva squadra vincente 3 da 3",
+          "request": {
+            "method": "PUT",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner/team",
+            "description": "Scopo: Salva squadra vincente 3 da 3.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nIncontri verifica il profilo in Giocatori e la proprieta dei mostri in Collezione.\nEseguire nell'ordine numerico della fase indicata nella guida.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"monster_ids\": [\"{{epicA}}\", \"{{epicB}}\", \"{{epicC}}\"]}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Salva squadra vincente 3 da 3\", function(){",
+                  "",
+                  "pm.expect(pm.response.json().valid).to.equal(true);",
+                  "pm.expect(pm.response.json().monster_ids).to.deep.equal(pm.response.json().items.map(m => m.id));",
+                  "pm.collectionVariables.set(\"teamIds\", JSON.stringify(pm.response.json().monster_ids));",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "45 Fotografa collezione integration-winner",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner/collection",
+            "description": "Scopo: Fotografa collezione integration-winner.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nSnapshot di prova: i dati sono letti dal vero servizio Collezione.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Fotografa collezione integration-winner\", function(){",
+                  "",
+                  "// Questa copia rappresenta i mostri posseduti prima dell'azione successiva.",
+                  "pm.expect(pm.response.json().count).to.equal(pm.response.json().items.length);",
+                  "pm.expect(new Set(pm.response.json().items.map(m => m.id)).size).to.equal(pm.response.json().count);",
+                  "pm.collectionVariables.set(\"ownedBefore\", JSON.stringify(pm.response.json().items));",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "46 Vittoria 3 in 3v3 totale 275",
+          "request": {
+            "method": "POST",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner/encounters",
+            "description": "Scopo: Vittoria 3 in 3v3 totale 275.\nAttesa HTTP 201.\nDestinatario: Gateway reale, con servizi e database reali.\nAttesi 275 XP; i premi sono uno a 175 e uno a 325, per le soglie 150 e 300.\nEseguire nell'ordine numerico della fase indicata nella guida.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"request_id\": \"winner-3\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function() { pm.response.to.have.status(201); });",
+                  "pm.test(\"Vittoria 3 in 3v3 totale 275\", function(){",
+                  "",
+                  "const result = pm.response.json();",
+                  "const catalog = JSON.parse(pm.collectionVariables.get(\"catalogSnapshot\"));",
+                  "const owned = JSON.parse(pm.collectionVariables.get(\"ownedBefore\"));",
+                  "const weights = {forza:7, salute:6, velocita:3, resistenza:5};",
+                  "const score = m => Math.floor(Object.entries(weights).reduce((sum,[key,w]) => sum + m.stats[key]*w, 0) / 21 + 0.5);",
+                  "const ids = result.player_team.map(m => m.id);",
+                  "pm.expect(ids).to.deep.equal(JSON.parse(pm.collectionVariables.get(\"teamIds\")));",
+                  "pm.expect(result.opponent_team).to.have.length(ids.length);",
+                  "pm.expect(new Set(result.opponent_team.map(m => m.id)).size).to.equal(ids.length);",
+                  "// Ogni avversario deve provenire dal catalogo reale ed essere diverso dai mostri schierati.",
+                  "for (const enemy of result.opponent_team) {",
+                  "  const original = catalog.find(m => m.id === enemy.id);",
+                  "  pm.expect(original).not.to.equal(undefined);",
+                  "  pm.expect(ids.includes(enemy.id)).to.equal(false);",
+                  "  pm.expect(enemy.stats).to.deep.equal(original.stats);",
+                  "  pm.expect(enemy.score).to.equal(score(enemy));",
+                  "}",
+                  "for (const member of result.player_team) {",
+                  "  pm.expect(member.stats).to.deep.equal(owned.find(m => m.id === member.id).stats);",
+                  "  pm.expect(member.score).to.equal(score(member));",
+                  "}",
+                  "const playerScore = result.player_team.reduce((sum,m) => sum + score(m), 0);",
+                  "const opponentScore = result.opponent_team.reduce((sum,m) => sum + score(m), 0);",
+                  "pm.expect(result.player_score).to.equal(playerScore);",
+                  "pm.expect(result.opponent_score).to.equal(opponentScore);",
+                  "const difference = playerScore - opponentScore;",
+                  "const outcome = difference > 0 ? \"win\" : difference === 0 ? \"draw\" : \"loss\";",
+                  "pm.expect(result.outcome).to.equal(outcome);",
+                  "pm.expect(result.xp_earned).to.equal({win:50, draw:25, loss:0}[outcome]);",
+                  "const percent = {comune:10, raro:5, epico:2};",
+                  "const upgrades = difference > 0 ? result.player_team.map(m => ({monster_id:m.id, amount:Math.floor(difference*percent[m.rarity]/100 + 0.5)})) : [];",
+                  "pm.expect(result.upgrades).to.deep.equal(upgrades);",
+                  "",
+                  "pm.expect(result.status).to.equal(\"completed\");",
+                  "const beforeXP = Number(pm.collectionVariables.get(\"xpBefore\"));",
+                  "pm.expect(result.xp_after).to.equal(beforeXP + result.xp_earned);",
+                  "// Verifichiamo l'attraversamento delle soglie, anche quando il totale supera 150.",
+                  "const thresholds = [];",
+                  "for (let step = Math.floor(beforeXP/150)+1; step <= Math.floor(result.xp_after/150); step++) thresholds.push(step*150);",
+                  "pm.expect(result.rewards.map(r => r.threshold_xp)).to.deep.equal(thresholds);",
+                  "for (const reward of result.rewards) {",
+                  "  if (owned.length === catalog.length) {",
+                  "    pm.expect(reward.status).to.equal(\"exhausted\"); pm.expect(reward.monster).to.equal(null);",
+                  "  } else {",
+                  "    pm.expect(reward.status).to.equal(\"assigned\");",
+                  "    pm.expect(owned.some(m => m.id === reward.monster.id)).to.equal(false);",
+                  "    pm.expect(reward.monster.stats).to.deep.equal(catalog.find(m => m.id === reward.monster.id).stats);",
+                  "  }",
+                  "}",
+                  "pm.collectionVariables.set(\"encounterSnapshot\", JSON.stringify(result));",
+                  "pm.collectionVariables.set(\"encounterId\", result.encounter_id);",
+                  "",
+                  "pm.expect(result.outcome).to.equal(\"win\"); pm.expect(result.xp_after).to.equal(275);",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "47 Controlla effetti in Collezione integration-winner",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner/collection",
+            "description": "Scopo: Controlla effetti in Collezione integration-winner.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nVerifica incrementi, massimali, nuovi premi e assenza di duplicati nel database di Collezione.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Controlla effetti in Collezione integration-winner\", function(){",
+                  "",
+                  "const encounter = JSON.parse(pm.collectionVariables.get(\"encounterSnapshot\"));",
+                  "const before = JSON.parse(pm.collectionVariables.get(\"ownedBefore\"));",
+                  "const assigned = encounter.rewards.filter(r => r.status === \"assigned\");",
+                  "pm.expect(pm.response.json().count).to.equal(before.length + assigned.length);",
+                  "pm.expect(new Set(pm.response.json().items.map(m => m.id)).size).to.equal(pm.response.json().count);",
+                  "const caps = {",
+                  "  comune:{forza:200,salute:300,velocita:150,resistenza:500},",
+                  "  raro:{forza:400,salute:500,velocita:320,resistenza:750},",
+                  "  epico:{forza:600,salute:750,velocita:500,resistenza:1000}",
+                  "};",
+                  "// Partiamo dagli snapshot PRIMA dell'incontro: anche dopo un recupero l'incremento deve comparire una sola volta.",
+                  "for (const previous of before) {",
+                  "  const actual = pm.response.json().items.find(m => m.id === previous.id);",
+                  "  const upgrade = encounter.upgrades.find(u => u.monster_id === previous.id);",
+                  "  const original = encounter.player_team.find(m => m.id === previous.id) || previous;",
+                  "  const expected = {...original.stats};",
+                  "  if (upgrade) for (const key of Object.keys(expected)) expected[key] = Math.min(caps[previous.rarity][key], expected[key]+upgrade.amount);",
+                  "  pm.expect(actual.stats).to.deep.equal(expected);",
+                  "}",
+                  "for (const reward of assigned) {",
+                  "  pm.expect(pm.response.json().items.find(m => m.id === reward.monster.id).stats).to.deep.equal(reward.monster.stats);",
+                  "}",
+                  "pm.collectionVariables.set(\"collectionAfter\", JSON.stringify(pm.response.json().items));",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "48 Profilo integration-winner a 275 XP",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner",
+            "description": "Scopo: Profilo integration-winner a 275 XP.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nVerifica che il totale persista in Giocatori e che gli XP non vengano consumati dai premi.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Profilo integration-winner a 275 XP\", function(){",
+                  "",
+                  "// Il totale viene letto da Giocatori passando dal Gateway, dopo gli effetti di Incontri.",
+                  "pm.expect(pm.response.json().player_id).to.equal(\"integration-winner\");",
+                  "pm.expect(pm.response.json().xp).to.equal(275);",
+                  "pm.expect(pm.response.json().next_reward_at).to.equal(300);",
+                  "pm.expect(pm.response.json()).not.to.have.property(\"pending_rewards\");",
+                  "pm.collectionVariables.set(\"xpBefore\", pm.response.json().xp);",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "49 Salva squadra vincente 4 da 1",
+          "request": {
+            "method": "PUT",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner/team",
+            "description": "Scopo: Salva squadra vincente 4 da 1.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nIncontri verifica il profilo in Giocatori e la proprieta dei mostri in Collezione.\nEseguire nell'ordine numerico della fase indicata nella guida.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"monster_ids\": [\"{{epicA}}\"]}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Salva squadra vincente 4 da 1\", function(){",
+                  "",
+                  "pm.expect(pm.response.json().valid).to.equal(true);",
+                  "pm.expect(pm.response.json().monster_ids).to.deep.equal(pm.response.json().items.map(m => m.id));",
+                  "pm.collectionVariables.set(\"teamIds\", JSON.stringify(pm.response.json().monster_ids));",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50 Fotografa collezione integration-winner",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner/collection",
+            "description": "Scopo: Fotografa collezione integration-winner.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nSnapshot di prova: i dati sono letti dal vero servizio Collezione.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Fotografa collezione integration-winner\", function(){",
+                  "",
+                  "// Questa copia rappresenta i mostri posseduti prima dell'azione successiva.",
+                  "pm.expect(pm.response.json().count).to.equal(pm.response.json().items.length);",
+                  "pm.expect(new Set(pm.response.json().items.map(m => m.id)).size).to.equal(pm.response.json().count);",
+                  "pm.collectionVariables.set(\"ownedBefore\", JSON.stringify(pm.response.json().items));",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "51 Vittoria 4 in 1v1 totale 325",
+          "request": {
+            "method": "POST",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner/encounters",
+            "description": "Scopo: Vittoria 4 in 1v1 totale 325.\nAttesa HTTP 201.\nDestinatario: Gateway reale, con servizi e database reali.\nAttesi 325 XP; i premi sono uno a 175 e uno a 325, per le soglie 150 e 300.\nEseguire nell'ordine numerico della fase indicata nella guida.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"request_id\": \"winner-4\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function() { pm.response.to.have.status(201); });",
+                  "pm.test(\"Vittoria 4 in 1v1 totale 325\", function(){",
+                  "",
+                  "const result = pm.response.json();",
+                  "const catalog = JSON.parse(pm.collectionVariables.get(\"catalogSnapshot\"));",
+                  "const owned = JSON.parse(pm.collectionVariables.get(\"ownedBefore\"));",
+                  "const weights = {forza:7, salute:6, velocita:3, resistenza:5};",
+                  "const score = m => Math.floor(Object.entries(weights).reduce((sum,[key,w]) => sum + m.stats[key]*w, 0) / 21 + 0.5);",
+                  "const ids = result.player_team.map(m => m.id);",
+                  "pm.expect(ids).to.deep.equal(JSON.parse(pm.collectionVariables.get(\"teamIds\")));",
+                  "pm.expect(result.opponent_team).to.have.length(ids.length);",
+                  "pm.expect(new Set(result.opponent_team.map(m => m.id)).size).to.equal(ids.length);",
+                  "// Ogni avversario deve provenire dal catalogo reale ed essere diverso dai mostri schierati.",
+                  "for (const enemy of result.opponent_team) {",
+                  "  const original = catalog.find(m => m.id === enemy.id);",
+                  "  pm.expect(original).not.to.equal(undefined);",
+                  "  pm.expect(ids.includes(enemy.id)).to.equal(false);",
+                  "  pm.expect(enemy.stats).to.deep.equal(original.stats);",
+                  "  pm.expect(enemy.score).to.equal(score(enemy));",
+                  "}",
+                  "for (const member of result.player_team) {",
+                  "  pm.expect(member.stats).to.deep.equal(owned.find(m => m.id === member.id).stats);",
+                  "  pm.expect(member.score).to.equal(score(member));",
+                  "}",
+                  "const playerScore = result.player_team.reduce((sum,m) => sum + score(m), 0);",
+                  "const opponentScore = result.opponent_team.reduce((sum,m) => sum + score(m), 0);",
+                  "pm.expect(result.player_score).to.equal(playerScore);",
+                  "pm.expect(result.opponent_score).to.equal(opponentScore);",
+                  "const difference = playerScore - opponentScore;",
+                  "const outcome = difference > 0 ? \"win\" : difference === 0 ? \"draw\" : \"loss\";",
+                  "pm.expect(result.outcome).to.equal(outcome);",
+                  "pm.expect(result.xp_earned).to.equal({win:50, draw:25, loss:0}[outcome]);",
+                  "const percent = {comune:10, raro:5, epico:2};",
+                  "const upgrades = difference > 0 ? result.player_team.map(m => ({monster_id:m.id, amount:Math.floor(difference*percent[m.rarity]/100 + 0.5)})) : [];",
+                  "pm.expect(result.upgrades).to.deep.equal(upgrades);",
+                  "",
+                  "pm.expect(result.status).to.equal(\"completed\");",
+                  "const beforeXP = Number(pm.collectionVariables.get(\"xpBefore\"));",
+                  "pm.expect(result.xp_after).to.equal(beforeXP + result.xp_earned);",
+                  "// Verifichiamo l'attraversamento delle soglie, anche quando il totale supera 150.",
+                  "const thresholds = [];",
+                  "for (let step = Math.floor(beforeXP/150)+1; step <= Math.floor(result.xp_after/150); step++) thresholds.push(step*150);",
+                  "pm.expect(result.rewards.map(r => r.threshold_xp)).to.deep.equal(thresholds);",
+                  "for (const reward of result.rewards) {",
+                  "  if (owned.length === catalog.length) {",
+                  "    pm.expect(reward.status).to.equal(\"exhausted\"); pm.expect(reward.monster).to.equal(null);",
+                  "  } else {",
+                  "    pm.expect(reward.status).to.equal(\"assigned\");",
+                  "    pm.expect(owned.some(m => m.id === reward.monster.id)).to.equal(false);",
+                  "    pm.expect(reward.monster.stats).to.deep.equal(catalog.find(m => m.id === reward.monster.id).stats);",
+                  "  }",
+                  "}",
+                  "pm.collectionVariables.set(\"encounterSnapshot\", JSON.stringify(result));",
+                  "pm.collectionVariables.set(\"encounterId\", result.encounter_id);",
+                  "",
+                  "pm.expect(result.outcome).to.equal(\"win\"); pm.expect(result.xp_after).to.equal(325);",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "52 Controlla effetti in Collezione integration-winner",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner/collection",
+            "description": "Scopo: Controlla effetti in Collezione integration-winner.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nVerifica incrementi, massimali, nuovi premi e assenza di duplicati nel database di Collezione.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Controlla effetti in Collezione integration-winner\", function(){",
+                  "",
+                  "const encounter = JSON.parse(pm.collectionVariables.get(\"encounterSnapshot\"));",
+                  "const before = JSON.parse(pm.collectionVariables.get(\"ownedBefore\"));",
+                  "const assigned = encounter.rewards.filter(r => r.status === \"assigned\");",
+                  "pm.expect(pm.response.json().count).to.equal(before.length + assigned.length);",
+                  "pm.expect(new Set(pm.response.json().items.map(m => m.id)).size).to.equal(pm.response.json().count);",
+                  "const caps = {",
+                  "  comune:{forza:200,salute:300,velocita:150,resistenza:500},",
+                  "  raro:{forza:400,salute:500,velocita:320,resistenza:750},",
+                  "  epico:{forza:600,salute:750,velocita:500,resistenza:1000}",
+                  "};",
+                  "// Partiamo dagli snapshot PRIMA dell'incontro: anche dopo un recupero l'incremento deve comparire una sola volta.",
+                  "for (const previous of before) {",
+                  "  const actual = pm.response.json().items.find(m => m.id === previous.id);",
+                  "  const upgrade = encounter.upgrades.find(u => u.monster_id === previous.id);",
+                  "  const original = encounter.player_team.find(m => m.id === previous.id) || previous;",
+                  "  const expected = {...original.stats};",
+                  "  if (upgrade) for (const key of Object.keys(expected)) expected[key] = Math.min(caps[previous.rarity][key], expected[key]+upgrade.amount);",
+                  "  pm.expect(actual.stats).to.deep.equal(expected);",
+                  "}",
+                  "for (const reward of assigned) {",
+                  "  pm.expect(pm.response.json().items.find(m => m.id === reward.monster.id).stats).to.deep.equal(reward.monster.stats);",
+                  "}",
+                  "pm.collectionVariables.set(\"collectionAfter\", JSON.stringify(pm.response.json().items));",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "53 Ripeti winner-4",
+          "request": {
+            "method": "POST",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner/encounters",
+            "description": "Scopo: Ripeti winner-4.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nStesso request_id: devono tornare lo stesso incontro, avversari e premio, con HTTP 200.\nEseguire nell'ordine numerico della fase indicata nella guida.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"request_id\": \"winner-4\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Ripeti winner-4\", function(){",
+                  "pm.expect(pm.response.json()).to.deep.equal(JSON.parse(pm.collectionVariables.get(\"encounterSnapshot\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "54 Collezione invariata dopo winner-4",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner/collection",
+            "description": "Scopo: Collezione invariata dopo winner-4.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nLa ripetizione non deve applicare nuovamente gli incrementi o consegnare un secondo premio.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Collezione invariata dopo winner-4\", function(){",
+                  "pm.expect(pm.response.json().items).to.deep.equal(JSON.parse(pm.collectionVariables.get(\"collectionAfter\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "55 Profilo integration-winner a 325 XP",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner",
+            "description": "Scopo: Profilo integration-winner a 325 XP.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nVerifica che il totale persista in Giocatori e che gli XP non vengano consumati dai premi.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Profilo integration-winner a 325 XP\", function(){",
+                  "",
+                  "// Il totale viene letto da Giocatori passando dal Gateway, dopo gli effetti di Incontri.",
+                  "pm.expect(pm.response.json().player_id).to.equal(\"integration-winner\");",
+                  "pm.expect(pm.response.json().xp).to.equal(325);",
+                  "pm.expect(pm.response.json().next_reward_at).to.equal(450);",
+                  "pm.expect(pm.response.json()).not.to.have.property(\"pending_rewards\");",
+                  "pm.collectionVariables.set(\"xpBefore\", pm.response.json().xp);",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "56 Resolve completato non ripete gli effetti",
+          "request": {
+            "method": "POST",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner/encounters/{{encounterId}}/resolve",
+            "description": "Scopo: Resolve completato non ripete gli effetti.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\n\nEseguire nell'ordine numerico della fase indicata nella guida.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Resolve completato non ripete gli effetti\", function(){",
+                  "pm.expect(pm.response.json()).to.deep.equal(JSON.parse(pm.collectionVariables.get(\"encounterSnapshot\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "57 Controlla effetti in Collezione integration-winner",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner/collection",
+            "description": "Scopo: Controlla effetti in Collezione integration-winner.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nVerifica incrementi, massimali, nuovi premi e assenza di duplicati nel database di Collezione.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Controlla effetti in Collezione integration-winner\", function(){",
+                  "",
+                  "const encounter = JSON.parse(pm.collectionVariables.get(\"encounterSnapshot\"));",
+                  "const before = JSON.parse(pm.collectionVariables.get(\"ownedBefore\"));",
+                  "const assigned = encounter.rewards.filter(r => r.status === \"assigned\");",
+                  "pm.expect(pm.response.json().count).to.equal(before.length + assigned.length);",
+                  "pm.expect(new Set(pm.response.json().items.map(m => m.id)).size).to.equal(pm.response.json().count);",
+                  "const caps = {",
+                  "  comune:{forza:200,salute:300,velocita:150,resistenza:500},",
+                  "  raro:{forza:400,salute:500,velocita:320,resistenza:750},",
+                  "  epico:{forza:600,salute:750,velocita:500,resistenza:1000}",
+                  "};",
+                  "// Partiamo dagli snapshot PRIMA dell'incontro: anche dopo un recupero l'incremento deve comparire una sola volta.",
+                  "for (const previous of before) {",
+                  "  const actual = pm.response.json().items.find(m => m.id === previous.id);",
+                  "  const upgrade = encounter.upgrades.find(u => u.monster_id === previous.id);",
+                  "  const original = encounter.player_team.find(m => m.id === previous.id) || previous;",
+                  "  const expected = {...original.stats};",
+                  "  if (upgrade) for (const key of Object.keys(expected)) expected[key] = Math.min(caps[previous.rarity][key], expected[key]+upgrade.amount);",
+                  "  pm.expect(actual.stats).to.deep.equal(expected);",
+                  "}",
+                  "for (const reward of assigned) {",
+                  "  pm.expect(pm.response.json().items.find(m => m.id === reward.monster.id).stats).to.deep.equal(reward.monster.stats);",
+                  "}",
+                  "pm.collectionVariables.set(\"collectionAfter\", JSON.stringify(pm.response.json().items));",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "58 Profilo integration-winner a 325 XP",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner",
+            "description": "Scopo: Profilo integration-winner a 325 XP.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nVerifica che il totale persista in Giocatori e che gli XP non vengano consumati dai premi.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Profilo integration-winner a 325 XP\", function(){",
+                  "",
+                  "// Il totale viene letto da Giocatori passando dal Gateway, dopo gli effetti di Incontri.",
+                  "pm.expect(pm.response.json().player_id).to.equal(\"integration-winner\");",
+                  "pm.expect(pm.response.json().xp).to.equal(325);",
+                  "pm.expect(pm.response.json().next_reward_at).to.equal(450);",
+                  "pm.expect(pm.response.json()).not.to.have.property(\"pending_rewards\");",
+                  "pm.collectionVariables.set(\"xpBefore\", pm.response.json().xp);",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "59 Storico conserva gli snapshot originali",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner/encounters",
+            "description": "Scopo: Storico conserva gli snapshot originali.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nLe statistiche del primo incontro restano quelle storiche anche dopo gli incrementi successivi.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Storico conserva gli snapshot originali\", function(){",
+                  "",
+                  "pm.expect(pm.response.json().count).to.equal(4);",
+                  "pm.expect(new Set(pm.response.json().items.map(m => m.encounter_id)).size).to.equal(4);",
+                  "pm.expect(pm.response.json().items.find(m => m.request_id === \"winner-1\")).to.deep.equal(JSON.parse(pm.collectionVariables.get(\"firstWinner\")));",
+                  "pm.collectionVariables.set(\"historySnapshot\", JSON.stringify(pm.response.json().items));",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "60 Paginazione attraversa il Gateway",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner/encounters?limit=2&offset=1",
+            "description": "Scopo: Paginazione attraversa il Gateway.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\n\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Paginazione attraversa il Gateway\", function(){",
+                  "pm.expect(pm.response.json().count).to.equal(4); pm.expect(pm.response.json().items).to.deep.equal(JSON.parse(pm.collectionVariables.get(\"historySnapshot\")).slice(1,3));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "61 Fotografa collezione integration-full",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-full/collection",
+            "description": "Scopo: Fotografa collezione integration-full.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nSnapshot di prova: i dati sono letti dal vero servizio Collezione.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Fotografa collezione integration-full\", function(){",
+                  "",
+                  "// Questa copia rappresenta i mostri posseduti prima dell'azione successiva.",
+                  "pm.expect(pm.response.json().count).to.equal(pm.response.json().items.length);",
+                  "pm.expect(new Set(pm.response.json().items.map(m => m.id)).size).to.equal(pm.response.json().count);",
+                  "pm.collectionVariables.set(\"ownedBefore\", JSON.stringify(pm.response.json().items));",
+                  "",
+                  "// La fixture ha potenziato gli epici in ordine di ID: usiamo lo stesso ordine.",
+                  "const epics = pm.response.json().items.filter(m => m.rarity === \"epico\").sort((a,b) => a.id.localeCompare(b.id));",
+                  "pm.expect(epics.length).to.be.at.least(1);",
+                  "pm.collectionVariables.set(\"epicA\", epics[0].id);",
+                  "if (epics.length >= 3) { pm.collectionVariables.set(\"epicB\", epics[1].id); pm.collectionVariables.set(\"epicC\", epics[2].id); }",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "62 Profilo integration-full a 125 XP",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-full",
+            "description": "Scopo: Profilo integration-full a 125 XP.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nVerifica che il totale persista in Giocatori e che gli XP non vengano consumati dai premi.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Profilo integration-full a 125 XP\", function(){",
+                  "",
+                  "// Il totale viene letto da Giocatori passando dal Gateway, dopo gli effetti di Incontri.",
+                  "pm.expect(pm.response.json().player_id).to.equal(\"integration-full\");",
+                  "pm.expect(pm.response.json().xp).to.equal(125);",
+                  "pm.expect(pm.response.json().next_reward_at).to.equal(150);",
+                  "pm.expect(pm.response.json()).not.to.have.property(\"pending_rewards\");",
+                  "pm.collectionVariables.set(\"xpBefore\", pm.response.json().xp);",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "63 Squadra con catalogo completo",
+          "request": {
+            "method": "PUT",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-full/team",
+            "description": "Scopo: Squadra con catalogo completo.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nIncontri verifica il profilo in Giocatori e la proprieta dei mostri in Collezione.\nEseguire nell'ordine numerico della fase indicata nella guida.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"monster_ids\": [\"{{epicA}}\"]}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Squadra con catalogo completo\", function(){",
+                  "",
+                  "pm.expect(pm.response.json().valid).to.equal(true);",
+                  "pm.expect(pm.response.json().monster_ids).to.deep.equal(pm.response.json().items.map(m => m.id));",
+                  "pm.collectionVariables.set(\"teamIds\", JSON.stringify(pm.response.json().monster_ids));",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "64 Soglia senza mostri disponibili",
+          "request": {
+            "method": "POST",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-full/encounters",
+            "description": "Scopo: Soglia senza mostri disponibili.\nAttesa HTTP 201.\nDestinatario: Gateway reale, con servizi e database reali.\nUS-14 registra exhausted, Giocatori conserva 175 XP e Collezione mantiene 40 mostri distinti.\nEseguire nell'ordine numerico della fase indicata nella guida.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"request_id\": \"full-1\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function() { pm.response.to.have.status(201); });",
+                  "pm.test(\"Soglia senza mostri disponibili\", function(){",
+                  "",
+                  "const result = pm.response.json();",
+                  "const catalog = JSON.parse(pm.collectionVariables.get(\"catalogSnapshot\"));",
+                  "const owned = JSON.parse(pm.collectionVariables.get(\"ownedBefore\"));",
+                  "const weights = {forza:7, salute:6, velocita:3, resistenza:5};",
+                  "const score = m => Math.floor(Object.entries(weights).reduce((sum,[key,w]) => sum + m.stats[key]*w, 0) / 21 + 0.5);",
+                  "const ids = result.player_team.map(m => m.id);",
+                  "pm.expect(ids).to.deep.equal(JSON.parse(pm.collectionVariables.get(\"teamIds\")));",
+                  "pm.expect(result.opponent_team).to.have.length(ids.length);",
+                  "pm.expect(new Set(result.opponent_team.map(m => m.id)).size).to.equal(ids.length);",
+                  "// Ogni avversario deve provenire dal catalogo reale ed essere diverso dai mostri schierati.",
+                  "for (const enemy of result.opponent_team) {",
+                  "  const original = catalog.find(m => m.id === enemy.id);",
+                  "  pm.expect(original).not.to.equal(undefined);",
+                  "  pm.expect(ids.includes(enemy.id)).to.equal(false);",
+                  "  pm.expect(enemy.stats).to.deep.equal(original.stats);",
+                  "  pm.expect(enemy.score).to.equal(score(enemy));",
+                  "}",
+                  "for (const member of result.player_team) {",
+                  "  pm.expect(member.stats).to.deep.equal(owned.find(m => m.id === member.id).stats);",
+                  "  pm.expect(member.score).to.equal(score(member));",
+                  "}",
+                  "const playerScore = result.player_team.reduce((sum,m) => sum + score(m), 0);",
+                  "const opponentScore = result.opponent_team.reduce((sum,m) => sum + score(m), 0);",
+                  "pm.expect(result.player_score).to.equal(playerScore);",
+                  "pm.expect(result.opponent_score).to.equal(opponentScore);",
+                  "const difference = playerScore - opponentScore;",
+                  "const outcome = difference > 0 ? \"win\" : difference === 0 ? \"draw\" : \"loss\";",
+                  "pm.expect(result.outcome).to.equal(outcome);",
+                  "pm.expect(result.xp_earned).to.equal({win:50, draw:25, loss:0}[outcome]);",
+                  "const percent = {comune:10, raro:5, epico:2};",
+                  "const upgrades = difference > 0 ? result.player_team.map(m => ({monster_id:m.id, amount:Math.floor(difference*percent[m.rarity]/100 + 0.5)})) : [];",
+                  "pm.expect(result.upgrades).to.deep.equal(upgrades);",
+                  "",
+                  "pm.expect(result.status).to.equal(\"completed\");",
+                  "const beforeXP = Number(pm.collectionVariables.get(\"xpBefore\"));",
+                  "pm.expect(result.xp_after).to.equal(beforeXP + result.xp_earned);",
+                  "// Verifichiamo l'attraversamento delle soglie, anche quando il totale supera 150.",
+                  "const thresholds = [];",
+                  "for (let step = Math.floor(beforeXP/150)+1; step <= Math.floor(result.xp_after/150); step++) thresholds.push(step*150);",
+                  "pm.expect(result.rewards.map(r => r.threshold_xp)).to.deep.equal(thresholds);",
+                  "for (const reward of result.rewards) {",
+                  "  if (owned.length === catalog.length) {",
+                  "    pm.expect(reward.status).to.equal(\"exhausted\"); pm.expect(reward.monster).to.equal(null);",
+                  "  } else {",
+                  "    pm.expect(reward.status).to.equal(\"assigned\");",
+                  "    pm.expect(owned.some(m => m.id === reward.monster.id)).to.equal(false);",
+                  "    pm.expect(reward.monster.stats).to.deep.equal(catalog.find(m => m.id === reward.monster.id).stats);",
+                  "  }",
+                  "}",
+                  "pm.collectionVariables.set(\"encounterSnapshot\", JSON.stringify(result));",
+                  "pm.collectionVariables.set(\"encounterId\", result.encounter_id);",
+                  "",
+                  "pm.expect(result.xp_after).to.equal(175); pm.expect(result.rewards[0].status).to.equal(\"exhausted\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "65 Controlla effetti in Collezione integration-full",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-full/collection",
+            "description": "Scopo: Controlla effetti in Collezione integration-full.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nVerifica incrementi, massimali, nuovi premi e assenza di duplicati nel database di Collezione.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Controlla effetti in Collezione integration-full\", function(){",
+                  "",
+                  "const encounter = JSON.parse(pm.collectionVariables.get(\"encounterSnapshot\"));",
+                  "const before = JSON.parse(pm.collectionVariables.get(\"ownedBefore\"));",
+                  "const assigned = encounter.rewards.filter(r => r.status === \"assigned\");",
+                  "pm.expect(pm.response.json().count).to.equal(before.length + assigned.length);",
+                  "pm.expect(new Set(pm.response.json().items.map(m => m.id)).size).to.equal(pm.response.json().count);",
+                  "const caps = {",
+                  "  comune:{forza:200,salute:300,velocita:150,resistenza:500},",
+                  "  raro:{forza:400,salute:500,velocita:320,resistenza:750},",
+                  "  epico:{forza:600,salute:750,velocita:500,resistenza:1000}",
+                  "};",
+                  "// Partiamo dagli snapshot PRIMA dell'incontro: anche dopo un recupero l'incremento deve comparire una sola volta.",
+                  "for (const previous of before) {",
+                  "  const actual = pm.response.json().items.find(m => m.id === previous.id);",
+                  "  const upgrade = encounter.upgrades.find(u => u.monster_id === previous.id);",
+                  "  const original = encounter.player_team.find(m => m.id === previous.id) || previous;",
+                  "  const expected = {...original.stats};",
+                  "  if (upgrade) for (const key of Object.keys(expected)) expected[key] = Math.min(caps[previous.rarity][key], expected[key]+upgrade.amount);",
+                  "  pm.expect(actual.stats).to.deep.equal(expected);",
+                  "}",
+                  "for (const reward of assigned) {",
+                  "  pm.expect(pm.response.json().items.find(m => m.id === reward.monster.id).stats).to.deep.equal(reward.monster.stats);",
+                  "}",
+                  "pm.collectionVariables.set(\"collectionAfter\", JSON.stringify(pm.response.json().items));",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "66 Ripeti full-1",
+          "request": {
+            "method": "POST",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-full/encounters",
+            "description": "Scopo: Ripeti full-1.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nStesso request_id: devono tornare lo stesso incontro, avversari e premio, con HTTP 200.\nEseguire nell'ordine numerico della fase indicata nella guida.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"request_id\": \"full-1\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Ripeti full-1\", function(){",
+                  "pm.expect(pm.response.json()).to.deep.equal(JSON.parse(pm.collectionVariables.get(\"encounterSnapshot\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "67 Collezione invariata dopo full-1",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-full/collection",
+            "description": "Scopo: Collezione invariata dopo full-1.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nLa ripetizione non deve applicare nuovamente gli incrementi o consegnare un secondo premio.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Collezione invariata dopo full-1\", function(){",
+                  "pm.expect(pm.response.json().items).to.deep.equal(JSON.parse(pm.collectionVariables.get(\"collectionAfter\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "68 Profilo integration-full a 175 XP",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-full",
+            "description": "Scopo: Profilo integration-full a 175 XP.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nVerifica che il totale persista in Giocatori e che gli XP non vengano consumati dai premi.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Profilo integration-full a 175 XP\", function(){",
+                  "",
+                  "// Il totale viene letto da Giocatori passando dal Gateway, dopo gli effetti di Incontri.",
+                  "pm.expect(pm.response.json().player_id).to.equal(\"integration-full\");",
+                  "pm.expect(pm.response.json().xp).to.equal(175);",
+                  "pm.expect(pm.response.json().next_reward_at).to.equal(300);",
+                  "pm.expect(pm.response.json()).not.to.have.property(\"pending_rewards\");",
+                  "pm.collectionVariables.set(\"xpBefore\", pm.response.json().xp);",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "69 Fotografa collezione integration-recovery",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-recovery/collection",
+            "description": "Scopo: Fotografa collezione integration-recovery.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nSnapshot di prova: i dati sono letti dal vero servizio Collezione.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Fotografa collezione integration-recovery\", function(){",
+                  "",
+                  "// Questa copia rappresenta i mostri posseduti prima dell'azione successiva.",
+                  "pm.expect(pm.response.json().count).to.equal(pm.response.json().items.length);",
+                  "pm.expect(new Set(pm.response.json().items.map(m => m.id)).size).to.equal(pm.response.json().count);",
+                  "pm.collectionVariables.set(\"ownedBefore\", JSON.stringify(pm.response.json().items));",
+                  "",
+                  "// La fixture ha potenziato gli epici in ordine di ID: usiamo lo stesso ordine.",
+                  "const epics = pm.response.json().items.filter(m => m.rarity === \"epico\").sort((a,b) => a.id.localeCompare(b.id));",
+                  "pm.expect(epics.length).to.be.at.least(1);",
+                  "pm.collectionVariables.set(\"epicA\", epics[0].id);",
+                  "if (epics.length >= 3) { pm.collectionVariables.set(\"epicB\", epics[1].id); pm.collectionVariables.set(\"epicC\", epics[2].id); }",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "70 Prepara squadra per recupero reale",
+          "request": {
+            "method": "PUT",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-recovery/team",
+            "description": "Scopo: Prepara squadra per recupero reale.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nIncontri verifica il profilo in Giocatori e la proprieta dei mostri in Collezione.\nEseguire nell'ordine numerico della fase indicata nella guida.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"monster_ids\": [\"{{epicA}}\"]}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Prepara squadra per recupero reale\", function(){",
+                  "",
+                  "pm.expect(pm.response.json().valid).to.equal(true);",
+                  "pm.expect(pm.response.json().monster_ids).to.deep.equal(pm.response.json().items.map(m => m.id));",
+                  "pm.collectionVariables.set(\"teamIds\", JSON.stringify(pm.response.json().monster_ids));",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02-guasto",
+      "item": [
+        {
+          "name": "01 Snapshot del catalogo reale",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/catalog/monsters",
+            "description": "Scopo: Snapshot del catalogo reale.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nIl catalogo reale permette di controllare avversari, statistiche iniziali e premi.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Snapshot del catalogo reale\", function(){",
+                  "",
+                  "pm.expect(pm.response.json().count).to.equal(40);",
+                  "pm.collectionVariables.set(\"catalogSnapshot\", JSON.stringify(pm.response.json().items));",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 Fotografa collezione integration-recovery",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-recovery/collection",
+            "description": "Scopo: Fotografa collezione integration-recovery.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nSnapshot di prova: i dati sono letti dal vero servizio Collezione.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Fotografa collezione integration-recovery\", function(){",
+                  "",
+                  "// Questa copia rappresenta i mostri posseduti prima dell'azione successiva.",
+                  "pm.expect(pm.response.json().count).to.equal(pm.response.json().items.length);",
+                  "pm.expect(new Set(pm.response.json().items.map(m => m.id)).size).to.equal(pm.response.json().count);",
+                  "pm.collectionVariables.set(\"ownedBefore\", JSON.stringify(pm.response.json().items));",
+                  "",
+                  "// La fixture ha potenziato gli epici in ordine di ID: usiamo lo stesso ordine.",
+                  "const epics = pm.response.json().items.filter(m => m.rarity === \"epico\").sort((a,b) => a.id.localeCompare(b.id));",
+                  "pm.expect(epics.length).to.be.at.least(1);",
+                  "pm.collectionVariables.set(\"epicA\", epics[0].id);",
+                  "if (epics.length >= 3) { pm.collectionVariables.set(\"epicB\", epics[1].id); pm.collectionVariables.set(\"epicC\", epics[2].id); }",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 Incontro pendente con Giocatori fermo",
+          "request": {
+            "method": "POST",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-recovery/encounters",
+            "description": "Scopo: Incontro pendente con Giocatori fermo.\nAttesa HTTP 202.\nDestinatario: Gateway reale, con servizi e database reali.\nL'orchestratore osserva la lettura del profilo e ferma Giocatori prima dell'accredito: US-14 salva l'esito e restituisce pending.\nEseguire nell'ordine numerico della fase indicata nella guida.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"request_id\": \"recovery-1\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"teamIds\", JSON.stringify([pm.collectionVariables.get(\"epicA\")]));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 202\", function() { pm.response.to.have.status(202); });",
+                  "pm.test(\"Incontro pendente con Giocatori fermo\", function(){",
+                  "",
+                  "const result = pm.response.json();",
+                  "const catalog = JSON.parse(pm.collectionVariables.get(\"catalogSnapshot\"));",
+                  "const owned = JSON.parse(pm.collectionVariables.get(\"ownedBefore\"));",
+                  "const weights = {forza:7, salute:6, velocita:3, resistenza:5};",
+                  "const score = m => Math.floor(Object.entries(weights).reduce((sum,[key,w]) => sum + m.stats[key]*w, 0) / 21 + 0.5);",
+                  "const ids = result.player_team.map(m => m.id);",
+                  "pm.expect(ids).to.deep.equal(JSON.parse(pm.collectionVariables.get(\"teamIds\")));",
+                  "pm.expect(result.opponent_team).to.have.length(ids.length);",
+                  "pm.expect(new Set(result.opponent_team.map(m => m.id)).size).to.equal(ids.length);",
+                  "// Ogni avversario deve provenire dal catalogo reale ed essere diverso dai mostri schierati.",
+                  "for (const enemy of result.opponent_team) {",
+                  "  const original = catalog.find(m => m.id === enemy.id);",
+                  "  pm.expect(original).not.to.equal(undefined);",
+                  "  pm.expect(ids.includes(enemy.id)).to.equal(false);",
+                  "  pm.expect(enemy.stats).to.deep.equal(original.stats);",
+                  "  pm.expect(enemy.score).to.equal(score(enemy));",
+                  "}",
+                  "for (const member of result.player_team) {",
+                  "  pm.expect(member.stats).to.deep.equal(owned.find(m => m.id === member.id).stats);",
+                  "  pm.expect(member.score).to.equal(score(member));",
+                  "}",
+                  "const playerScore = result.player_team.reduce((sum,m) => sum + score(m), 0);",
+                  "const opponentScore = result.opponent_team.reduce((sum,m) => sum + score(m), 0);",
+                  "pm.expect(result.player_score).to.equal(playerScore);",
+                  "pm.expect(result.opponent_score).to.equal(opponentScore);",
+                  "const difference = playerScore - opponentScore;",
+                  "const outcome = difference > 0 ? \"win\" : difference === 0 ? \"draw\" : \"loss\";",
+                  "pm.expect(result.outcome).to.equal(outcome);",
+                  "pm.expect(result.xp_earned).to.equal({win:50, draw:25, loss:0}[outcome]);",
+                  "const percent = {comune:10, raro:5, epico:2};",
+                  "const upgrades = difference > 0 ? result.player_team.map(m => ({monster_id:m.id, amount:Math.floor(difference*percent[m.rarity]/100 + 0.5)})) : [];",
+                  "pm.expect(result.upgrades).to.deep.equal(upgrades);",
+                  "",
+                  "pm.expect(result.status).to.equal(\"pending\"); pm.expect(result.outcome).to.equal(\"win\");",
+                  "pm.expect(result.last_error.error).to.equal(\"upstream_unavailable\");",
+                  "pm.expect(result.rewards).to.deep.equal([]);",
+                  "pm.collectionVariables.set(\"encounterSnapshot\", JSON.stringify(result));",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 Gateway propaga il servizio indisponibile",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-recovery",
+            "description": "Scopo: Gateway propaga il servizio indisponibile.\nAttesa HTTP 502.\nDestinatario: Gateway reale, con servizi e database reali.\nGiocatori e ora fermo realmente: il Gateway traduce l'errore di connessione in 502.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 502\", function() { pm.response.to.have.status(502); });",
+                  "pm.test(\"Gateway propaga il servizio indisponibile\", function(){",
+                  "pm.expect(pm.response.json().error).to.equal(\"upstream_error\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 Controlla effetti in Collezione integration-recovery",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-recovery/collection",
+            "description": "Scopo: Controlla effetti in Collezione integration-recovery.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nVerifica incrementi, massimali, nuovi premi e assenza di duplicati nel database di Collezione.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Controlla effetti in Collezione integration-recovery\", function(){",
+                  "",
+                  "const encounter = JSON.parse(pm.collectionVariables.get(\"encounterSnapshot\"));",
+                  "const before = JSON.parse(pm.collectionVariables.get(\"ownedBefore\"));",
+                  "const assigned = encounter.rewards.filter(r => r.status === \"assigned\");",
+                  "pm.expect(pm.response.json().count).to.equal(before.length + assigned.length);",
+                  "pm.expect(new Set(pm.response.json().items.map(m => m.id)).size).to.equal(pm.response.json().count);",
+                  "const caps = {",
+                  "  comune:{forza:200,salute:300,velocita:150,resistenza:500},",
+                  "  raro:{forza:400,salute:500,velocita:320,resistenza:750},",
+                  "  epico:{forza:600,salute:750,velocita:500,resistenza:1000}",
+                  "};",
+                  "// Partiamo dagli snapshot PRIMA dell'incontro: anche dopo un recupero l'incremento deve comparire una sola volta.",
+                  "for (const previous of before) {",
+                  "  const actual = pm.response.json().items.find(m => m.id === previous.id);",
+                  "  const upgrade = encounter.upgrades.find(u => u.monster_id === previous.id);",
+                  "  const original = encounter.player_team.find(m => m.id === previous.id) || previous;",
+                  "  const expected = {...original.stats};",
+                  "  if (upgrade) for (const key of Object.keys(expected)) expected[key] = Math.min(caps[previous.rarity][key], expected[key]+upgrade.amount);",
+                  "  pm.expect(actual.stats).to.deep.equal(expected);",
+                  "}",
+                  "for (const reward of assigned) {",
+                  "  pm.expect(pm.response.json().items.find(m => m.id === reward.monster.id).stats).to.deep.equal(reward.monster.stats);",
+                  "}",
+                  "pm.collectionVariables.set(\"collectionAfter\", JSON.stringify(pm.response.json().items));",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03-recupero",
+      "item": [
+        {
+          "name": "01 Leggi incontro pendente",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-recovery/encounters/current",
+            "description": "Scopo: Leggi incontro pendente.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nIl risultato e gia nel database di Incontri; il recupero deve mantenere ID, squadre ed esito.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Leggi incontro pendente\", function(){",
+                  "",
+                  "pm.expect(pm.response.json().status).to.equal(\"pending\"); pm.expect(pm.response.json().outcome).to.equal(\"win\");",
+                  "pm.expect(pm.response.json().xp_earned).to.equal(50); pm.expect(pm.response.json().last_error).to.be.an(\"object\");",
+                  "pm.collectionVariables.set(\"pendingSnapshot\", JSON.stringify(pm.response.json())); pm.collectionVariables.set(\"encounterId\", pm.response.json().encounter_id);",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 Fotografa collezione integration-recovery",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-recovery/collection",
+            "description": "Scopo: Fotografa collezione integration-recovery.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nSnapshot di prova: i dati sono letti dal vero servizio Collezione.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Fotografa collezione integration-recovery\", function(){",
+                  "",
+                  "// Questa copia rappresenta i mostri posseduti prima dell'azione successiva.",
+                  "pm.expect(pm.response.json().count).to.equal(pm.response.json().items.length);",
+                  "pm.expect(new Set(pm.response.json().items.map(m => m.id)).size).to.equal(pm.response.json().count);",
+                  "pm.collectionVariables.set(\"ownedBefore\", JSON.stringify(pm.response.json().items));",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 Nuova squadra bloccata durante pending",
+          "request": {
+            "method": "PUT",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-recovery/team",
+            "description": "Scopo: Nuova squadra bloccata durante pending.\nAttesa HTTP 409.\nDestinatario: Gateway reale, con servizi e database reali.\n\nEseguire nell'ordine numerico della fase indicata nella guida.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"monster_ids\": []}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", function() { pm.response.to.have.status(409); });",
+                  "pm.test(\"Nuova squadra bloccata durante pending\", function(){",
+                  "pm.expect(pm.response.json().error).to.equal(\"encounter_pending\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 Nuovo incontro bloccato durante pending",
+          "request": {
+            "method": "POST",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-recovery/encounters",
+            "description": "Scopo: Nuovo incontro bloccato durante pending.\nAttesa HTTP 409.\nDestinatario: Gateway reale, con servizi e database reali.\n\nEseguire nell'ordine numerico della fase indicata nella guida.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"request_id\": \"blocked\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", function() { pm.response.to.have.status(409); });",
+                  "pm.test(\"Nuovo incontro bloccato durante pending\", function(){",
+                  "pm.expect(pm.response.json().error).to.equal(\"encounter_pending\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 Completa incontro dopo riavvio",
+          "request": {
+            "method": "POST",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-recovery/encounters/{{encounterId}}/resolve",
+            "description": "Scopo: Completa incontro dopo riavvio.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nSi completano gli effetti pendenti tramite API reali; la soglia 150 produce un solo premio.\nEseguire nell'ordine numerico della fase indicata nella guida.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Completa incontro dopo riavvio\", function(){",
+                  "",
+                  "const pending = JSON.parse(pm.collectionVariables.get(\"pendingSnapshot\"));",
+                  "pm.expect(pm.response.json().status).to.equal(\"completed\"); pm.expect(pm.response.json().xp_after).to.equal(150);",
+                  "for (const key of [\"encounter_id\",\"request_id\",\"player_team\",\"opponent_team\",\"player_score\",\"opponent_score\",\"outcome\",\"upgrades\"]) pm.expect(pm.response.json()[key]).to.deep.equal(pending[key]);",
+                  "pm.expect(pm.response.json().rewards).to.have.length(1); pm.expect(pm.response.json().rewards[0].threshold_xp).to.equal(150);",
+                  "pm.expect(pm.response.json().rewards[0].status).to.equal(\"assigned\");",
+                  "pm.expect(pm.response.json()).not.to.have.property(\"last_error\");",
+                  "pm.collectionVariables.set(\"encounterSnapshot\", JSON.stringify(pm.response.json()));",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 Controlla effetti in Collezione integration-recovery",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-recovery/collection",
+            "description": "Scopo: Controlla effetti in Collezione integration-recovery.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nVerifica incrementi, massimali, nuovi premi e assenza di duplicati nel database di Collezione.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Controlla effetti in Collezione integration-recovery\", function(){",
+                  "",
+                  "const encounter = JSON.parse(pm.collectionVariables.get(\"encounterSnapshot\"));",
+                  "const before = JSON.parse(pm.collectionVariables.get(\"ownedBefore\"));",
+                  "const assigned = encounter.rewards.filter(r => r.status === \"assigned\");",
+                  "pm.expect(pm.response.json().count).to.equal(before.length + assigned.length);",
+                  "pm.expect(new Set(pm.response.json().items.map(m => m.id)).size).to.equal(pm.response.json().count);",
+                  "const caps = {",
+                  "  comune:{forza:200,salute:300,velocita:150,resistenza:500},",
+                  "  raro:{forza:400,salute:500,velocita:320,resistenza:750},",
+                  "  epico:{forza:600,salute:750,velocita:500,resistenza:1000}",
+                  "};",
+                  "// Partiamo dagli snapshot PRIMA dell'incontro: anche dopo un recupero l'incremento deve comparire una sola volta.",
+                  "for (const previous of before) {",
+                  "  const actual = pm.response.json().items.find(m => m.id === previous.id);",
+                  "  const upgrade = encounter.upgrades.find(u => u.monster_id === previous.id);",
+                  "  const original = encounter.player_team.find(m => m.id === previous.id) || previous;",
+                  "  const expected = {...original.stats};",
+                  "  if (upgrade) for (const key of Object.keys(expected)) expected[key] = Math.min(caps[previous.rarity][key], expected[key]+upgrade.amount);",
+                  "  pm.expect(actual.stats).to.deep.equal(expected);",
+                  "}",
+                  "for (const reward of assigned) {",
+                  "  pm.expect(pm.response.json().items.find(m => m.id === reward.monster.id).stats).to.deep.equal(reward.monster.stats);",
+                  "}",
+                  "pm.collectionVariables.set(\"collectionAfter\", JSON.stringify(pm.response.json().items));",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 Ripeti recovery-1",
+          "request": {
+            "method": "POST",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-recovery/encounters",
+            "description": "Scopo: Ripeti recovery-1.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nStesso request_id: devono tornare lo stesso incontro, avversari e premio, con HTTP 200.\nEseguire nell'ordine numerico della fase indicata nella guida.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"request_id\": \"recovery-1\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Ripeti recovery-1\", function(){",
+                  "pm.expect(pm.response.json()).to.deep.equal(JSON.parse(pm.collectionVariables.get(\"encounterSnapshot\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 Collezione invariata dopo recovery-1",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-recovery/collection",
+            "description": "Scopo: Collezione invariata dopo recovery-1.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nLa ripetizione non deve applicare nuovamente gli incrementi o consegnare un secondo premio.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Collezione invariata dopo recovery-1\", function(){",
+                  "pm.expect(pm.response.json().items).to.deep.equal(JSON.parse(pm.collectionVariables.get(\"collectionAfter\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 Profilo integration-recovery a 150 XP",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-recovery",
+            "description": "Scopo: Profilo integration-recovery a 150 XP.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nVerifica che il totale persista in Giocatori e che gli XP non vengano consumati dai premi.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Profilo integration-recovery a 150 XP\", function(){",
+                  "",
+                  "// Il totale viene letto da Giocatori passando dal Gateway, dopo gli effetti di Incontri.",
+                  "pm.expect(pm.response.json().player_id).to.equal(\"integration-recovery\");",
+                  "pm.expect(pm.response.json().xp).to.equal(150);",
+                  "pm.expect(pm.response.json().next_reward_at).to.equal(300);",
+                  "pm.expect(pm.response.json()).not.to.have.property(\"pending_rewards\");",
+                  "pm.collectionVariables.set(\"xpBefore\", pm.response.json().xp);",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 Recupero conserva un solo incontro",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-recovery/encounters",
+            "description": "Scopo: Recupero conserva un solo incontro.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\n\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Recupero conserva un solo incontro\", function(){",
+                  "pm.expect(pm.response.json().count).to.equal(1); pm.expect(pm.response.json().items[0]).to.deep.equal(JSON.parse(pm.collectionVariables.get(\"encounterSnapshot\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04-persistenza",
+      "item": [
+        {
+          "name": "01 Profilo integration-winner a 325 XP",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner",
+            "description": "Scopo: Profilo integration-winner a 325 XP.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nVerifica che il totale persista in Giocatori e che gli XP non vengano consumati dai premi.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Profilo integration-winner a 325 XP\", function(){",
+                  "",
+                  "// Il totale viene letto da Giocatori passando dal Gateway, dopo gli effetti di Incontri.",
+                  "pm.expect(pm.response.json().player_id).to.equal(\"integration-winner\");",
+                  "pm.expect(pm.response.json().xp).to.equal(325);",
+                  "pm.expect(pm.response.json().next_reward_at).to.equal(450);",
+                  "pm.expect(pm.response.json()).not.to.have.property(\"pending_rewards\");",
+                  "pm.collectionVariables.set(\"xpBefore\", pm.response.json().xp);",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 Storico persistente integration-winner",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner/encounters",
+            "description": "Scopo: Storico persistente integration-winner.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nIl processo applicativo e ripartito: questi dati devono essere riletti dal suo MySQL.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Storico persistente integration-winner\", function(){",
+                  "",
+                  "pm.expect(pm.response.json().count).to.equal(4);",
+                  "pm.expect(pm.response.json().items.every(item => item.status === \"completed\")).to.equal(true);",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 Collezione persistente integration-winner",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-winner/collection",
+            "description": "Scopo: Collezione persistente integration-winner.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nI premi rimangono presenti dopo il riavvio di Collezione.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Collezione persistente integration-winner\", function(){",
+                  "",
+                  "pm.expect(pm.response.json().count).to.equal(8);",
+                  "pm.expect(new Set(pm.response.json().items.map(m => m.id)).size).to.equal(8);",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 Profilo integration-full a 175 XP",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-full",
+            "description": "Scopo: Profilo integration-full a 175 XP.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nVerifica che il totale persista in Giocatori e che gli XP non vengano consumati dai premi.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Profilo integration-full a 175 XP\", function(){",
+                  "",
+                  "// Il totale viene letto da Giocatori passando dal Gateway, dopo gli effetti di Incontri.",
+                  "pm.expect(pm.response.json().player_id).to.equal(\"integration-full\");",
+                  "pm.expect(pm.response.json().xp).to.equal(175);",
+                  "pm.expect(pm.response.json().next_reward_at).to.equal(300);",
+                  "pm.expect(pm.response.json()).not.to.have.property(\"pending_rewards\");",
+                  "pm.collectionVariables.set(\"xpBefore\", pm.response.json().xp);",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 Storico persistente integration-full",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-full/encounters",
+            "description": "Scopo: Storico persistente integration-full.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nIl processo applicativo e ripartito: questi dati devono essere riletti dal suo MySQL.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Storico persistente integration-full\", function(){",
+                  "",
+                  "pm.expect(pm.response.json().count).to.equal(1);",
+                  "pm.expect(pm.response.json().items.every(item => item.status === \"completed\")).to.equal(true);",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 Collezione persistente integration-full",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-full/collection",
+            "description": "Scopo: Collezione persistente integration-full.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nI premi rimangono presenti dopo il riavvio di Collezione.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Collezione persistente integration-full\", function(){",
+                  "",
+                  "pm.expect(pm.response.json().count).to.equal(40);",
+                  "pm.expect(new Set(pm.response.json().items.map(m => m.id)).size).to.equal(40);",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 Profilo integration-recovery a 150 XP",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-recovery",
+            "description": "Scopo: Profilo integration-recovery a 150 XP.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nVerifica che il totale persista in Giocatori e che gli XP non vengano consumati dai premi.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Profilo integration-recovery a 150 XP\", function(){",
+                  "",
+                  "// Il totale viene letto da Giocatori passando dal Gateway, dopo gli effetti di Incontri.",
+                  "pm.expect(pm.response.json().player_id).to.equal(\"integration-recovery\");",
+                  "pm.expect(pm.response.json().xp).to.equal(150);",
+                  "pm.expect(pm.response.json().next_reward_at).to.equal(300);",
+                  "pm.expect(pm.response.json()).not.to.have.property(\"pending_rewards\");",
+                  "pm.collectionVariables.set(\"xpBefore\", pm.response.json().xp);",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 Storico persistente integration-recovery",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-recovery/encounters",
+            "description": "Scopo: Storico persistente integration-recovery.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nIl processo applicativo e ripartito: questi dati devono essere riletti dal suo MySQL.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Storico persistente integration-recovery\", function(){",
+                  "",
+                  "pm.expect(pm.response.json().count).to.equal(1);",
+                  "pm.expect(pm.response.json().items.every(item => item.status === \"completed\")).to.equal(true);",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 Collezione persistente integration-recovery",
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/players/integration-recovery/collection",
+            "description": "Scopo: Collezione persistente integration-recovery.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nI premi rimangono presenti dopo il riavvio di Collezione.\nEseguire nell'ordine numerico della fase indicata nella guida."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Collezione persistente integration-recovery\", function(){",
+                  "",
+                  "pm.expect(pm.response.json().count).to.equal(5);",
+                  "pm.expect(new Set(pm.response.json().items.map(m => m.id)).size).to.equal(5);",
+                  "",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

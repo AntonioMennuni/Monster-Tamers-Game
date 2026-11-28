@@ -1,0 +1,36 @@
+# Scopo: Chiavi duplicate renderebbero ambiguo il body: il parser deve rifiutarle.
+# Attesa: HTTP 400. Eseguire nell'ordine della cartella.
+{
+  "info": {
+    "name": "Chiavi JSON duplicate rifiutate",
+    "type": "http",
+    "seq": 14
+  },
+  "http": {
+    "method": "PUT",
+    "url": "{{gatewayUrl}}/api/v1/players/{{securityPlayerId}}/team",
+    "headers": [
+      {
+        "name": "Authorization",
+        "value": "Bearer {{userToken}}"
+      },
+      {
+        "name": "Content-Type",
+        "value": "application/json"
+      }
+    ],
+    "body": {
+      "type": "text",
+      "data": "{\"monster_ids\":[],\"monster_ids\":[\"a\"]}"
+    }
+  },
+  "runtime": {
+    "assertions": [
+      {
+        "expression": "res.status",
+        "operator": "eq",
+        "value": "400"
+      }
+    ]
+  }
+}

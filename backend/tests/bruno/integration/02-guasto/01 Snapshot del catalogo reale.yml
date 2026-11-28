@@ -1,0 +1,41 @@
+# Scopo: Snapshot del catalogo reale.
+# Attesa HTTP 200.
+# Destinatario: Gateway reale, con servizi e database reali.
+# Il catalogo reale permette di controllare avversari, statistiche iniziali e premi.
+# Eseguire nell'ordine numerico della fase indicata nella guida.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Snapshot del catalogo reale"
+  type: "http"
+  seq: 1
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "GET"
+  url: "{{gatewayUrl}}/api/v1/catalog/monsters"
+  auth: "inherit"
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Snapshot del catalogo reale", function () {
+        expect(res.body.count).to.equal(40);
+        bru.setVar("catalogSnapshot", JSON.stringify(res.body.items));
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

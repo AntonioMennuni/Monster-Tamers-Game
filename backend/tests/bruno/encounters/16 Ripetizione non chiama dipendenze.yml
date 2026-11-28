@@ -1,0 +1,45 @@
+# Scopo: Ripetizione non chiama dipendenze.
+# Attesa HTTP 200: la richiesta viene gestita correttamente.
+# Destinatario: stub di prova. Questa richiesta prepara lo scenario o osserva le chiamate e gli
+# effetti simulati.
+# Il risultato completato e gia nel database di Incontri: il numero di chiamate allo stub deve restare
+# invariato.
+# Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
+# della stessa cartella.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Ripetizione non chiama dipendenze"
+  type: "http"
+  seq: 16
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "GET"
+  url: "{{stubUrl}}/__calls"
+  auth: "inherit"
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Ripetizione non chiama dipendenze", function () {
+        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
+        // Controlliamo anche quante risorse o chiamate sono presenti, non soltanto un singolo valore.
+        expect(res.body).to.have.length(bru.getVar("callCount"));
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

@@ -1,0 +1,40 @@
+# Scopo: Rarita non valida pubblico.
+# Attesa HTTP 400.
+# Destinatario: Gateway reale, con servizi e database reali.
+# Stesse attese del test di componente, raggiunte attraverso il Gateway.
+# Eseguire nell'ordine numerico della fase indicata nella guida.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Rarita non valida pubblico"
+  type: "http"
+  seq: 4
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "GET"
+  url: "{{catalogUrl}}/monsters?rarity=leggendario"
+  auth: "inherit"
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "400"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Rarita non valida pubblico", function () {
+        expect(res.body.error).to.equal("invalid_rarity");
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

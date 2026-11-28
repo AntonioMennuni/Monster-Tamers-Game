@@ -1,0 +1,12 @@
+# Tutte le richieste passano dal Gateway; non esiste stubUrl in questo ambiente.
+name: "integration"
+variables:
+  -
+    name: "gatewayUrl"
+    value: "https://localhost:5300"
+  -
+    name: "catalogUrl"
+    value: "https://localhost:5300/api/v1/catalog"
+  -
+    name: "accessToken"
+    value: ""

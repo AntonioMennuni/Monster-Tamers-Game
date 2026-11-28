@@ -1,0 +1,38 @@
+# Scopo: Un account distinto evita che una prova dipenda dagli utenti creati in precedenza.
+# Attesa: HTTP 201. Eseguire nell'ordine della cartella.
+{
+  "info": {
+    "name": "Registrazione giocatore",
+    "type": "http",
+    "seq": 1
+  },
+  "http": {
+    "method": "POST",
+    "url": "{{gatewayUrl}}/register",
+    "headers": [
+      {
+        "name": "Content-Type",
+        "value": "application/json"
+      }
+    ],
+    "body": {
+      "type": "text",
+      "data": "{\"username\": \"security_{{runId}}\", \"password\": \"{{securityPassword}}\"}"
+    }
+  },
+  "runtime": {
+    "assertions": [
+      {
+        "expression": "res.status",
+        "operator": "eq",
+        "value": "201"
+      }
+    ],
+    "scripts": [
+      {
+        "type": "before-request",
+        "code": "// Fixture nuova a ogni esecuzione, senza password reali.\nbru.setVar(\"runId\", String(Date.now())); bru.setVar(\"securityPassword\", \"Only-for-tests-\" + bru.getVar(\"runId\"));"
+      }
+    ]
+  }
+}

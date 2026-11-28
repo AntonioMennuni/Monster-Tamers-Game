@@ -1,0 +1,49 @@
+# Scopo: Premio esaurito dopo pareggio.
+# Attesa HTTP 201: il servizio restituisce la creazione o la ricevuta della stessa operazione.
+# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
+# 125 + 25 raggiunge 150 XP. Il catalogo e gia tutto posseduto: si chiude il diritto senza aggiungere
+# mostri.
+# Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
+# della stessa cartella.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Premio esaurito dopo pareggio"
+  type: "http"
+  seq: 53
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "POST"
+  url: "{{baseUrl}}/players/{{playerId}}/encounters"
+  auth: "inherit"
+  body:
+    type: "json"
+    data: |-
+      {
+        "request_id": "full-catalog"
+      }
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "201"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Premio esaurito dopo pareggio", function () {
+        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
+        expect(res.body.outcome).to.equal("draw"); expect(res.body.xp_after).to.equal(150); expect(res.body.rewards[0].status).to.equal("exhausted"); expect(res.body.rewards[0].monster).to.equal(null);
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

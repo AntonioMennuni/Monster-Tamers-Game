@@ -1,0 +1,613 @@
+name: monster-tamers-prototype
+
+services:
+  mysql-us06:
+    image: monster-tamers-mysql:8.4.13
+    environment:
+      MYSQL_DATABASE: us06_db
+      MYSQL_USER: us06_app
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db-root-password
+      MYSQL_PASSWORD_FILE: /run/secrets/db-password
+    volumes:
+    - mysql-us06-data:/var/lib/mysql
+    command: ["--require-secure-transport=ON", "--ssl-cert=/run/secrets/server.crt", "--ssl-key=/run/secrets/server.key"]
+    secrets:
+    - source: mysql-us06-cert
+      target: server.crt
+    - source: mysql-us06-key
+      target: server.key
+    - source: mysql-us06-password
+      target: db-password
+    - source: mysql-us06-root-password
+      target: db-root-password
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - MYSQL_PWD=$$(cat /run/secrets/db-root-password) mysqladmin ping -uroot --silent
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+    networks:
+    - us06-data
+
+    user: mysql
+    build:
+      context: ..
+      dockerfile: backend/mysql/Dockerfile
+  mysql-us10:
+    image: monster-tamers-mysql:8.4.13
+    environment:
+      MYSQL_DATABASE: us10_db
+      MYSQL_USER: us10_app
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db-root-password
+      MYSQL_PASSWORD_FILE: /run/secrets/db-password
+    volumes:
+    - mysql-us10-data:/var/lib/mysql
+    command: ["--require-secure-transport=ON", "--ssl-cert=/run/secrets/server.crt", "--ssl-key=/run/secrets/server.key"]
+    secrets:
+    - source: mysql-us10-cert
+      target: server.crt
+    - source: mysql-us10-key
+      target: server.key
+    - source: mysql-us10-password
+      target: db-password
+    - source: mysql-us10-root-password
+      target: db-root-password
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - MYSQL_PWD=$$(cat /run/secrets/db-root-password) mysqladmin ping -uroot --silent
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+    networks:
+    - us10-data
+
+    user: mysql
+    build:
+      context: ..
+      dockerfile: backend/mysql/Dockerfile
+  us10-catalog:
+    build:
+      context: ..
+      dockerfile: backend/us10/Dockerfile
+    environment:
+      DB_HOST: mysql-us10
+      DB_NAME: us10_db
+      DB_USER: us10_app
+      CATALOG_FILE: /app/monsters.txt
+      PUBLIC_GATEWAY_URL: https://localhost:8000
+      TLS_CERT_FILE: /run/secrets/server.crt
+      TLS_KEY_FILE: /run/secrets/server.key
+      TLS_CA_BUNDLE: /run/secrets/ca-bundle.pem
+      DB_TLS_CA_FILE: /run/secrets/mysql-ca.pem
+      JWT_PUBLIC_KEY_FILE: /run/secrets/jwt-public.pem
+      DB_PASSWORD_FILE: /run/secrets/db-password
+    depends_on:
+      mysql-us10:
+        condition: service_healthy
+    secrets:
+    - source: us10-cert
+      target: server.crt
+    - source: us10-key
+      target: server.key
+    - source: tls-ca-bundle
+      target: ca-bundle.pem
+    - source: mysql-us10-cert
+      target: mysql-ca.pem
+    - source: jwt-public
+      target: jwt-public.pem
+    - source: mysql-us10-password
+      target: db-password
+    healthcheck:
+      test: ["CMD", "python", "-c", "import ssl,urllib.request; c=ssl.create_default_context(cafile='/run/secrets/ca-bundle.pem'); urllib.request.urlopen('https://localhost:5000/health',
+          context=c, timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    networks:
+    - services
+    - us10-data
+
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+  us06-collection:
+    build:
+      context: ..
+      dockerfile: backend/us06/Dockerfile
+    environment:
+      DB_HOST: mysql-us06
+      DB_NAME: us06_db
+      DB_USER: us06_app
+      US10_URL: https://us10-catalog:5000
+      REQUEST_TIMEOUT_SECONDS: 5
+      INITIAL_COMMON_MONSTERS: 3
+      TLS_CERT_FILE: /run/secrets/server.crt
+      TLS_KEY_FILE: /run/secrets/server.key
+      TLS_CA_BUNDLE: /run/secrets/ca-bundle.pem
+      DB_TLS_CA_FILE: /run/secrets/mysql-ca.pem
+      JWT_PUBLIC_KEY_FILE: /run/secrets/jwt-public.pem
+      DB_PASSWORD_FILE: /run/secrets/db-password
+      DATA_KEY_FILE: /run/secrets/data-key
+      AUTH_URL: https://auth:5000
+      SERVICE_CLIENT_ID: us06
+      SERVICE_CLIENT_SECRET_FILE: /run/secrets/client-secret
+    depends_on:
+      mysql-us06:
+        condition: service_healthy
+      us10-catalog:
+        condition: service_healthy
+      auth:
+        condition: service_healthy
+    secrets:
+    - source: us06-cert
+      target: server.crt
+    - source: us06-key
+      target: server.key
+    - source: tls-ca-bundle
+      target: ca-bundle.pem
+    - source: mysql-us06-cert
+      target: mysql-ca.pem
+    - source: jwt-public
+      target: jwt-public.pem
+    - source: mysql-us06-password
+      target: db-password
+    - source: us06-data-key
+      target: data-key
+    - source: client-us06
+      target: client-secret
+    healthcheck:
+      test: ["CMD", "python", "-c", "import ssl,urllib.request; c=ssl.create_default_context(cafile='/run/secrets/ca-bundle.pem'); urllib.request.urlopen('https://localhost:5000/health',
+          context=c, timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    networks:
+    - services
+    - us06-data
+
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+  mysql-players:
+    image: monster-tamers-mysql:8.4.13
+    environment:
+      MYSQL_DATABASE: players_db
+      MYSQL_USER: players_app
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db-root-password
+      MYSQL_PASSWORD_FILE: /run/secrets/db-password
+    volumes:
+    - mysql-players-data:/var/lib/mysql
+    command: ["--require-secure-transport=ON", "--ssl-cert=/run/secrets/server.crt", "--ssl-key=/run/secrets/server.key"]
+    secrets:
+    - source: mysql-players-cert
+      target: server.crt
+    - source: mysql-players-key
+      target: server.key
+    - source: mysql-players-password
+      target: db-password
+    - source: mysql-players-root-password
+      target: db-root-password
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - MYSQL_PWD=$$(cat /run/secrets/db-root-password) mysqladmin ping -uroot --silent
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+    networks:
+    - players-data
+
+    user: mysql
+    build:
+      context: ..
+      dockerfile: backend/mysql/Dockerfile
+  mysql-us14:
+    image: monster-tamers-mysql:8.4.13
+    environment:
+      MYSQL_DATABASE: us14_db
+      MYSQL_USER: us14_app
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db-root-password
+      MYSQL_PASSWORD_FILE: /run/secrets/db-password
+    volumes:
+    - mysql-us14-data:/var/lib/mysql
+    command: ["--require-secure-transport=ON", "--ssl-cert=/run/secrets/server.crt", "--ssl-key=/run/secrets/server.key"]
+    secrets:
+    - source: mysql-us14-cert
+      target: server.crt
+    - source: mysql-us14-key
+      target: server.key
+    - source: mysql-us14-password
+      target: db-password
+    - source: mysql-us14-root-password
+      target: db-root-password
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - MYSQL_PWD=$$(cat /run/secrets/db-root-password) mysqladmin ping -uroot --silent
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+    networks:
+    - us14-data
+
+    user: mysql
+    build:
+      context: ..
+      dockerfile: backend/mysql/Dockerfile
+  players:
+    build:
+      context: ..
+      dockerfile: backend/players/Dockerfile
+    environment:
+      DB_HOST: mysql-players
+      DB_NAME: players_db
+      DB_USER: players_app
+      TLS_CERT_FILE: /run/secrets/server.crt
+      TLS_KEY_FILE: /run/secrets/server.key
+      TLS_CA_BUNDLE: /run/secrets/ca-bundle.pem
+      DB_TLS_CA_FILE: /run/secrets/mysql-ca.pem
+      JWT_PUBLIC_KEY_FILE: /run/secrets/jwt-public.pem
+      DB_PASSWORD_FILE: /run/secrets/db-password
+      DATA_KEY_FILE: /run/secrets/data-key
+    depends_on:
+      mysql-players:
+        condition: service_healthy
+    secrets:
+    - source: players-cert
+      target: server.crt
+    - source: players-key
+      target: server.key
+    - source: tls-ca-bundle
+      target: ca-bundle.pem
+    - source: mysql-players-cert
+      target: mysql-ca.pem
+    - source: jwt-public
+      target: jwt-public.pem
+    - source: mysql-players-password
+      target: db-password
+    - source: players-data-key
+      target: data-key
+    healthcheck:
+      test: ["CMD", "python", "-c", "import ssl,urllib.request; c=ssl.create_default_context(cafile='/run/secrets/ca-bundle.pem'); urllib.request.urlopen('https://localhost:5000/health',
+          context=c, timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    networks:
+    - services
+    - players-data
+
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+  us14-encounters:
+    build:
+      context: ..
+      dockerfile: backend/us14/Dockerfile
+    environment:
+      DB_HOST: mysql-us14
+      DB_NAME: us14_db
+      DB_USER: us14_app
+      US06_URL: https://us06-collection:5000
+      US10_URL: https://us10-catalog:5000
+      PLAYERS_URL: https://players:5000
+      TLS_CERT_FILE: /run/secrets/server.crt
+      TLS_KEY_FILE: /run/secrets/server.key
+      TLS_CA_BUNDLE: /run/secrets/ca-bundle.pem
+      DB_TLS_CA_FILE: /run/secrets/mysql-ca.pem
+      REQUEST_TIMEOUT_SECONDS: 5
+      JWT_PUBLIC_KEY_FILE: /run/secrets/jwt-public.pem
+      DB_PASSWORD_FILE: /run/secrets/db-password
+      DATA_KEY_FILE: /run/secrets/data-key
+      AUTH_URL: https://auth:5000
+      SERVICE_CLIENT_ID: us14
+      SERVICE_CLIENT_SECRET_FILE: /run/secrets/client-secret
+    depends_on:
+      mysql-us14:
+        condition: service_healthy
+      players:
+        condition: service_healthy
+      us06-collection:
+        condition: service_healthy
+      us10-catalog:
+        condition: service_healthy
+      auth:
+        condition: service_healthy
+    secrets:
+    - source: us14-cert
+      target: server.crt
+    - source: us14-key
+      target: server.key
+    - source: tls-ca-bundle
+      target: ca-bundle.pem
+    - source: mysql-us14-cert
+      target: mysql-ca.pem
+    - source: jwt-public
+      target: jwt-public.pem
+    - source: mysql-us14-password
+      target: db-password
+    - source: us14-data-key
+      target: data-key
+    - source: client-us14
+      target: client-secret
+    healthcheck:
+      test: ["CMD", "python", "-c", "import ssl,urllib.request; c=ssl.create_default_context(cafile='/run/secrets/ca-bundle.pem'); urllib.request.urlopen('https://localhost:5000/health',
+          context=c, timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    networks:
+    - services
+    - us14-data
+
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+  api-gateway:
+    build:
+      context: ..
+      dockerfile: backend/gateway/Dockerfile
+    ports:
+    - "127.0.0.1:8000:8000"
+    environment:
+      US06_URL: https://us06-collection:5000
+      US10_URL: https://us10-catalog:5000
+      US14_URL: https://us14-encounters:5000
+      PLAYERS_URL: https://players:5000
+      TLS_CERT_FILE: /run/secrets/server.crt
+      TLS_KEY_FILE: /run/secrets/server.key
+      TLS_CA_BUNDLE: /run/secrets/ca-bundle.pem
+      REQUEST_TIMEOUT_SECONDS: 30
+      JWT_PUBLIC_KEY_FILE: /run/secrets/jwt-public.pem
+      AUTH_URL: https://auth:5000
+    depends_on:
+      us06-collection:
+        condition: service_healthy
+      us10-catalog:
+        condition: service_healthy
+      players:
+        condition: service_healthy
+      us14-encounters:
+        condition: service_healthy
+      auth:
+        condition: service_healthy
+    secrets:
+    - source: gateway-cert
+      target: server.crt
+    - source: gateway-key
+      target: server.key
+    - source: tls-ca-bundle
+      target: ca-bundle.pem
+    - source: jwt-public
+      target: jwt-public.pem
+    healthcheck:
+      test: ["CMD", "python", "-c", "import ssl,urllib.request; c=ssl.create_default_context(cafile='/run/secrets/ca-bundle.pem'); urllib.request.urlopen('https://localhost:8000/health',
+          context=c, timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    networks:
+    - services
+
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+  mysql-auth:
+    image: monster-tamers-mysql:8.4.13
+    environment:
+      MYSQL_DATABASE: auth_db
+      MYSQL_USER: auth_app
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db-root-password
+      MYSQL_PASSWORD_FILE: /run/secrets/db-password
+    volumes:
+    - mysql-auth-data:/var/lib/mysql
+    command: ["--require-secure-transport=ON", "--ssl-cert=/run/secrets/server.crt", "--ssl-key=/run/secrets/server.key"]
+    secrets:
+    - source: mysql-auth-cert
+      target: server.crt
+    - source: mysql-auth-key
+      target: server.key
+    - source: mysql-auth-password
+      target: db-password
+    - source: mysql-auth-root-password
+      target: db-root-password
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - MYSQL_PWD=$$(cat /run/secrets/db-root-password) mysqladmin ping -uroot --silent
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+    networks:
+    - auth-data
+    user: mysql
+    build:
+      context: ..
+      dockerfile: backend/mysql/Dockerfile
+  auth:
+    build:
+      context: ..
+      dockerfile: backend/auth/Dockerfile
+    environment:
+      DB_HOST: mysql-auth
+      DB_NAME: auth_db
+      DB_USER: auth_app
+      DB_PASSWORD_FILE: /run/secrets/db-password
+      TLS_CERT_FILE: /run/secrets/server.crt
+      TLS_KEY_FILE: /run/secrets/server.key
+      TLS_CA_BUNDLE: /run/secrets/ca-bundle.pem
+      DB_TLS_CA_FILE: /run/secrets/mysql-ca.pem
+      JWT_PUBLIC_KEY_FILE: /run/secrets/jwt-public.pem
+      JWT_PRIVATE_KEY_FILE: /run/secrets/jwt-private.pem
+      DATA_KEY_FILE: /run/secrets/data-key
+      LOOKUP_KEY_FILE: /run/secrets/lookup-key
+      PLAYERS_URL: https://players:5000
+      COLLECTION_URL: https://us06-collection:5000
+    depends_on:
+      mysql-auth:
+        condition: service_healthy
+    secrets:
+    - source: auth-cert
+      target: server.crt
+    - source: auth-key
+      target: server.key
+    - source: tls-ca-bundle
+      target: ca-bundle.pem
+    - source: mysql-auth-cert
+      target: mysql-ca.pem
+    - source: mysql-auth-password
+      target: db-password
+    - source: jwt-public
+      target: jwt-public.pem
+    - source: jwt-private
+      target: jwt-private.pem
+    - source: auth-data-key
+      target: data-key
+    - source: auth-lookup-key
+      target: lookup-key
+    - source: client-us06
+      target: client-us06
+    - source: client-us14
+      target: client-us14
+    healthcheck:
+      test: ["CMD", "python", "-c", "import ssl,urllib.request; c=ssl.create_default_context(cafile='/run/secrets/ca-bundle.pem'); urllib.request.urlopen('https://localhost:5000/health',
+          context=c, timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    networks:
+    - services
+    - auth-data
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+networks:
+  services:
+    driver: bridge
+  us06-data:
+    driver: bridge
+    internal: true
+  us10-data:
+    driver: bridge
+    internal: true
+  players-data:
+    driver: bridge
+    internal: true
+  us14-data:
+    driver: bridge
+    internal: true
+
+  auth-data:
+    driver: bridge
+    internal: true
+volumes:
+  mysql-us06-data:
+  mysql-us10-data:
+  mysql-players-data:
+  mysql-us14-data:
+  mysql-auth-data:
+
+secrets:
+  gateway-cert:
+    file: ./secrets/gateway/server.crt
+  gateway-key:
+    file: ./secrets/gateway/server.key
+  us06-cert:
+    file: ./secrets/us06/server.crt
+  us06-key:
+    file: ./secrets/us06/server.key
+  us10-cert:
+    file: ./secrets/us10/server.crt
+  us10-key:
+    file: ./secrets/us10/server.key
+  players-cert:
+    file: ./secrets/players/server.crt
+  players-key:
+    file: ./secrets/players/server.key
+  us14-cert:
+    file: ./secrets/us14/server.crt
+  us14-key:
+    file: ./secrets/us14/server.key
+  mysql-us06-cert:
+    file: ./secrets/mysql-us06/server.crt
+  mysql-us06-key:
+    file: ./secrets/mysql-us06/server.key
+  mysql-us10-cert:
+    file: ./secrets/mysql-us10/server.crt
+  mysql-us10-key:
+    file: ./secrets/mysql-us10/server.key
+  mysql-players-cert:
+    file: ./secrets/mysql-players/server.crt
+  mysql-players-key:
+    file: ./secrets/mysql-players/server.key
+  mysql-us14-cert:
+    file: ./secrets/mysql-us14/server.crt
+  mysql-us14-key:
+    file: ./secrets/mysql-us14/server.key
+  tls-ca-bundle:
+    file: ./secrets/ca-bundle.pem
+  jwt-public:
+    file: ./secrets/jwt-public.pem
+  jwt-private:
+    file: ./secrets/jwt-private.pem
+  auth-cert:
+    file: ./secrets/auth/server.crt
+  auth-key:
+    file: ./secrets/auth/server.key
+  mysql-auth-cert:
+    file: ./secrets/mysql-auth/server.crt
+  mysql-auth-key:
+    file: ./secrets/mysql-auth/server.key
+  client-us06:
+    file: ./secrets/client-us06
+  client-us14:
+    file: ./secrets/client-us14
+  auth-data-key:
+    file: ./secrets/auth-data-key
+  players-data-key:
+    file: ./secrets/players-data-key
+  us06-data-key:
+    file: ./secrets/us06-data-key
+  us14-data-key:
+    file: ./secrets/us14-data-key
+  auth-lookup-key:
+    file: ./secrets/auth-lookup-key
+  mysql-us06-password:
+    file: ./secrets/mysql-us06/password
+  mysql-us06-root-password:
+    file: ./secrets/mysql-us06/root-password
+  mysql-us10-password:
+    file: ./secrets/mysql-us10/password
+  mysql-us10-root-password:
+    file: ./secrets/mysql-us10/root-password
+  mysql-players-password:
+    file: ./secrets/mysql-players/password
+  mysql-players-root-password:
+    file: ./secrets/mysql-players/root-password
+  mysql-us14-password:
+    file: ./secrets/mysql-us14/password
+  mysql-us14-root-password:
+    file: ./secrets/mysql-us14/root-password
+  mysql-auth-password:
+    file: ./secrets/mysql-auth/password
+  mysql-auth-root-password:
+    file: ./secrets/mysql-auth/root-password

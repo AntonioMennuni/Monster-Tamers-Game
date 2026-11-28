@@ -1,0 +1,165 @@
+# Architettura e comunicazioni di Monster Tamers
+
+L'immagine prototype1_architecture.png rappresenta i servizi e i flussi principali.
+Questo testo descrive l'implementazione corrente. Le regole numeriche complete
+sono in game rules.txt; le API e i comandi di avvio sono nel README principale.
+
+## Panoramica
+
+1. Il frontend Apache HTTPS è un container autonomo sulla rete Docker bridge,
+   esterna alle reti del backend. Serve HTML, CSS, JavaScript e risorse statiche.
+   È il browser a inviare le richieste di gioco al Gateway su https://localhost:8000.
+2. Il Gateway instrada le richieste, verifica il JWT e controlla ruolo, scope e
+   proprietà delle risorse. Inoltra il bearer originale al servizio destinatario.
+   L'identità autorizzata deriva dal token: un player_id nel percorso non basta
+   per accedere ai dati di un altro giocatore.
+3. I microservizi comunicano tramite API REST su HTTPS. Le connessioni MySQL usano
+   TLS con verifica del certificato e dell'identità del server.
+4. Il backend comprende sei container applicativi: Gateway, Auth, Catalogo US-10,
+   Collezione US-06, Giocatori e Incontri US-14. I cinque servizi con stato hanno
+   ciascuno un database MySQL in un container separato. Il Gateway non ha un database.
+5. Ogni database ha credenziali, volume e rete dati privata propri. Solo il servizio
+   proprietario usa quel database. Non ci sono query o foreign key tra database diversi.
+   Il Gateway è l'unico servizio backend con una porta pubblicata sull'host.
+
+## Microservizi e responsabilità
+
+### API Gateway
+
+È il punto d'ingresso HTTPS per il browser. Inoltra registrazione e richiesta di
+access token ad Auth e instrada le API di catalogo, collezione, profilo e incontri.
+Non calcola risultati, premi o XP e non conserva sessioni di autenticazione.
+
+### Auth
+
+Possiede mysql-auth. Gestisce account, verifica delle credenziali, ruoli ed emissione
+dei JWT. Le password sono verificate con scrypt e salt casuale; i dati sensibili
+dell'account, compreso l'hash, sono cifrati nel database.
+
+POST /register crea l'account e assegna il ruolo player sul server. POST /token
+implementa il password grant OAuth2: al login prepara anche il profilo in Giocatori
+e la collezione iniziale in US-06, tramite chiamate HTTPS idempotenti. Se i dati
+esistono già, non vengono azzerati né assegnati altri tre mostri.
+
+Il token utente è un JWT RS256 valido per 300 secondi. Auth custodisce la chiave
+privata; Gateway e servizi dispongono della chiave pubblica e verificano i token
+localmente, senza interrogare Auth a ogni richiesta di gioco.
+
+US-06 e US-14 ottengono token di servizio tramite client_credentials, con credenziali
+riservate. Auth firma il proprio token di servizio per il provisioning. Le API
+interne accettano soltanto i ruoli autorizzati, non un normale token del giocatore.
+
+### US-10 - Catalogo mostri
+
+Possiede mysql-us10 e i 40 mostri disponibili. US-10 riguarda la consultazione del
+catalogo completo; US-11 riguarda immagine, rarità e caratteristiche del mostro.
+Il database contiene i dati del catalogo e gli SVG di fallback. I ritratti JPEG
+sono inclusi nell'immagine del servizio e serviti dallo stesso endpoint protetto.
+
+Le identità dei club sono dati di presentazione: nomi e immagini cambiano, mentre
+ID, caratteristiche numeriche e rarità mantengono il significato originale.
+US-06 consulta il catalogo per i tre mostri comuni iniziali. US-14 lo consulta per
+il matchmaking e i premi. Utenti e servizi autorizzati usano le stesse route,
+con controlli locali su JWT, ruoli e scope.
+
+### US-06 - Collezione
+
+Possiede mysql-us06 con i mostri del giocatore e le loro caratteristiche attuali.
+Su richiesta di Auth inizializza una sola volta la collezione con tre comuni.
+Implementa la lettura della collezione (US-09), l'aggiunta del premio (US-12) e i
+potenziamenti (US-13). Incontri decide quali effetti applicare; Collezione verifica
+la richiesta e modifica i dati di proprietà del giocatore nel proprio database.
+
+Premi e potenziamenti usano un operation_id stabile e una ricevuta salvata nella
+stessa transazione dell'effetto: un tentativo ripetuto non applica due volte la modifica.
+
+### Giocatori
+
+Possiede mysql-players con profili, XP cumulativi e ricevute degli accrediti.
+Auth richiede la creazione idempotente del profilo durante il login. Giocatori
+non gestisce password, login o cookie di sessione.
+
+Riceve da Incontri l'esito e gli XP previsti: 50 per vittoria, 25 per pareggio,
+0 per sconfitta. Aggiorna il totale e restituisce le nuove soglie di 150 XP
+attraversate. Gli XP non vengono consumati. Un replay dello stesso incontro
+restituisce il totale e le soglie originali senza riaccreditare XP.
+
+Non sceglie il mostro premio e non conserva lo stato della sua consegna:
+queste responsabilità appartengono a Incontri e Collezione.
+
+### US-14 - Squadre e incontri
+
+Possiede mysql-us14 con squadre, incontri, snapshot e stato dei premi. Verifica
+il profilo tramite Giocatori e la proprietà dei mostri tramite US-06. Accetta
+squadre di uno, due o tre mostri distinti e posseduti. Una bozza vuota è salvabile,
+ma non può avviare un incontro.
+
+Sceglie dal catalogo un team avversario della stessa dimensione, senza mostri già
+schierati dal giocatore. Applica il matchmaking e i punteggi definiti nelle regole.
+Calcola l'esito, gli XP e i potenziamenti; coordina poi gli effetti negli altri servizi.
+La percentuale di potenziamento dipende dalla rarità del mostro del giocatore.
+
+Per ogni soglia XP sceglie un premio non posseduto, salva la scelta e ne richiede
+la consegna a US-06. Se il catalogo è già interamente posseduto, registra exhausted.
+Conserva anche lo storico e gli snapshot delle caratteristiche usate nell'incontro.
+
+## Flussi principali
+
+### Registrazione e primo accesso
+
+1. Browser -> Gateway -> Auth: POST /register con username e password validi.
+   Auth crea l'account e restituisce 201; questa API non emette il token.
+2. Nel frontend, dopo la registrazione riuscita, auth.js invia automaticamente
+   POST /token al Gateway. Non serve reinserire manualmente le credenziali.
+3. Auth verifica la password e richiede a Giocatori il profilo e a US-06 la
+   collezione iniziale. Queste operazioni sono idempotenti e precedono l'emissione
+   del token utente. Se una dipendenza non è disponibile, il login segnala 503:
+   l'account resta creato e il giocatore può riprovare il login.
+4. Auth restituisce JWT, durata e player_id tramite il Gateway. Il browser conserva
+   il token in sessionStorage della scheda e apre il gioco; cancella la password
+   dai campi del modulo. L'autenticazione non usa cookie di sessione.
+
+### Ritorno al gioco e richieste autenticate
+
+Il login successivo usa lo stesso account e ritrova profilo, XP, mostri e storico.
+Il browser invia Authorization: Bearer <JWT> al Gateway, anche per le immagini.
+Gateway e servizio destinatario verificano firma RS256, issuer, audience, scadenza,
+claim richiesti, ruolo, scope e proprietà. I token di servizio autorizzano invece
+le chiamate interne previste, come accrediti e consegna dei premi.
+
+Aprire catalogo o collezione non crea un account e non richiede un nuovo password
+grant finché il token è valido. Un token assente, non valido o scaduto produce 401;
+un token valido senza i permessi richiesti produce 403.
+
+### Preparazione, incontro e risultato
+
+Il giocatore può salvare la squadra senza disputare un incontro. Il frontend salva
+la selezione anche quando avvia un nuovo incontro. La richiesta di avvio contiene
+un request_id; non contiene esiti, punteggi, XP o premi scelti dal browser.
+
+Incontri salva un risultato pending prima degli effetti remoti. Chiede a Collezione
+i potenziamenti e a Giocatori l'accredito XP. Per le soglie restituite sceglie e salva
+il premio, poi chiede a Collezione di assegnarlo. Solo dopo gli effetti completati
+marca l'incontro completed. Il frontend mostra la formazione prima dell'incontro
+e le card avversarie soltanto nel risultato completato.
+
+Se una dipendenza fallisce dopo il salvataggio, l'incontro resta pending e la risposta
+è 202. Il recupero usa lo stesso request_id o POST sull'endpoint /resolve; non cambia
+avversari o premio e non duplica gli effetti già applicati. Fino al completamento
+non si può cambiare squadra o iniziare un altro incontro. Le letture GET non
+eseguono il recupero e non modificano lo stato. Non c'è un worker in background.
+
+### Logout e scadenza
+
+Esci elimina JWT e player_id dal sessionStorage e riporta al login. Non chiama
+Giocatori per revocare una sessione. Non sono implementati refresh token o revoca
+immediata: un access token già emesso resta valido fino alla scadenza. Alla scadenza
+serve un nuovo login; i progressi persistenti nei database restano disponibili.
+
+## Sicurezza e confini delle responsabilità
+
+Ogni microservizio valida gli input e applica i controlli di autorizzazione anche
+quando viene chiamato direttamente. Query parametrizzate, cifratura dei dati
+sensibili, TLS e processi non root completano le protezioni descritte nel README
+e nel modello delle minacce. Il browser presenta i dati e invia le azioni del
+giocatore; il backend decide e salva esiti, XP, premi e potenziamenti.

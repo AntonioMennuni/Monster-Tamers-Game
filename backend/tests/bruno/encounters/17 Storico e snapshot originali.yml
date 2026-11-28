@@ -1,0 +1,43 @@
+# Scopo: Storico e snapshot originali.
+# Attesa HTTP 200: la richiesta viene gestita correttamente.
+# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
+# Lo storico deve conservare le statistiche usate per combattere, anche dopo il potenziamento dei
+# mostri posseduti.
+# Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
+# della stessa cartella.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Storico e snapshot originali"
+  type: "http"
+  seq: 17
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "GET"
+  url: "{{baseUrl}}/players/{{playerId}}/encounters"
+  auth: "inherit"
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Storico e snapshot originali", function () {
+        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
+        expect(res.body.count).to.equal(1); expect(res.body.items[0].player_team[0].stats.forza).to.equal(100);
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

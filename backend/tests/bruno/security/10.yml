@@ -1,0 +1,28 @@
+# Scopo: Anche una firma valida viene rifiutata quando exp e gia trascorso.
+# Attesa: HTTP 401. Eseguire nell'ordine della cartella.
+{
+  "info": {
+    "name": "Token scaduto con firma valida",
+    "type": "http",
+    "seq": 10
+  },
+  "http": {
+    "method": "GET",
+    "url": "{{gatewayUrl}}/api/v1/players/{{securityPlayerId}}",
+    "headers": [
+      {
+        "name": "Authorization",
+        "value": "Bearer {{expiredToken}}"
+      }
+    ]
+  },
+  "runtime": {
+    "assertions": [
+      {
+        "expression": "res.status",
+        "operator": "eq",
+        "value": "401"
+      }
+    ]
+  }
+}

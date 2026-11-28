@@ -1,0 +1,86 @@
+# Scopo: Incontro pendente con Giocatori fermo.
+# Attesa HTTP 202.
+# Destinatario: Gateway reale, con servizi e database reali.
+# L'orchestratore osserva la lettura del profilo e ferma Giocatori prima dell'accredito: US-14 salva
+# l'esito e restituisce pending.
+# Eseguire nell'ordine numerico della fase indicata nella guida.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Incontro pendente con Giocatori fermo"
+  type: "http"
+  seq: 3
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "POST"
+  url: "{{gatewayUrl}}/api/v1/players/integration-recovery/encounters"
+  auth: "inherit"
+  body:
+    type: "json"
+    data: |-
+      {
+        "request_id": "recovery-1"
+      }
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "202"
+  scripts:
+    -
+      type: "before-request"
+      code: "bru.setVar(\"teamIds\", JSON.stringify([bru.getVar(\"epicA\")]));"
+    -
+      type: "tests"
+      code: |-
+        test("Incontro pendente con Giocatori fermo", function () {
+        const result = res.body;
+        const catalog = JSON.parse(bru.getVar("catalogSnapshot"));
+        const owned = JSON.parse(bru.getVar("ownedBefore"));
+        const weights = {forza:7, salute:6, velocita:3, resistenza:5};
+        const score = m => Math.floor(Object.entries(weights).reduce((sum,[key,w]) => sum + m.stats[key]*w, 0) / 21 + 0.5);
+        const ids = result.player_team.map(m => m.id);
+        expect(ids).to.deep.equal(JSON.parse(bru.getVar("teamIds")));
+        expect(result.opponent_team).to.have.length(ids.length);
+        expect(new Set(result.opponent_team.map(m => m.id)).size).to.equal(ids.length);
+        // Ogni avversario deve provenire dal catalogo reale ed essere diverso dai mostri schierati.
+        for (const enemy of result.opponent_team) {
+          const original = catalog.find(m => m.id === enemy.id);
+          expect(original).not.to.equal(undefined);
+          expect(ids.includes(enemy.id)).to.equal(false);
+          expect(enemy.stats).to.deep.equal(original.stats);
+          expect(enemy.score).to.equal(score(enemy));
+        }
+        for (const member of result.player_team) {
+          expect(member.stats).to.deep.equal(owned.find(m => m.id === member.id).stats);
+          expect(member.score).to.equal(score(member));
+        }
+        const playerScore = result.player_team.reduce((sum,m) => sum + score(m), 0);
+        const opponentScore = result.opponent_team.reduce((sum,m) => sum + score(m), 0);
+        expect(result.player_score).to.equal(playerScore);
+        expect(result.opponent_score).to.equal(opponentScore);
+        const difference = playerScore - opponentScore;
+        const outcome = difference > 0 ? "win" : difference === 0 ? "draw" : "loss";
+        expect(result.outcome).to.equal(outcome);
+        expect(result.xp_earned).to.equal({win:50, draw:25, loss:0}[outcome]);
+        const percent = {comune:10, raro:5, epico:2};
+        const upgrades = difference > 0 ? result.player_team.map(m => ({monster_id:m.id, amount:Math.floor(difference*percent[m.rarity]/100 + 0.5)})) : [];
+        expect(result.upgrades).to.deep.equal(upgrades);
+        
+        expect(result.status).to.equal("pending"); expect(result.outcome).to.equal("win");
+        expect(result.last_error.error).to.equal("upstream_unavailable");
+        expect(result.rewards).to.deep.equal([]);
+        bru.setVar("encounterSnapshot", JSON.stringify(result));
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

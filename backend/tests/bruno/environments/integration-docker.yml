@@ -1,0 +1,12 @@
+# Tutte le richieste passano dal Gateway; non esiste stubUrl in questo ambiente.
+name: "integration-docker"
+variables:
+  -
+    name: "gatewayUrl"
+    value: "https://api-gateway:8000"
+  -
+    name: "catalogUrl"
+    value: "https://api-gateway:8000/api/v1/catalog"
+  -
+    name: "accessToken"
+    value: ""

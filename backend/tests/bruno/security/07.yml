@@ -1,0 +1,38 @@
+# Scopo: Un giocatore puo richiedere un token limitato alla sola lettura del catalogo.
+# Attesa: HTTP 200. Eseguire nell'ordine della cartella.
+{
+  "info": {
+    "name": "Login con scope limitato",
+    "type": "http",
+    "seq": 7
+  },
+  "http": {
+    "method": "POST",
+    "url": "{{gatewayUrl}}/token",
+    "headers": [
+      {
+        "name": "Content-Type",
+        "value": "application/x-www-form-urlencoded"
+      }
+    ],
+    "body": {
+      "type": "text",
+      "data": "grant_type=password&username=security_{{runId}}&password={{securityPassword}}&scope=catalog%3Aread"
+    }
+  },
+  "runtime": {
+    "assertions": [
+      {
+        "expression": "res.status",
+        "operator": "eq",
+        "value": "200"
+      }
+    ],
+    "scripts": [
+      {
+        "type": "after-response",
+        "code": "bru.setVar(\"limitedToken\", res.body.access_token);"
+      }
+    ]
+  }
+}

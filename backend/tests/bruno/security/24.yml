@@ -1,0 +1,38 @@
+# Scopo: Questa fixture ha solo minuscole e spazi: nessun numero, simbolo o maiuscola e obbligatorio.
+# Attesa: HTTP 201. Eseguire tutta la cartella security in ordine.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Registrazione con frase di 15 caratteri"
+  type: "http"
+  seq: 24
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "POST"
+  url: "{{gatewayUrl}}/register"
+  headers:
+    -
+      name: "Authorization"
+      value: ""
+    -
+      name: "Content-Type"
+      value: "application/json"
+  body:
+    type: "text"
+    data: "{\"username\": \"phrase_{{runId}}\", \"password\": \"luna prato neve\"}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "201"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Registrazione con frase di 15 caratteri", function () {
+        expect(res.body.registered).to.equal(true); bru.setVar("phrasePlayerId", res.body.player_id);
+        });

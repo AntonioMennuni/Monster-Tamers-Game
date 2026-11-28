@@ -1,0 +1,28 @@
+# Scopo: La firma valida non basta: uno scope di sola lettura non abilita il gioco.
+# Attesa: HTTP 403. Eseguire nell'ordine della cartella.
+{
+  "info": {
+    "name": "Scope insufficiente",
+    "type": "http",
+    "seq": 8
+  },
+  "http": {
+    "method": "GET",
+    "url": "{{gatewayUrl}}/api/v1/players/{{securityPlayerId}}",
+    "headers": [
+      {
+        "name": "Authorization",
+        "value": "Bearer {{limitedToken}}"
+      }
+    ]
+  },
+  "runtime": {
+    "assertions": [
+      {
+        "expression": "res.status",
+        "operator": "eq",
+        "value": "403"
+      }
+    ]
+  }
+}

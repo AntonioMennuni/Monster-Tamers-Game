@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1524">
+  <title>Monster Tamers — Entra in campo</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="club-theme.css">
+  <script src="auth.js" defer></script>
+</head>
+<body class="auth-page">
+  <main class="auth-shell">
+    <section class="login-showcase" aria-labelledby="login-title">
+      <a class="login-brand" href="index.html" aria-label="Monster Tamer"><span class="login-brand-mark" aria-hidden="true">✦</span> monster<span>tamer</span></a>
+      <div class="login-copy">
+        <p class="login-edition">MONSTER TAMERS · CLUB EDITION</p>
+        <h1 id="login-title">Il tuo club.<br>La tua <em>leggenda.</em></h1>
+        <p>Colleziona creature straordinarie, costruisci la tua formazione e conquista il prossimo incontro.</p>
+      </div>
+      <!-- Illustrazione decorativa: nessuna chiamata al catalogo prima del login. -->
+      <div class="login-card-stage" aria-hidden="true">
+        <div class="login-pitch-mark"></div>
+        <div class="login-art-card login-art-left"><img src="assets/login/dragon.jpg" alt=""><span>IL TALENTO</span></div>
+        <div class="login-art-card login-art-right"><img src="assets/login/bull.jpg" alt=""><span>LA FORZA</span></div>
+        <div class="login-art-card login-art-center"><div class="login-art-badge">✦ EPICO ✦</div><img src="assets/login/lion.jpg" alt=""><span>IL TUO PROSSIMO CAMPIONE</span></div>
+      </div>
+      <div class="login-features"><div><b>40</b><span>creature da scoprire</span></div><div><b>3</b><span>livelli di rarità</span></div><div><b>1v1 · 2v2 · 3v3</b><span>la tua sfida</span></div></div>
+    </section>
+    <section class="auth-card" aria-labelledby="auth-heading">
+      <div class="login-form-icon" aria-hidden="true">✦</div>
+      <p id="auth-eyebrow">IL CAMPO TI ASPETTA</p>
+      <h2 id="auth-heading">Accedi al tuo account</h2>
+      <p id="auth-description">La tua collezione. La tua squadra. La prossima vittoria.</p>
+      <div class="auth-tabs" role="tablist" aria-label="Accesso o registrazione">
+        <button class="auth-tab active" type="button" data-auth-mode="login" role="tab" aria-selected="true">Accedi</button>
+        <button class="auth-tab" type="button" data-auth-mode="register" role="tab" aria-selected="false">Registrati</button>
+      </div>
+      <form id="auth-form">
+        <label for="auth-username">Username</label>
+        <input id="auth-username" name="username" autocomplete="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9_.-]{3,32}" placeholder="Il tuo nome da tamer" required>
+        <label for="auth-password">Password</label>
+        <input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="15" maxlength="128" placeholder="La tua password" required>
+        <button id="auth-submit" class="primary-button" type="submit">Accedi</button>
+      </form>
+      <p id="auth-status" role="status" aria-live="polite"></p>
+      <p class="login-form-footnote">Ogni grande squadra comincia da un nuovo tamer.</p>
+    </section>
+  </main>
+  <footer class="login-footer">MONSTER TAMERS <span>Costruisci la tua formazione. Scrivi la tua storia.</span></footer>
+</body>
+</html>

@@ -1,0 +1,130 @@
+Il seguente elenco di punti non deve essere necessariamente letto in ordine sequenziale.
+
+1. La collezione del giocatore è composta da tutti i mostri posseduti dal giocatore stesso.
+   Inizialmente, il giocatore possiede 3 mostri comuni. I mostri possono essere acquisiti vincendo incontri
+   tramite il meccanismo spiegato nei punti successivi. Team e collezione sono differenti.
+   La collezione è l'insieme di tutti i mostri posseduti dal giocatore, mentre il team è l'insieme dei mostri scelti dal giocatore per disputare un incontro.
+
+2. Ogni volta che un giocatore vuole disputare un incontro, il microservizio associato
+   agli incontri seleziona secondo una certa logica una squadra avversaria dal catalogo completo. 
+   Il giocatore può comporre il proprio team solo con mostri presenti nella sua collezione;
+   non può usare mostri del catalogo che non possiede. Il team deve contenere da 1 a 3
+   mostri e la squadra avversaria deve avere lo stesso numero di mostri.
+
+   Il matchmaking confronta i punteggi totali delle squadre (Si veda il punto 3 per il calcolo del punteggio).
+   Il microservizio calcola il punteggio del team del giocatore e considera tutte le squadre avversarie possibili 
+   della stessa dimensione, formate con mostri distinti da quelli schierati dal giocatore. Sceglie
+   casualmente tra le squadre il cui punteggio totale differisce da quello del giocatore al
+   massimo del 25% del punteggio totale del giocatore. La differenza massima è arrotondata
+   all'intero più vicino, con le frazioni pari o superiori a 0,5 arrotondate all'intero
+   superiore; se il risultato è inferiore a 1, si usa 1.
+
+   Se nessuna squadra avversaria rientra in quella fascia, il microservizio seleziona
+   casualmente una squadra tra quelle con la differenza di punteggio più piccola. In questo
+   caso la differenza può quindi superare il 25%. La scelta resta casuale tra le squadre
+   ammissibili, ma non avviene più senza considerare la forza relativa dei team.
+
+   I mostri avversari possono appartenere alla collezione del giocatore, purché non siano
+   già presenti nel team schierato. Non si può ripetere lo stesso mostro all'interno di una
+   squadra. Si assume che nel catalogo ci siano abbastanza mostri distinti da formare una
+   squadra avversaria della dimensione richiesta.
+
+
+3. Caratteristiche del mostro:
+   forza      (numero) -> peso 7
+   salute     (numero) -> peso 6
+   velocità   (numero) -> peso 3
+   resistenza (secondi) -> peso 5
+   rarità     (etichetta: comune, raro o epico)
+
+   Ogni caratteristica numerica ha un peso che determina la sua importanza nel calcolo del
+   punteggio del mostro durante gli incontri. Il punteggio è la media pesata delle
+   caratteristiche numeriche, calcolata con la formula:
+
+   punteggio = (forza × 7 + salute × 6 + velocità × 3 + resistenza × 5) / (7 + 6 + 3 + 5)
+
+   La resistenza espressa in secondi viene inserita direttamente nella formula. Il risultato
+   è un punteggio astratto di gioco, non una grandezza fisica.
+   Il punteggio del mostro viene arrotondato all'intero più vicino; le frazioni pari o
+   superiori a 0,5 vengono arrotondate all'intero superiore. Si usano i punteggi interi dei
+   mostri per calcolare il totale del team e determinare l'esito; i punteggi mostrati
+   all'utente sono quindi interi.
+   La rarità è un'etichetta e non entra direttamente nel calcolo del punteggio.
+   Il punteggio intero del mostro più alto determina la vittoria nello scontro 1 vs 1.
+   In caso di scontro 2 vs 2 o 3 vs 3, il punteggio totale del team è dato dalla somma dei
+   punteggi interi dei mostri che lo compongono. Se i punteggi totali dei due team sono uguali,
+   l'incontro termina in pareggio.
+
+
+4. La rarità ha 3 etichette: comune, raro, epico.
+   i mostri epici e rari hanno valori più elevati in alcune caratteristiche.
+   i mostri epici sono dotati di una salute e forza maggiore rispetto ai mostri rari e comuni. 
+   I mostri rari hanno valori più alti rispetto ai mostri comuni, ma inferiori rispetto agli epici.
+   La rarità è un'etichetta visualizzata al giocatore e non influenza direttamente il calcolo
+   del punteggio. Influenza invece la percentuale di potenziamento delle caratteristiche
+   (punto 7) e la probabilità della rarità del mostro ottenuto come premio (punto 8). I mostri
+   più rari hanno caratteristiche iniziali e massimali più elevati, come indicato nel catalogo
+   e nella tabella del punto 7.
+
+
+5. Il gioco non implementa un incontro a cui l'utente può partecipare in tempo reale, ma
+   simula uno scontro tra i mostri scelti dall'utente e quelli selezionati dal microservizio.
+   La selezione avversaria è casuale tra le squadre della stessa dimensione che rispettano
+   il criterio di matchmaking del punto 2; se non esistono squadre nella fascia prevista,
+   viene scelta casualmente una delle squadre più vicine per punteggio. Il risultato è
+   determinato dai punteggi totali dei team, come descritto nei punti precedenti. La bravura
+   dell'utente non influisce direttamente sull'esito: contano la squadra scelta e le sue
+   caratteristiche. La selezione casuale tra squadre di forza simile mantiene variabili gli
+   avversari e l'esito, limitando gli abbinamenti con differenze di punteggio molto ampie.
+
+
+6. I mostri del giocatore che partecipano a un incontro possono aumentare i valori delle loro
+   caratteristiche. I mostri avversari non vengono mai potenziati, perché sono selezionati
+   casualmente dal catalogo completo e non appartengono alla squadra del giocatore.
+   Alla fine di ogni incontro vinto, tutte le caratteristiche di ciascun mostro del giocatore
+   che ha partecipato all'incontro aumentano di un valore pari a x% della differenza tra il
+   punteggio totale del team del giocatore e quello del team avversario. I punteggi dei team
+   sono calcolati come descritto al punto 4. In caso di pareggio, nessuno dei mostri che ha
+   partecipato all'incontro viene potenziato. Il valore di x dipende dalla rarità del singolo
+   mostro del team del giocatore:
+   - mostro comune: x = 10%
+   - mostro raro: x = 5%
+   - mostro epico: x = 2%
+
+   Il valore di potenziamento si calcola applicando x% alla differenza tra i punteggi interi
+   dei team, quindi viene arrotondato all'intero più vicino usando la regola del punto 4.
+   Questo valore intero si somma separatamente a ciascuna caratteristica numerica del mostro,
+   rispettando i massimali indicati sotto.
+
+   I valori massimi raggiungibili per ciascuna caratteristica dipendono dalla rarità del mostro:
+
+   rarità  | forza max | salute max | velocità max | resistenza max
+   comune  | 200       | 300        | 150          | 500 sec
+   raro    | 400       | 500        | 320          | 750 sec
+   epico   | 600       | 750        | 500          | 1000 sec
+
+   Un potenziamento non può portare una caratteristica oltre il valore massimo previsto
+   per la rarità del mostro. Un mostro è potenziato al massimo quando tutte le sue
+   caratteristiche hanno raggiunto i rispettivi valori massimi; da quel momento non riceve
+   ulteriori potenziamenti. Questo permetterà ai giocatori di migliorare i loro mostri nel 
+   tempo e di affrontare avversari sempre più forti.
+
+
+7. Ad ogni incontro vinto, il giocatore riceve 50 punti esperienza (XP). In caso di pareggio,
+   riceve 25 XP; in caso di sconfitta non riceve XP. Gli XP sono cumulativi e non vengono
+   decrementati quando il giocatore ottiene un mostro. Ogni nuova soglia di 150 XP raggiunta
+   dà diritto a un solo nuovo mostro. Ogni soglia può assegnare il premio una sola volta.
+   Per capire se un utente ha diritto ad un nuovo mostro dopo un incontro vinto basta semplicemente
+   verificare se il numero di XP è multiplo di 150.
+   
+   La rarità del mostro ottenuto viene determinata probabilisticamente:
+    - mostro comune: 70% di probabilità
+    - mostro raro: 25% di probabilità
+    - mostro epico: 5% di probabilità
+    
+8. Dopo aver determinato la rarità, il backend seleziona casualmente un mostro di quella
+   rarità tra quelli del catalogo non ancora presenti nella collezione del giocatore. Se non
+   ci sono mostri non posseduti della rarità estratta, il backend ripete l'estrazione della
+   rarità usando le stesse probabilità, limitate alle sole rarità per cui esistono ancora
+   mostri non posseduti. Se il giocatore possiede già tutti i mostri del catalogo, non viene
+   assegnato alcun nuovo mostro. In nessun caso viene assegnato un duplicato.

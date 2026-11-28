@@ -1,0 +1,47 @@
+# Scopo: Squadra bloccata durante recupero.
+# Attesa HTTP 409: la richiesta entra in conflitto con un'operazione o uno stato gia registrato.
+# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
+# Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
+# della stessa cartella.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Squadra bloccata durante recupero"
+  type: "http"
+  seq: 47
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "PUT"
+  url: "{{baseUrl}}/players/{{playerId}}/team"
+  auth: "inherit"
+  body:
+    type: "json"
+    data: |-
+      {
+        "monster_ids": []
+      }
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "409"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Squadra bloccata durante recupero", function () {
+        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
+        expect(res.body.error).to.equal("encounter_pending");
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

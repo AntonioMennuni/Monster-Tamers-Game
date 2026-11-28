@@ -1,0 +1,39 @@
+# Scopo: ID invalido nella lettura.
+# Attesa HTTP 400: il servizio deve rifiutare dati che violano il contratto o le regole.
+# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "ID invalido nella lettura"
+  type: "http"
+  seq: 8
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "GET"
+  url: "{{baseUrl}}/players/bad!id/collection"
+  auth: "inherit"
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "400"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("ID invalido nella lettura", function () {
+        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
+        expect(res.body.error).to.equal("invalid_player_id");
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

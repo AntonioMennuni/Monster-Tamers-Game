@@ -1,0 +1,33 @@
+# Scopo: Login e provisioning restano funzionanti con la nuova policy; il nuovo profilo parte da zero
+# XP.
+# Attesa: HTTP 200. Eseguire tutta la cartella security in ordine.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Profilo dell account con passphrase"
+  type: "http"
+  seq: 26
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "GET"
+  url: "{{gatewayUrl}}/api/v1/players/{{phrasePlayerId}}"
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{phraseToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Profilo dell account con passphrase", function () {
+        expect(res.body.player_id).to.equal(bru.getVar("phrasePlayerId")); expect(res.body.xp).to.equal(0);
+        });

@@ -1,0 +1,32 @@
+# Scopo: La stessa immagine deve arrivare attraverso il Gateway con un bearer valido.
+# Attesa: HTTP 200. Eseguire tutta la cartella security in ordine.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "JPEG con token valido"
+  type: "http"
+  seq: 28
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "GET"
+  url: "{{gatewayUrl}}/api/v1/catalog/monsters/braciacoda/image"
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{phraseToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("JPEG con token valido", function () {
+        expect(res.headers["content-type"]).to.include("image/jpeg"); expect(Number(res.headers["content-length"])).to.be.greaterThan(1000);
+        });

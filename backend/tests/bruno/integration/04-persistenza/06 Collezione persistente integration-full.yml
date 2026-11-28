@@ -1,0 +1,41 @@
+# Scopo: Collezione persistente integration-full.
+# Attesa HTTP 200.
+# Destinatario: Gateway reale, con servizi e database reali.
+# I premi rimangono presenti dopo il riavvio di Collezione.
+# Eseguire nell'ordine numerico della fase indicata nella guida.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Collezione persistente integration-full"
+  type: "http"
+  seq: 6
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "GET"
+  url: "{{gatewayUrl}}/api/v1/players/integration-full/collection"
+  auth: "inherit"
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Collezione persistente integration-full", function () {
+        expect(res.body.count).to.equal(40);
+        expect(new Set(res.body.items.map(m => m.id)).size).to.equal(40);
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

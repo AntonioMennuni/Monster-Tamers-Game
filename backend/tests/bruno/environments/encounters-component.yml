@@ -1,0 +1,13 @@
+# Ambiente per Bruno GUI sul computer: usa le porte pubblicate soltanto dal progetto di prova.
+# baseUrl indica il servizio reale; stubUrl, se presente, indica il suo sostituto HTTP controllabile.
+name: "encounters-component"
+variables:
+  -
+    name: "baseUrl"
+    value: "https://localhost:5104"
+  -
+    name: "stubUrl"
+    value: "https://localhost:5204"
+  -
+    name: "accessToken"
+    value: ""

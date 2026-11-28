@@ -1,0 +1,42 @@
+# Scopo: Leggi incontro pendente.
+# Attesa HTTP 200.
+# Destinatario: Gateway reale, con servizi e database reali.
+# Il risultato e gia nel database di Incontri; il recupero deve mantenere ID, squadre ed esito.
+# Eseguire nell'ordine numerico della fase indicata nella guida.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Leggi incontro pendente"
+  type: "http"
+  seq: 1
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "GET"
+  url: "{{gatewayUrl}}/api/v1/players/integration-recovery/encounters/current"
+  auth: "inherit"
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Leggi incontro pendente", function () {
+        expect(res.body.status).to.equal("pending"); expect(res.body.outcome).to.equal("win");
+        expect(res.body.xp_earned).to.equal(50); expect(res.body.last_error).to.be.an("object");
+        bru.setVar("pendingSnapshot", JSON.stringify(res.body)); bru.setVar("encounterId", res.body.encounter_id);
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

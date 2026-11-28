@@ -1,0 +1,68 @@
+# Dependabot checks the dependency manifests, Docker build files, and GitHub Actions
+# configured below for newer versions. Each ecosystem is checked weekly.
+# When updates are available, Dependabot creates a separate branch and opens a pull
+# request with the proposed changes; it does not update the main branch directly.
+# The pull_request event starts ci.yml, which tests the proposed branch. A repository
+# maintainer (a human person) reviews the changes and decides whether to merge the pull request.
+# If no updates are available, Dependabot does not open a pull request.
+# `version` selects the Dependabot configuration format; each entry defines an
+# ecosystem, the repository directories to check, and its update schedule.
+{
+  "version": 2,
+  "updates": [
+    {
+      "package-ecosystem": "pip",
+      "directories": [
+        "/backend/auth",
+        "/backend/gateway",
+        "/backend/players",
+        "/backend/us06",
+        "/backend/us10",
+        "/backend/us14",
+        "/backend/tests",
+        "/backend/tests/load"
+      ],
+      "schedule": {
+        "interval": "weekly"
+      }
+    },
+    {
+      "package-ecosystem": "docker",
+      "directories": [
+        "/backend/auth",
+        "/backend/gateway",
+        "/backend/players",
+        "/backend/us06",
+        "/backend/us10",
+        "/backend/us14",
+        "/backend/mysql",
+        "/frontend",
+        "/backend/tests/bruno-runner",
+        "/backend/tests/load",
+        "/backend/tests/integration",
+        "/backend/tests/dependency-stub",
+        "/scripts"
+      ],
+      "schedule": {
+        "interval": "weekly"
+      }
+    },
+    {
+      "package-ecosystem": "npm",
+      "schedule": {
+        "interval": "weekly"
+      },
+      "directories": [
+        "/frontend",
+        "/backend/tests/bruno-runner"
+      ]
+    },
+    {
+      "package-ecosystem": "github-actions",
+      "directory": "/",
+      "schedule": {
+        "interval": "weekly"
+      }
+    }
+  ]
+}

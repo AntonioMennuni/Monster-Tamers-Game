@@ -1,0 +1,43 @@
+# Scopo: Fotografa collezione integration-winner.
+# Attesa HTTP 200.
+# Destinatario: Gateway reale, con servizi e database reali.
+# Snapshot di prova: i dati sono letti dal vero servizio Collezione.
+# Eseguire nell'ordine numerico della fase indicata nella guida.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Fotografa collezione integration-winner"
+  type: "http"
+  seq: 50
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "GET"
+  url: "{{gatewayUrl}}/api/v1/players/integration-winner/collection"
+  auth: "inherit"
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Fotografa collezione integration-winner", function () {
+        // Questa copia rappresenta i mostri posseduti prima dell'azione successiva.
+        expect(res.body.count).to.equal(res.body.items.length);
+        expect(new Set(res.body.items.map(m => m.id)).size).to.equal(res.body.count);
+        bru.setVar("ownedBefore", JSON.stringify(res.body.items));
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

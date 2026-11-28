@@ -1,0 +1,970 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Monster Tamers us10",
+    "version": "2.0.0",
+    "description": "API HTTPS con verifica locale JWT RS256, ruoli, scope e controlli sugli input. Le route del catalogo sono condivise da player/viewer tramite Gateway e dai servizi US-06/US-14 con identita di servizio; la policy applica i ruoli ammessi."
+  },
+  "servers": [
+    {
+      "url": "https://us10-catalog:5000"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "get__health",
+        "responses": {
+          "200": {
+            "description": "Servizio pronto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict or operation in progress",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Dependency timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/monsters": {
+      "get": {
+        "summary": "Full catalog (US-10)",
+        "operationId": "get__monsters",
+        "description": "Ruoli ammessi: player e viewer per le richieste inoltrate dal Gateway; service:us06 e service:us14 per le chiamate interne autorizzate.",
+        "responses": {
+          "200": {
+            "description": "Progress saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict or operation in progress",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Dependency timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Accesso rifiutato",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Challenge Bearer, oppure Basic per client_credentials non validi."
+              }
+            }
+          },
+          "403": {
+            "description": "Accesso rifiutato",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "rarity",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "comune",
+                "raro",
+                "epico"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/monsters/{monster_id}": {
+      "get": {
+        "summary": "Monster image URL and stats (US-11)",
+        "operationId": "get__monsters_monster_id",
+        "description": "Ruoli ammessi: player e viewer per le richieste inoltrate dal Gateway; service:us06 e service:us14 per le chiamate interne autorizzate.",
+        "responses": {
+          "200": {
+            "description": "Progress saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict or operation in progress",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Dependency timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Accesso rifiutato",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Challenge Bearer, oppure Basic per client_credentials non validi."
+              }
+            }
+          },
+          "403": {
+            "description": "Accesso rifiutato",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "monster_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/monsters/{monster_id}/image": {
+      "get": {
+        "summary": "SVG monster image",
+        "operationId": "get__monsters_monster_id_image",
+        "description": "Ruoli ammessi: player e viewer per le richieste inoltrate dal Gateway; service:us06 e service:us14 per le chiamate interne autorizzate.",
+        "responses": {
+          "200": {
+            "description": "SVG image",
+            "content": {
+              "image/svg+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict or operation in progress",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Dependency timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Accesso rifiutato",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Challenge Bearer, oppure Basic per client_credentials non validi."
+              }
+            }
+          },
+          "403": {
+            "description": "Accesso rifiutato",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "message"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "monster_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "Stats": {
+        "type": "object",
+        "properties": {
+          "forza": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "salute": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "velocita": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "resistenza": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "forza",
+          "salute",
+          "velocita",
+          "resistenza"
+        ],
+        "additionalProperties": false
+      },
+      "Monster": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rarity": {
+            "type": "string",
+            "enum": [
+              "comune",
+              "raro",
+              "epico"
+            ]
+          },
+          "stats": {
+            "$ref": "#/components/schemas/Stats"
+          },
+          "image_url": {
+            "type": "string"
+          },
+          "club": {
+            "type": "string",
+            "readOnly": true
+          },
+          "club_rank": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 40,
+            "readOnly": true
+          },
+          "club_country": {
+            "type": "string",
+            "readOnly": true
+          },
+          "club_monogram": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "rarity",
+          "stats",
+          "image_url"
+        ]
+      },
+      "TeamInput": {
+        "type": "object",
+        "properties": {
+          "monster_ids": {
+            "type": "array",
+            "maxItems": 3,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "monster_ids"
+        ],
+        "additionalProperties": false
+      },
+      "Team": {
+        "type": "object",
+        "properties": {
+          "monster_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Monster"
+            }
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "monster_ids",
+          "items",
+          "valid"
+        ],
+        "additionalProperties": false
+      },
+      "StartInput": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          }
+        },
+        "required": [
+          "request_id"
+        ],
+        "additionalProperties": false
+      },
+      "Profile": {
+        "type": "object",
+        "properties": {
+          "player_id": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "xp": {
+            "type": "integer"
+          },
+          "next_reward_at": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "player_id",
+          "display_name",
+          "xp",
+          "next_reward_at"
+        ],
+        "additionalProperties": false
+      },
+      "XPInput": {
+        "type": "object",
+        "properties": {
+          "encounter_id": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "win",
+              "draw",
+              "loss"
+            ]
+          },
+          "xp_earned": {
+            "type": "integer",
+            "enum": [
+              0,
+              25,
+              50
+            ]
+          }
+        },
+        "required": [
+          "encounter_id",
+          "outcome",
+          "xp_earned"
+        ],
+        "additionalProperties": false
+      },
+      "RewardInput": {
+        "type": "object",
+        "properties": {
+          "operation_id": {
+            "type": "string"
+          },
+          "monster_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "operation_id",
+          "monster_id"
+        ],
+        "additionalProperties": false
+      },
+      "UpgradeInput": {
+        "type": "object",
+        "properties": {
+          "operation_id": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          }
+        },
+        "required": [
+          "operation_id",
+          "amount"
+        ],
+        "additionalProperties": false
+      },
+      "XPResult": {
+        "type": "object",
+        "properties": {
+          "player_id": {
+            "type": "string"
+          },
+          "encounter_id": {
+            "type": "string"
+          },
+          "xp_earned": {
+            "type": "integer"
+          },
+          "xp_after": {
+            "type": "integer"
+          },
+          "reward_thresholds": {
+            "type": "array",
+            "description": "Reward thresholds newly crossed by this XP event; empty when none. Every value is a multiple of 150.",
+            "items": {
+              "type": "integer",
+              "minimum": 150,
+              "multipleOf": 150
+            }
+          }
+        },
+        "required": [
+          "player_id",
+          "encounter_id",
+          "xp_earned",
+          "xp_after",
+          "reward_thresholds"
+        ],
+        "additionalProperties": false
+      },
+      "Encounter": {
+        "type": "object",
+        "required": [
+          "encounter_id",
+          "player_id",
+          "request_id",
+          "status",
+          "player_team",
+          "opponent_team",
+          "player_score",
+          "opponent_score",
+          "outcome",
+          "xp_earned",
+          "rewards"
+        ],
+        "properties": {
+          "encounter_id": {
+            "type": "string"
+          },
+          "player_id": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "completed"
+            ]
+          },
+          "player_team": {
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Monster"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "score": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "opponent_team": {
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Monster"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "score": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "player_score": {
+            "type": "integer"
+          },
+          "opponent_score": {
+            "type": "integer"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "win",
+              "draw",
+              "loss"
+            ]
+          },
+          "xp_earned": {
+            "type": "integer"
+          },
+          "xp_after": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "upgrades": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "upgrade_results": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "rewards": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "last_error": {
+            "$ref": "#/components/schemas/Error"
+          }
+        }
+      },
+      "History": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Encounter"
+            }
+          },
+          "count": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "count",
+          "limit",
+          "offset"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "RS256, exp/iat/iss/aud verificati localmente; ruolo e proprieta controllati dal servizio."
+      },
+      "oauth2": {
+        "type": "oauth2",
+        "flows": {
+          "password": {
+            "tokenUrl": "https://localhost:8000/token",
+            "scopes": {
+              "catalog:read": "Consultazione catalogo",
+              "game:play": "Gioco e progressi propri"
+            }
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ]
+}

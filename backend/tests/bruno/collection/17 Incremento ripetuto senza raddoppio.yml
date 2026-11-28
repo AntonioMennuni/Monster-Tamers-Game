@@ -1,0 +1,51 @@
+# Scopo: Incremento ripetuto senza raddoppio.
+# Attesa HTTP 200: la richiesta viene gestita correttamente.
+# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
+# Stesso operation_id e stessi dati devono restituire la ricevuta precedente: i valori restano 110,
+# non 120.
+# Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
+# della stessa cartella.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Incremento ripetuto senza raddoppio"
+  type: "http"
+  seq: 17
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "POST"
+  url: "{{baseUrl}}/internal/players/{{playerId}}/monsters/{{ownedId}}/upgrade"
+  auth: "inherit"
+  body:
+    type: "json"
+    data: |-
+      {
+        "operation_id": "upgrade-1",
+        "amount": 10
+      }
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Incremento ripetuto senza raddoppio", function () {
+        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
+        // Ricostruiamo lo snapshot salvato; deep.equal confronta i dati interni, non l'identita dell'oggetto.
+        expect(res.body).to.deep.equal(JSON.parse(bru.getVar("upgradeSnapshot")));
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

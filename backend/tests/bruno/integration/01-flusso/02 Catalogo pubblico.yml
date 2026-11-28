@@ -1,0 +1,55 @@
+# Scopo: Catalogo pubblico.
+# Attesa HTTP 200.
+# Destinatario: Gateway reale, con servizi e database reali.
+# Stesse attese del test di componente, raggiunte attraverso il Gateway.
+# Eseguire nell'ordine numerico della fase indicata nella guida.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Catalogo pubblico"
+  type: "http"
+  seq: 2
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "GET"
+  url: "{{catalogUrl}}/monsters"
+  auth: "inherit"
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Catalogo pubblico", function () {
+        expect(res.body.count).to.equal(40);
+        expect(res.body.items).to.have.length(40);
+        expect(res.body.items.filter(m => m.rarity === "comune")).to.have.length(22);
+        expect(res.body.items.filter(m => m.rarity === "raro")).to.have.length(12);
+        expect(res.body.items.filter(m => m.rarity === "epico")).to.have.length(6);
+        // I metadati sono di presentazione; i 40 ID e la distribuzione restano quelli del gioco.
+        expect(new Set(res.body.items.map(m => m.id)).size).to.equal(40);
+        expect(res.body.items.map(m => m.club_rank).sort((a,b) => a-b)).to.deep.equal(Array.from({length:40}, (_,i) => i+1));
+        for (const monster of res.body.items) {
+          expect(monster.name).to.be.a("string").and.not.to.equal("");
+          expect(monster.club).to.be.a("string").and.not.to.equal("");
+          expect(monster.club_country).to.be.a("string").and.not.to.equal("");
+          expect(monster.club_monogram).to.be.a("string").and.not.to.equal("");
+          const expectedRarity = monster.club_rank <= 6 ? "epico" : monster.club_rank <= 18 ? "raro" : "comune";
+          expect(monster.rarity).to.equal(expectedRarity);
+        }
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

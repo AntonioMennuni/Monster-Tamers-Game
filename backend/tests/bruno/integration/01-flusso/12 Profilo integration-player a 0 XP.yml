@@ -1,0 +1,45 @@
+# Scopo: Profilo integration-player a 0 XP.
+# Attesa HTTP 200.
+# Destinatario: Gateway reale, con servizi e database reali.
+# Verifica che il totale persista in Giocatori e che gli XP non vengano consumati dai premi.
+# Eseguire nell'ordine numerico della fase indicata nella guida.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Profilo integration-player a 0 XP"
+  type: "http"
+  seq: 12
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "GET"
+  url: "{{gatewayUrl}}/api/v1/players/integration-player"
+  auth: "inherit"
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Profilo integration-player a 0 XP", function () {
+        // Il totale viene letto da Giocatori passando dal Gateway, dopo gli effetti di Incontri.
+        expect(res.body.player_id).to.equal("integration-player");
+        expect(res.body.xp).to.equal(0);
+        expect(res.body.next_reward_at).to.equal(150);
+        expect(res.body).not.to.have.property("pending_rewards");
+        bru.setVar("xpBefore", res.body.xp);
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

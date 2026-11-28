@@ -1,0 +1,38 @@
+# Scopo: Lo username intero non deve essere riutilizzato come password, neppure con maiuscole diverse.
+# Attesa: HTTP 400. Eseguire tutta la cartella security in ordine.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Password uguale allo username"
+  type: "http"
+  seq: 23
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "POST"
+  url: "{{gatewayUrl}}/register"
+  headers:
+    -
+      name: "Authorization"
+      value: ""
+    -
+      name: "Content-Type"
+      value: "application/json"
+  body:
+    type: "text"
+    data: "{\"username\": \"policy_username_demo\", \"password\": \"POLICY_USERNAME_DEMO\"}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "400"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Password uguale allo username", function () {
+        expect(res.body.error).to.equal("invalid_request");
+        });

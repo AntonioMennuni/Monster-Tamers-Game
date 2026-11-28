@@ -1,0 +1,45 @@
+# Scopo: Nuova squadra bloccata durante pending.
+# Attesa HTTP 409.
+# Destinatario: Gateway reale, con servizi e database reali.
+# Eseguire nell'ordine numerico della fase indicata nella guida.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Nuova squadra bloccata durante pending"
+  type: "http"
+  seq: 3
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "PUT"
+  url: "{{gatewayUrl}}/api/v1/players/integration-recovery/team"
+  auth: "inherit"
+  body:
+    type: "json"
+    data: |-
+      {
+        "monster_ids": []
+      }
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "409"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Nuova squadra bloccata durante pending", function () {
+        expect(res.body.error).to.equal("encounter_pending");
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

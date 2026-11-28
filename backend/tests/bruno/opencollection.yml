@@ -1,0 +1,6 @@
+# Metadati della collezione: le richieste sono nei file YAML delle singole cartelle.
+opencollection: "1.0.0"
+info:
+  name: "Monster Tamers - test API"
+  version: "1"
+bundled: false

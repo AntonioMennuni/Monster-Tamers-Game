@@ -1,0 +1,98 @@
+# Scopo: Vittoria 4 in 1v1 totale 325.
+# Attesa HTTP 201.
+# Destinatario: Gateway reale, con servizi e database reali.
+# Attesi 325 XP; i premi sono uno a 175 e uno a 325, per le soglie 150 e 300.
+# Eseguire nell'ordine numerico della fase indicata nella guida.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Vittoria 4 in 1v1 totale 325"
+  type: "http"
+  seq: 51
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "POST"
+  url: "{{gatewayUrl}}/api/v1/players/integration-winner/encounters"
+  auth: "inherit"
+  body:
+    type: "json"
+    data: |-
+      {
+        "request_id": "winner-4"
+      }
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "201"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Vittoria 4 in 1v1 totale 325", function () {
+        const result = res.body;
+        const catalog = JSON.parse(bru.getVar("catalogSnapshot"));
+        const owned = JSON.parse(bru.getVar("ownedBefore"));
+        const weights = {forza:7, salute:6, velocita:3, resistenza:5};
+        const score = m => Math.floor(Object.entries(weights).reduce((sum,[key,w]) => sum + m.stats[key]*w, 0) / 21 + 0.5);
+        const ids = result.player_team.map(m => m.id);
+        expect(ids).to.deep.equal(JSON.parse(bru.getVar("teamIds")));
+        expect(result.opponent_team).to.have.length(ids.length);
+        expect(new Set(result.opponent_team.map(m => m.id)).size).to.equal(ids.length);
+        // Ogni avversario deve provenire dal catalogo reale ed essere diverso dai mostri schierati.
+        for (const enemy of result.opponent_team) {
+          const original = catalog.find(m => m.id === enemy.id);
+          expect(original).not.to.equal(undefined);
+          expect(ids.includes(enemy.id)).to.equal(false);
+          expect(enemy.stats).to.deep.equal(original.stats);
+          expect(enemy.score).to.equal(score(enemy));
+        }
+        for (const member of result.player_team) {
+          expect(member.stats).to.deep.equal(owned.find(m => m.id === member.id).stats);
+          expect(member.score).to.equal(score(member));
+        }
+        const playerScore = result.player_team.reduce((sum,m) => sum + score(m), 0);
+        const opponentScore = result.opponent_team.reduce((sum,m) => sum + score(m), 0);
+        expect(result.player_score).to.equal(playerScore);
+        expect(result.opponent_score).to.equal(opponentScore);
+        const difference = playerScore - opponentScore;
+        const outcome = difference > 0 ? "win" : difference === 0 ? "draw" : "loss";
+        expect(result.outcome).to.equal(outcome);
+        expect(result.xp_earned).to.equal({win:50, draw:25, loss:0}[outcome]);
+        const percent = {comune:10, raro:5, epico:2};
+        const upgrades = difference > 0 ? result.player_team.map(m => ({monster_id:m.id, amount:Math.floor(difference*percent[m.rarity]/100 + 0.5)})) : [];
+        expect(result.upgrades).to.deep.equal(upgrades);
+        
+        expect(result.status).to.equal("completed");
+        const beforeXP = Number(bru.getVar("xpBefore"));
+        expect(result.xp_after).to.equal(beforeXP + result.xp_earned);
+        // Verifichiamo l'attraversamento delle soglie, anche quando il totale supera 150.
+        const thresholds = [];
+        for (let step = Math.floor(beforeXP/150)+1; step <= Math.floor(result.xp_after/150); step++) thresholds.push(step*150);
+        expect(result.rewards.map(r => r.threshold_xp)).to.deep.equal(thresholds);
+        for (const reward of result.rewards) {
+          if (owned.length === catalog.length) {
+            expect(reward.status).to.equal("exhausted"); expect(reward.monster).to.equal(null);
+          } else {
+            expect(reward.status).to.equal("assigned");
+            expect(owned.some(m => m.id === reward.monster.id)).to.equal(false);
+            expect(reward.monster.stats).to.deep.equal(catalog.find(m => m.id === reward.monster.id).stats);
+          }
+        }
+        bru.setVar("encounterSnapshot", JSON.stringify(result));
+        bru.setVar("encounterId", result.encounter_id);
+        
+        expect(result.outcome).to.equal("win"); expect(result.xp_after).to.equal(325);
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

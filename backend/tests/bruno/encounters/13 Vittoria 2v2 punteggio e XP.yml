@@ -1,0 +1,62 @@
+# Scopo: Vittoria 2v2 punteggio e XP.
+# Attesa HTTP 201: il servizio restituisce la creazione o la ricevuta della stessa operazione.
+# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
+# Fixture: due propri mostri a 100 contro due avversari a 50. Totali 200 e 100, 50 XP e incrementi
+# 10/10.
+# Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
+# della stessa cartella.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Vittoria 2v2 punteggio e XP"
+  type: "http"
+  seq: 13
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "POST"
+  url: "{{baseUrl}}/players/{{playerId}}/encounters"
+  auth: "inherit"
+  body:
+    type: "json"
+    data: |-
+      {
+        "request_id": "win"
+      }
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "201"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Vittoria 2v2 punteggio e XP", function () {
+        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
+        expect(res.body.status).to.equal("completed"); expect(res.body.outcome).to.equal("win");
+        expect(res.body.player_score).to.equal(200); expect(res.body.opponent_score).to.equal(100); expect(res.body.xp_earned).to.equal(50);
+        // Confronto completo del contenuto di liste o oggetti, compresi valori e ordine degli elementi.
+        // map estrae i campi utili dalla lista per confrontarli con i valori attesi.
+        expect(res.body.upgrades.map(u=>u.amount)).to.deep.equal([10,10]);
+        // Set elimina i duplicati: la sua dimensione permette di verificare che gli ID siano distinti.
+        // map estrae i campi utili dalla lista per confrontarli con i valori attesi.
+        // Controlliamo anche quante risorse o chiamate sono presenti, non soltanto un singolo valore.
+        expect(res.body.opponent_team).to.have.length(2); expect(new Set(res.body.opponent_team.map(m=>m.id)).size).to.equal(2);
+        // every deve risultare true: la condizione deve valere per tutti gli elementi della lista.
+        expect(res.body.opponent_team.every(m=>!['common-a','common-b'].includes(m.id))).to.equal(true);
+        // Conserviamo valori in memoria per le richieste successive, senza modificare gli ambienti sul disco.
+        // Serializziamo una copia del risultato: le risposte future saranno confrontate con questo snapshot.
+        bru.setVar("encounterId",res.body.encounter_id); bru.setVar("encounterSnapshot",JSON.stringify(res.body));
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

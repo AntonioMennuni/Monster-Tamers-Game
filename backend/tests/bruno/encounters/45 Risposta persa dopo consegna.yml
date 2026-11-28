@@ -1,0 +1,53 @@
+# Scopo: Risposta persa dopo consegna.
+# Attesa HTTP 202: il risultato e salvato, ma gli effetti vanno ancora completati.
+# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
+# Lo stub aggiunge il premio ma la risposta va in timeout. US-14 conserva la scelta e ritenta la
+# consegna con lo stesso operation_id.
+# Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
+# della stessa cartella.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Risposta persa dopo consegna"
+  type: "http"
+  seq: 45
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "POST"
+  url: "{{baseUrl}}/players/{{playerId}}/encounters"
+  auth: "inherit"
+  body:
+    type: "json"
+    data: |-
+      {
+        "request_id": "recover"
+      }
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "202"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Risposta persa dopo consegna", function () {
+        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
+        expect(res.body.status).to.equal("pending"); expect(res.body.last_error.error).to.equal("upstream_timeout");
+        expect(res.body.rewards[0].monster.id).to.equal("enemy-a"); expect(res.body.rewards[0].monster.rarity).to.equal("epico");
+        // Conserviamo valori in memoria per le richieste successive, senza modificare gli ambienti sul disco.
+        // Serializziamo una copia del risultato: le risposte future saranno confrontate con questo snapshot.
+        bru.setVar("encounterId",res.body.encounter_id); bru.setVar("rewardSnapshot",JSON.stringify(res.body.rewards));
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

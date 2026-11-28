@@ -1,0 +1,39 @@
+# Scopo: Mostro assente pubblico.
+# Attesa HTTP 404: la risorsa richiesta non esiste per il giocatore o nel catalogo.
+# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Mostro assente pubblico"
+  type: "http"
+  seq: 7
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "GET"
+  url: "{{baseUrl}}/monsters/non-esiste"
+  auth: "inherit"
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "404"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Mostro assente pubblico", function () {
+        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
+        expect(res.body.error).to.equal("monster_not_found");
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

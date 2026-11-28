@@ -1,0 +1,49 @@
+# Scopo: Pareggio 1v1.
+# Attesa HTTP 201: il servizio restituisce la creazione o la ricevuta della stessa operazione.
+# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
+# Il mostro common-c e l'avversario valgono entrambi 100: pareggio, 25 XP e nessun incremento.
+# Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
+# della stessa cartella.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Pareggio 1v1"
+  type: "http"
+  seq: 27
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "POST"
+  url: "{{baseUrl}}/players/{{playerId}}/encounters"
+  auth: "inherit"
+  body:
+    type: "json"
+    data: |-
+      {
+        "request_id": "draw"
+      }
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "201"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Pareggio 1v1", function () {
+        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
+        // Controlliamo anche quante risorse o chiamate sono presenti, non soltanto un singolo valore.
+        expect(res.body.outcome).to.equal("draw"); expect(res.body.xp_earned).to.equal(25); expect(res.body.upgrades).to.have.length(0);
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

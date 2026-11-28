@@ -1,0 +1,38 @@
+# Scopo: Il form OAuth2 deve conservare gli spazi e consentire il login dell'account appena creato.
+# Attesa: HTTP 200. Eseguire tutta la cartella security in ordine.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Login con frase e spazi"
+  type: "http"
+  seq: 25
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "POST"
+  url: "{{gatewayUrl}}/token"
+  headers:
+    -
+      name: "Authorization"
+      value: ""
+    -
+      name: "Content-Type"
+      value: "application/x-www-form-urlencoded"
+  body:
+    type: "text"
+    data: "grant_type=password&username=phrase_{{runId}}&password=luna%20prato%20neve"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Login con frase e spazi", function () {
+        expect(res.body.player_id).to.equal(bru.getVar("phrasePlayerId")); expect(res.body.access_token).to.be.a("string"); bru.setVar("phraseToken", res.body.access_token);
+        });

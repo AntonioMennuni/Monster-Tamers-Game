@@ -1,0 +1,43 @@
+# Scopo: Storico conserva gli snapshot originali.
+# Attesa HTTP 200.
+# Destinatario: Gateway reale, con servizi e database reali.
+# Le statistiche del primo incontro restano quelle storiche anche dopo gli incrementi successivi.
+# Eseguire nell'ordine numerico della fase indicata nella guida.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Storico conserva gli snapshot originali"
+  type: "http"
+  seq: 59
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "GET"
+  url: "{{gatewayUrl}}/api/v1/players/integration-winner/encounters"
+  auth: "inherit"
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Storico conserva gli snapshot originali", function () {
+        expect(res.body.count).to.equal(4);
+        expect(new Set(res.body.items.map(m => m.encounter_id)).size).to.equal(4);
+        expect(res.body.items.find(m => m.request_id === "winner-1")).to.deep.equal(JSON.parse(bru.getVar("firstWinner")));
+        bru.setVar("historySnapshot", JSON.stringify(res.body.items));
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

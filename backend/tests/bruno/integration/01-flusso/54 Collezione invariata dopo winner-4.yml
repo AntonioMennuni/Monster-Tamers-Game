@@ -1,0 +1,40 @@
+# Scopo: Collezione invariata dopo winner-4.
+# Attesa HTTP 200.
+# Destinatario: Gateway reale, con servizi e database reali.
+# La ripetizione non deve applicare nuovamente gli incrementi o consegnare un secondo premio.
+# Eseguire nell'ordine numerico della fase indicata nella guida.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Collezione invariata dopo winner-4"
+  type: "http"
+  seq: 54
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "GET"
+  url: "{{gatewayUrl}}/api/v1/players/integration-winner/collection"
+  auth: "inherit"
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Collezione invariata dopo winner-4", function () {
+        expect(res.body.items).to.deep.equal(JSON.parse(bru.getVar("collectionAfter")));
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

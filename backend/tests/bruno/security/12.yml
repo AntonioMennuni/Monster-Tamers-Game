@@ -1,0 +1,36 @@
+# Scopo: Un esponente enorme non deve trasformarsi in Infinity durante il parsing.
+# Attesa: HTTP 400. Eseguire nell'ordine della cartella.
+{
+  "info": {
+    "name": "Infinito rifiutato",
+    "type": "http",
+    "seq": 12
+  },
+  "http": {
+    "method": "PUT",
+    "url": "{{gatewayUrl}}/api/v1/players/{{securityPlayerId}}/team",
+    "headers": [
+      {
+        "name": "Authorization",
+        "value": "Bearer {{userToken}}"
+      },
+      {
+        "name": "Content-Type",
+        "value": "application/json"
+      }
+    ],
+    "body": {
+      "type": "text",
+      "data": "{\"monster_ids\":[1e999]}"
+    }
+  },
+  "runtime": {
+    "assertions": [
+      {
+        "expression": "res.status",
+        "operator": "eq",
+        "value": "400"
+      }
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+# Scopo: NaN non e un numero JSON finito e non deve arrivare alla logica di gioco.
+# Attesa: HTTP 400. Eseguire nell'ordine della cartella.
+{
+  "info": {
+    "name": "NaN rifiutato",
+    "type": "http",
+    "seq": 11
+  },
+  "http": {
+    "method": "PUT",
+    "url": "{{gatewayUrl}}/api/v1/players/{{securityPlayerId}}/team",
+    "headers": [
+      {
+        "name": "Authorization",
+        "value": "Bearer {{userToken}}"
+      },
+      {
+        "name": "Content-Type",
+        "value": "application/json"
+      }
+    ],
+    "body": {
+      "type": "text",
+      "data": "{\"monster_ids\":[NaN]}"
+    }
+  },
+  "runtime": {
+    "assertions": [
+      {
+        "expression": "res.status",
+        "operator": "eq",
+        "value": "400"
+      }
+    ]
+  }
+}

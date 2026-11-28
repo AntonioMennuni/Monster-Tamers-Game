@@ -1,0 +1,53 @@
+# Scopo: Incremento di dieci.
+# Attesa HTTP 200: la richiesta viene gestita correttamente.
+# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
+# Tutte le statistiche partono da 100: dopo +10 devono essere 110. Conserviamo la risposta per
+# confrontarla con il tentativo ripetuto.
+# Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
+# della stessa cartella.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Incremento di dieci"
+  type: "http"
+  seq: 16
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "POST"
+  url: "{{baseUrl}}/internal/players/{{playerId}}/monsters/{{ownedId}}/upgrade"
+  auth: "inherit"
+  body:
+    type: "json"
+    data: |-
+      {
+        "operation_id": "upgrade-1",
+        "amount": 10
+      }
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Incremento di dieci", function () {
+        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
+        // Conserviamo valori in memoria per le richieste successive, senza modificare gli ambienti sul disco.
+        // Serializziamo una copia del risultato: le risposte future saranno confrontate con questo snapshot.
+        // Confronto completo del contenuto di liste o oggetti, compresi valori e ordine degli elementi.
+        expect(res.body.stats).to.deep.equal({forza:110,salute:110,velocita:110,resistenza:110}); bru.setVar("upgradeSnapshot",JSON.stringify(res.body));
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

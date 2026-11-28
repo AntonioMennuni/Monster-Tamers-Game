@@ -1,0 +1,32 @@
+# Scopo: I privilegi sono assegnati dal server: roles nel body pubblico viene rifiutato.
+# Attesa: HTTP 400. Eseguire nell'ordine della cartella.
+{
+  "info": {
+    "name": "Ruolo non assegnabile dal client",
+    "type": "http",
+    "seq": 16
+  },
+  "http": {
+    "method": "POST",
+    "url": "{{gatewayUrl}}/register",
+    "headers": [
+      {
+        "name": "Content-Type",
+        "value": "application/json"
+      }
+    ],
+    "body": {
+      "type": "text",
+      "data": "{\"username\": \"attacker_{{runId}}\", \"password\": \"{{securityPassword}}\", \"roles\": [\"admin\"]}"
+    }
+  },
+  "runtime": {
+    "assertions": [
+      {
+        "expression": "res.status",
+        "operator": "eq",
+        "value": "400"
+      }
+    ]
+  }
+}

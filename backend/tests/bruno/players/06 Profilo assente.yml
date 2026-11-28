@@ -1,0 +1,39 @@
+# Scopo: Profilo assente.
+# Attesa HTTP 404: la risorsa richiesta non esiste per il giocatore o nel catalogo.
+# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Profilo assente"
+  type: "http"
+  seq: 6
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "GET"
+  url: "{{baseUrl}}/players/nonexistent-component-player"
+  auth: "inherit"
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "404"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Profilo assente", function () {
+        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
+        expect(res.body.error).to.equal("player_not_found");
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

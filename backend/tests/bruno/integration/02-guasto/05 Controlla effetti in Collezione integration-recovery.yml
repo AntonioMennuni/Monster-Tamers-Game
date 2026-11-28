@@ -1,0 +1,62 @@
+# Scopo: Controlla effetti in Collezione integration-recovery.
+# Attesa HTTP 200.
+# Destinatario: Gateway reale, con servizi e database reali.
+# Verifica incrementi, massimali, nuovi premi e assenza di duplicati nel database di Collezione.
+# Eseguire nell'ordine numerico della fase indicata nella guida.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Controlla effetti in Collezione integration-recovery"
+  type: "http"
+  seq: 5
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "GET"
+  url: "{{gatewayUrl}}/api/v1/players/integration-recovery/collection"
+  auth: "inherit"
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Controlla effetti in Collezione integration-recovery", function () {
+        const encounter = JSON.parse(bru.getVar("encounterSnapshot"));
+        const before = JSON.parse(bru.getVar("ownedBefore"));
+        const assigned = encounter.rewards.filter(r => r.status === "assigned");
+        expect(res.body.count).to.equal(before.length + assigned.length);
+        expect(new Set(res.body.items.map(m => m.id)).size).to.equal(res.body.count);
+        const caps = {
+          comune:{forza:200,salute:300,velocita:150,resistenza:500},
+          raro:{forza:400,salute:500,velocita:320,resistenza:750},
+          epico:{forza:600,salute:750,velocita:500,resistenza:1000}
+        };
+        // Partiamo dagli snapshot PRIMA dell'incontro: anche dopo un recupero l'incremento deve comparire una sola volta.
+        for (const previous of before) {
+          const actual = res.body.items.find(m => m.id === previous.id);
+          const upgrade = encounter.upgrades.find(u => u.monster_id === previous.id);
+          const original = encounter.player_team.find(m => m.id === previous.id) || previous;
+          const expected = {...original.stats};
+          if (upgrade) for (const key of Object.keys(expected)) expected[key] = Math.min(caps[previous.rarity][key], expected[key]+upgrade.amount);
+          expect(actual.stats).to.deep.equal(expected);
+        }
+        for (const reward of assigned) {
+          expect(res.body.items.find(m => m.id === reward.monster.id).stats).to.deep.equal(reward.monster.stats);
+        }
+        bru.setVar("collectionAfter", JSON.stringify(res.body.items));
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

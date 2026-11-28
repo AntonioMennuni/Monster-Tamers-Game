@@ -1,0 +1,38 @@
+# Scopo: Ripetere la stessa parola non rende sicura la password.
+# Attesa: HTTP 400. Eseguire tutta la cartella security in ordine.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Password ripetitiva"
+  type: "http"
+  seq: 20
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "POST"
+  url: "{{gatewayUrl}}/register"
+  headers:
+    -
+      name: "Authorization"
+      value: ""
+    -
+      name: "Content-Type"
+      value: "application/json"
+  body:
+    type: "text"
+    data: "{\"username\": \"policy_{{runId}}\", \"password\": \"passwordpassword\"}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "400"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Password ripetitiva", function () {
+        expect(res.body.error).to.equal("invalid_request"); expect(res.body.message).to.be.a("string").and.not.to.equal("");
+        });

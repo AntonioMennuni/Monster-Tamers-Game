@@ -1,0 +1,35 @@
+# Ambiente Python e cache locali delle prove con pytest.
+.venv-tests/
+
+.pytest_cache/
+
+# Log, report e file temporanei generati durante le prove locali.
+/tmp/
+
+# Specifiche del progetto mantenute fuori dal repository.
+/project_specifications/
+
+
+# Impostazioni locali di Visual Studio Code.
+/.vscode/
+
+# Fixture e risultati generati dalla prova Locust.
+/backend/tests/load/fixtures/players.json
+/backend/tests/load/results/
+
+# Generated self-signed certificates and private keys.
+/backend/secrets/
+
+.venv-security/
+
+**/__pycache__/
+
+**/*.pyc
+
+security-reports/
+
+**/desktop.ini
+
+frontend/node_modules/
+
+

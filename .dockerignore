@@ -1,0 +1,27 @@
+# The root build context is used only to package the catalog and its source data.
+.git/
+.vscode/
+material/
+docs/*
+!docs/monsters.txt
+frontend/
+monsters.txt/
+**/__pycache__/
+**/.venv/
+**/venv/
+**/desktop.ini
+project_specifications/*
+backend/secrets/
+
+.venv-security/
+
+**/*.pyc
+
+security-reports/
+
+# Materiale locale escluso dal contesto di build.
+.venv-tests/
+.pytest_cache/
+tmp/
+**/node_modules/
+backend/tests/load/results/

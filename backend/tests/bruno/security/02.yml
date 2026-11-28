@@ -1,0 +1,38 @@
+# Scopo: Il form OAuth2 deve produrre un JWT e il player ID assegnato dal server.
+# Attesa: HTTP 200. Eseguire nell'ordine della cartella.
+{
+  "info": {
+    "name": "Login OAuth2 password grant",
+    "type": "http",
+    "seq": 2
+  },
+  "http": {
+    "method": "POST",
+    "url": "{{gatewayUrl}}/token",
+    "headers": [
+      {
+        "name": "Content-Type",
+        "value": "application/x-www-form-urlencoded"
+      }
+    ],
+    "body": {
+      "type": "text",
+      "data": "grant_type=password&username=security_{{runId}}&password={{securityPassword}}"
+    }
+  },
+  "runtime": {
+    "assertions": [
+      {
+        "expression": "res.status",
+        "operator": "eq",
+        "value": "200"
+      }
+    ],
+    "scripts": [
+      {
+        "type": "after-response",
+        "code": "// Le richieste successive riusano il bearer del giocatore.\nbru.setVar(\"userToken\", res.body.access_token); bru.setVar(\"securityPlayerId\", res.body.player_id);"
+      }
+    ]
+  }
+}

@@ -1,0 +1,49 @@
+# Scopo: Fotografa collezione integration-recovery.
+# Attesa HTTP 200.
+# Destinatario: Gateway reale, con servizi e database reali.
+# Snapshot di prova: i dati sono letti dal vero servizio Collezione.
+# Eseguire nell'ordine numerico della fase indicata nella guida.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Fotografa collezione integration-recovery"
+  type: "http"
+  seq: 69
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "GET"
+  url: "{{gatewayUrl}}/api/v1/players/integration-recovery/collection"
+  auth: "inherit"
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Fotografa collezione integration-recovery", function () {
+        // Questa copia rappresenta i mostri posseduti prima dell'azione successiva.
+        expect(res.body.count).to.equal(res.body.items.length);
+        expect(new Set(res.body.items.map(m => m.id)).size).to.equal(res.body.count);
+        bru.setVar("ownedBefore", JSON.stringify(res.body.items));
+        
+        // La fixture ha potenziato gli epici in ordine di ID: usiamo lo stesso ordine.
+        const epics = res.body.items.filter(m => m.rarity === "epico").sort((a,b) => a.id.localeCompare(b.id));
+        expect(epics.length).to.be.at.least(1);
+        bru.setVar("epicA", epics[0].id);
+        if (epics.length >= 3) { bru.setVar("epicB", epics[1].id); bru.setVar("epicC", epics[2].id); }
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

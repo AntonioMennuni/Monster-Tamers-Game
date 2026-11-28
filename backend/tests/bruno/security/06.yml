@@ -1,0 +1,32 @@
+# Scopo: Una password errata non produce un token ne rivela se lo username esiste.
+# Attesa: HTTP 401. Eseguire nell'ordine della cartella.
+{
+  "info": {
+    "name": "Password errata",
+    "type": "http",
+    "seq": 6
+  },
+  "http": {
+    "method": "POST",
+    "url": "{{gatewayUrl}}/token",
+    "headers": [
+      {
+        "name": "Content-Type",
+        "value": "application/x-www-form-urlencoded"
+      }
+    ],
+    "body": {
+      "type": "text",
+      "data": "grant_type=password&username=security_{{runId}}&password=Wrong-password-test-42"
+    }
+  },
+  "runtime": {
+    "assertions": [
+      {
+        "expression": "res.status",
+        "operator": "eq",
+        "value": "401"
+      }
+    ]
+  }
+}

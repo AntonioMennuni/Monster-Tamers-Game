@@ -1,0 +1,36 @@
+# Scopo: Il testo con NUL non e accettato negli identificativi o nei campi applicativi.
+# Attesa: HTTP 400. Eseguire nell'ordine della cartella.
+{
+  "info": {
+    "name": "Caratteri di controllo rifiutati",
+    "type": "http",
+    "seq": 13
+  },
+  "http": {
+    "method": "PUT",
+    "url": "{{gatewayUrl}}/api/v1/players/{{securityPlayerId}}/team",
+    "headers": [
+      {
+        "name": "Authorization",
+        "value": "Bearer {{userToken}}"
+      },
+      {
+        "name": "Content-Type",
+        "value": "application/json"
+      }
+    ],
+    "body": {
+      "type": "text",
+      "data": "{\"monster_ids\":[\"a\\u0000b\"]}"
+    }
+  },
+  "runtime": {
+    "assertions": [
+      {
+        "expression": "res.status",
+        "operator": "eq",
+        "value": "400"
+      }
+    ]
+  }
+}

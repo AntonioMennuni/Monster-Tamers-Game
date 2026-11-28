@@ -1,0 +1,12 @@
+{
+  "name": "monster-tamers-frontend-checks",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "lint": "eslint *.js"
+  },
+  "devDependencies": {
+    "eslint": "10.15.0",
+    "eslint-plugin-security": "4.2.1"
+  }
+}
