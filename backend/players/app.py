@@ -76,9 +76,11 @@ def profile(player_id):
 
 @app.post("/internal/players/<player_id>/xp")
 def award_xp(player_id):
-    body = json_body(["encounter_id", "outcome", "xp_earned"])
-    encounter_id, outcome, earned = body["encounter_id"], body["outcome"], body["xp_earned"]
-    rules.validate_event(encounter_id, outcome, earned)
+    # Incontri comunica il solo esito; il servizio Giocatori calcola gli XP.
+    body = json_body(["encounter_id", "outcome"])
+    encounter_id, outcome = body["encounter_id"], body["outcome"]
+    rules.validate_event(encounter_id, outcome)
+    earned = rules.xp_for_outcome(outcome)
     with db.transaction() as cursor:
         # Serialize XP updates for this player, including retries and concurrent encounters.
         cursor.execute("SELECT xp FROM players WHERE player_id=%s FOR UPDATE", (player_id,))
@@ -87,7 +89,7 @@ def award_xp(player_id):
             raise Problem("player_not_found", "Player does not exist", 404)
         cursor.execute("SELECT * FROM xp_events WHERE player_id=%s AND encounter_id=%s", (player_id, encounter_id))
         previous = cursor.fetchone()
-        total, thresholds, repeated = rules.credit_result(player["xp"], previous, outcome, earned)
+        total, thresholds, repeated = rules.credit_result(player["xp"], previous, outcome)
         if not repeated:
             cursor.execute("UPDATE players SET xp=%s WHERE player_id=%s", (total, player_id))
             cursor.execute("INSERT INTO xp_events VALUES (%s,%s,%s,%s,%s)",

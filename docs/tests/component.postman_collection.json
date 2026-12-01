@@ -660,7 +660,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"encounter_id\": \"win-1\", \"outcome\": \"win\", \"xp_earned\": 50}"
+              "raw": "{\"encounter_id\": \"win-1\", \"outcome\": \"win\"}"
             }
           },
           "event": [
@@ -695,7 +695,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"encounter_id\": \"draw-1\", \"outcome\": \"draw\", \"xp_earned\": 25}"
+              "raw": "{\"encounter_id\": \"draw-1\", \"outcome\": \"draw\"}"
             }
           },
           "event": [
@@ -730,7 +730,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"encounter_id\": \"loss-1\", \"outcome\": \"loss\", \"xp_earned\": 0}"
+              "raw": "{\"encounter_id\": \"loss-1\", \"outcome\": \"loss\"}"
             }
           },
           "event": [
@@ -765,7 +765,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"encounter_id\": \"win-2\", \"outcome\": \"win\", \"xp_earned\": 50}"
+              "raw": "{\"encounter_id\": \"win-2\", \"outcome\": \"win\"}"
             }
           },
           "event": [
@@ -800,7 +800,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"encounter_id\": \"win-3\", \"outcome\": \"win\", \"xp_earned\": 50}"
+              "raw": "{\"encounter_id\": \"win-3\", \"outcome\": \"win\"}"
             }
           },
           "event": [
@@ -835,7 +835,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"encounter_id\": \"win-3\", \"outcome\": \"win\", \"xp_earned\": 50}"
+              "raw": "{\"encounter_id\": \"win-3\", \"outcome\": \"win\"}"
             }
           },
           "event": [
@@ -870,7 +870,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"encounter_id\": \"win-3\", \"outcome\": \"draw\", \"xp_earned\": 25}"
+              "raw": "{\"encounter_id\": \"win-3\", \"outcome\": \"draw\"}"
             }
           },
           "event": [
@@ -891,11 +891,45 @@
           ]
         },
         {
-          "name": "15 XP arbitrari",
+          "name": "15 Esito non valido",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/internal/players/{{playerId}}/xp",
-            "description": "Scopo: XP arbitrari.\nAttesa HTTP 400: il servizio deve rifiutare dati che violano il contratto o le regole.\nDestinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.\nEseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti della stessa cartella.",
+            "description": "Scopo: Esito non valido.\nAttesa HTTP 400: il servizio deve rifiutare dati che violano il contratto o le regole.\nDestinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.\nEseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti della stessa cartella.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"encounter_id\": \"bad\", \"outcome\": \"unknown\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Lo stato atteso appartiene a questo caso: anche 400 o 202 possono indicare un test superato.",
+                  "pm.test(\"HTTP 400\", function() { pm.response.to.have.status(400); });",
+                  "pm.test(\"Esito non valido\", function(){",
+                  "// Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.",
+                  "pm.expect(pm.response.json().error).to.equal(\"invalid_outcome\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16 Il chiamante non puo imporre gli XP",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/internal/players/{{playerId}}/xp",
+            "description": "Scopo: Il chiamante non puo imporre gli XP.\nAttesa HTTP 400: il servizio deve rifiutare dati che violano il contratto o le regole.\nDestinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.\nEseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti della stessa cartella.",
             "header": [
               {
                 "key": "Content-Type",
@@ -915,43 +949,9 @@
                 "exec": [
                   "// Lo stato atteso appartiene a questo caso: anche 400 o 202 possono indicare un test superato.",
                   "pm.test(\"HTTP 400\", function() { pm.response.to.have.status(400); });",
-                  "pm.test(\"XP arbitrari\", function(){",
+                  "pm.test(\"Il chiamante non puo imporre gli XP\", function(){",
                   "// Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.",
-                  "pm.expect(pm.response.json().error).to.equal(\"invalid_xp\");",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "16 XP booleani",
-          "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/internal/players/{{playerId}}/xp",
-            "description": "Scopo: XP booleani.\nAttesa HTTP 400: il servizio deve rifiutare dati che violano il contratto o le regole.\nDestinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.\nEseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti della stessa cartella.",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"encounter_id\": \"bad\", \"outcome\": \"loss\", \"xp_earned\": false}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "// Lo stato atteso appartiene a questo caso: anche 400 o 202 possono indicare un test superato.",
-                  "pm.test(\"HTTP 400\", function() { pm.response.to.have.status(400); });",
-                  "pm.test(\"XP booleani\", function(){",
-                  "// Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.",
-                  "pm.expect(pm.response.json().error).to.equal(\"invalid_xp\");",
+                  "pm.expect(pm.response.json().error).to.equal(\"invalid_request\");",
                   "});"
                 ]
               }
@@ -972,7 +972,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"encounter_id\": \"bad\", \"outcome\": \"win\", \"xp_earned\": 50}"
+              "raw": "{\"encounter_id\": \"bad\", \"outcome\": \"win\"}"
             }
           },
           "event": [
@@ -1006,7 +1006,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"encounter_id\": \"win-4\", \"outcome\": \"win\", \"xp_earned\": 50}"
+              "raw": "{\"encounter_id\": \"win-4\", \"outcome\": \"win\"}"
             }
           },
           "event": [
@@ -1041,7 +1041,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"encounter_id\": \"win-5\", \"outcome\": \"win\", \"xp_earned\": 50}"
+              "raw": "{\"encounter_id\": \"win-5\", \"outcome\": \"win\"}"
             }
           },
           "event": [
@@ -1076,7 +1076,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"encounter_id\": \"draw-2\", \"outcome\": \"draw\", \"xp_earned\": 25}"
+              "raw": "{\"encounter_id\": \"draw-2\", \"outcome\": \"draw\"}"
             }
           },
           "event": [
@@ -1141,7 +1141,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\"encounter_id\": \"win-3\", \"outcome\": \"win\", \"xp_earned\": 50}"
+              "raw": "{\"encounter_id\": \"win-3\", \"outcome\": \"win\"}"
             }
           },
           "event": [
@@ -1908,7 +1908,113 @@
           ]
         },
         {
-          "name": "22 Applica massimali del comune",
+          "name": "22 Due potenziamenti in un'unica operazione",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/internal/players/{{playerId}}/upgrades",
+            "description": "Scopo: Due potenziamenti in un'unica operazione.\nAttesa HTTP 200: la richiesta viene gestita correttamente.\nDestinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.\nEseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti della stessa cartella.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"items\": [{\"operation_id\": \"batch-1:common-b\", \"monster_id\": \"common-b\", \"amount\": 5}, {\"operation_id\": \"batch-1:common-c\", \"monster_id\": \"common-c\", \"amount\": 7}]}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Lo stato atteso appartiene a questo caso: anche 400 o 202 possono indicare un test superato.",
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Due potenziamenti in un'unica operazione\", function(){",
+                  "// Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.",
+                  "// Conserviamo valori in memoria per le richieste successive, senza modificare gli ambienti sul disco.",
+                  "// Serializziamo una copia del risultato: le risposte future saranno confrontate con questo snapshot.",
+                  "// Controlliamo anche quante risorse o chiamate sono presenti, non soltanto un singolo valore.",
+                  "pm.expect(pm.response.json().items).to.have.length(2); pm.expect(pm.response.json().items[0].stats.forza).to.equal(105); pm.expect(pm.response.json().items[1].stats.forza).to.equal(107); pm.collectionVariables.set(\"batchSnapshot\",JSON.stringify(pm.response.json()));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "23 Ripeti il batch senza duplicare gli incrementi",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/internal/players/{{playerId}}/upgrades",
+            "description": "Scopo: Ripeti il batch senza duplicare gli incrementi.\nAttesa HTTP 200: la richiesta viene gestita correttamente.\nDestinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.\nEseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti della stessa cartella.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"items\": [{\"operation_id\": \"batch-1:common-b\", \"monster_id\": \"common-b\", \"amount\": 5}, {\"operation_id\": \"batch-1:common-c\", \"monster_id\": \"common-c\", \"amount\": 7}]}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Lo stato atteso appartiene a questo caso: anche 400 o 202 possono indicare un test superato.",
+                  "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
+                  "pm.test(\"Ripeti il batch senza duplicare gli incrementi\", function(){",
+                  "// Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.",
+                  "// Ricostruiamo lo snapshot salvato; deep.equal confronta i dati interni, non l'identita dell'oggetto.",
+                  "pm.expect(pm.response.json()).to.deep.equal(JSON.parse(pm.collectionVariables.get(\"batchSnapshot\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "24 Batch con operation ID duplicato",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/internal/players/{{playerId}}/upgrades",
+            "description": "Scopo: Batch con operation ID duplicato.\nAttesa HTTP 400: il servizio deve rifiutare dati che violano il contratto o le regole.\nDestinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.\nEseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti della stessa cartella.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"items\": [{\"operation_id\": \"duplicate\", \"monster_id\": \"common-b\", \"amount\": 1}, {\"operation_id\": \"duplicate\", \"monster_id\": \"common-c\", \"amount\": 1}]}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Lo stato atteso appartiene a questo caso: anche 400 o 202 possono indicare un test superato.",
+                  "pm.test(\"HTTP 400\", function() { pm.response.to.have.status(400); });",
+                  "pm.test(\"Batch con operation ID duplicato\", function(){",
+                  "// Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.",
+                  "pm.expect(pm.response.json().error).to.equal(\"invalid_request\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "25 Applica massimali del comune",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/internal/players/{{playerId}}/monsters/{{ownedId}}/upgrade",
@@ -1943,7 +2049,7 @@
           ]
         },
         {
-          "name": "23 Incremento zero al massimale",
+          "name": "26 Incremento zero al massimale",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/internal/players/{{playerId}}/monsters/{{ownedId}}/upgrade",
@@ -1978,7 +2084,7 @@
           ]
         },
         {
-          "name": "24 Catalogo controllato error",
+          "name": "27 Catalogo controllato error",
           "request": {
             "method": "POST",
             "url": "{{stubUrl}}/__configure",
@@ -2012,7 +2118,7 @@
           ]
         },
         {
-          "name": "25 Dipendenza error",
+          "name": "28 Dipendenza error",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/players/{{playerId}}-error/collection/initialize",
@@ -2042,7 +2148,7 @@
           ]
         },
         {
-          "name": "26 Ripristina catalogo error",
+          "name": "29 Ripristina catalogo error",
           "request": {
             "method": "POST",
             "url": "{{stubUrl}}/__configure",
@@ -2076,7 +2182,7 @@
           ]
         },
         {
-          "name": "27 Riprova inizializzazione error",
+          "name": "30 Riprova inizializzazione error",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/players/{{playerId}}-error/collection/initialize",
@@ -2107,7 +2213,7 @@
           ]
         },
         {
-          "name": "28 Catalogo controllato invalid_json",
+          "name": "31 Catalogo controllato invalid_json",
           "request": {
             "method": "POST",
             "url": "{{stubUrl}}/__configure",
@@ -2141,7 +2247,7 @@
           ]
         },
         {
-          "name": "29 Dipendenza invalid_json",
+          "name": "32 Dipendenza invalid_json",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/players/{{playerId}}-invalid_json/collection/initialize",
@@ -2171,7 +2277,7 @@
           ]
         },
         {
-          "name": "30 Ripristina catalogo invalid_json",
+          "name": "33 Ripristina catalogo invalid_json",
           "request": {
             "method": "POST",
             "url": "{{stubUrl}}/__configure",
@@ -2205,7 +2311,7 @@
           ]
         },
         {
-          "name": "31 Riprova inizializzazione invalid_json",
+          "name": "34 Riprova inizializzazione invalid_json",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/players/{{playerId}}-invalid_json/collection/initialize",
@@ -2236,7 +2342,7 @@
           ]
         },
         {
-          "name": "32 Catalogo controllato timeout",
+          "name": "35 Catalogo controllato timeout",
           "request": {
             "method": "POST",
             "url": "{{stubUrl}}/__configure",
@@ -2270,7 +2376,7 @@
           ]
         },
         {
-          "name": "33 Dipendenza timeout",
+          "name": "36 Dipendenza timeout",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/players/{{playerId}}-timeout/collection/initialize",
@@ -2300,7 +2406,7 @@
           ]
         },
         {
-          "name": "34 Ripristina catalogo timeout",
+          "name": "37 Ripristina catalogo timeout",
           "request": {
             "method": "POST",
             "url": "{{stubUrl}}/__configure",
@@ -2334,7 +2440,7 @@
           ]
         },
         {
-          "name": "35 Riprova inizializzazione timeout",
+          "name": "38 Riprova inizializzazione timeout",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/players/{{playerId}}-timeout/collection/initialize",
@@ -2851,12 +2957,12 @@
                   "// Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.",
                   "// filter seleziona soltanto i mostri o le chiamate che soddisfano la condizione indicata.",
                   "// Controlliamo anche quante risorse o chiamate sono presenti, non soltanto un singolo valore.",
-                  "const events=pm.response.json().filter(c=>c.path.endsWith(\"/xp\")); pm.expect(events).to.have.length(1); pm.expect(events[0].body.xp_earned).to.equal(50);",
+                  "const events=pm.response.json().filter(c=>c.path.endsWith(\"/xp\")); pm.expect(events).to.have.length(1); pm.expect(events[0].body.outcome).to.equal(\"win\"); pm.expect(events[0].body).not.to.have.property(\"xp_earned\");",
                   "pm.expect(events[0].body.encounter_id).to.equal(pm.collectionVariables.get(\"encounterId\"));",
                   "// filter seleziona soltanto i mostri o le chiamate che soddisfano la condizione indicata.",
                   "// every deve risultare true: la condizione deve valere per tutti gli elementi della lista.",
                   "// Controlliamo anche quante risorse o chiamate sono presenti, non soltanto un singolo valore.",
-                  "const upgrades=pm.response.json().filter(c=>c.path.endsWith(\"/upgrade\")); pm.expect(upgrades).to.have.length(2); pm.expect(upgrades.every(c=>c.body.amount===10)).to.equal(true);",
+                  "const upgrades=pm.response.json().filter(c=>c.path.endsWith(\"/upgrades\")); pm.expect(upgrades).to.have.length(1); pm.expect(upgrades[0].body.items).to.have.length(2); pm.expect(upgrades[0].body.items.every(i=>i.amount===10)).to.equal(true);",
                   "// Conserviamo valori in memoria per le richieste successive, senza modificare gli ambienti sul disco.",
                   "pm.collectionVariables.set(\"callCount\",pm.response.json().length);",
                   "});"

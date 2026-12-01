@@ -16,7 +16,7 @@ def test_award_xp_writes_only_new_events(services, monkeypatch, previous, expect
     cursor = Cursor([{"xp":125 if previous is None else 300}, previous])
     connection = Connection(cursor)
     monkeypatch.setattr(module.db, "connect", lambda: connection)
-    with module.app.test_request_context("/", method="POST", json={"encounter_id":"e", "outcome":"win", "xp_earned":50}):
+    with module.app.test_request_context("/", method="POST", json={"encounter_id":"e", "outcome":"win"}):
         response, status = module.award_xp("p")
     assert status == 200
     assert response.get_json() == {"player_id":"p", "encounter_id":"e", "xp_earned":50, "xp_after":expected_total, "reward_thresholds":expected_thresholds}
@@ -30,7 +30,7 @@ def test_award_xp_conflict_rolls_back_without_writes(services, monkeypatch):
     cursor = Cursor([{"xp":300}, {"outcome":"win","xp_earned":50,"xp_after":175}])
     connection = Connection(cursor)
     monkeypatch.setattr(module.db, "connect", lambda: connection)
-    with module.app.test_request_context("/", method="POST", json={"encounter_id":"e", "outcome":"draw", "xp_earned":25}):
+    with module.app.test_request_context("/", method="POST", json={"encounter_id":"e", "outcome":"draw"}):
         with pytest.raises(module.Problem) as caught:
             module.award_xp("p")
     assert caught.value.code == "event_conflict"

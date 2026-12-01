@@ -1,27 +1,28 @@
-# Scopo: XP booleani.
-# Attesa HTTP 400: il servizio deve rifiutare dati che violano il contratto o le regole.
+# Scopo: Applica massimali del comune.
+# Attesa HTTP 200: la richiesta viene gestita correttamente.
 # Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
+# Un incremento molto grande deve fermarsi ai limiti: forza 200, salute 300, velocita 150, resistenza
+# 500.
 # Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
 # della stessa cartella.
 
 # Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
 info:
-  name: "XP booleani"
+  name: "Applica massimali del comune"
   type: "http"
-  seq: 16
+  seq: 25
 
 # Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
 http:
   method: "POST"
-  url: "{{baseUrl}}/internal/players/{{playerId}}/xp"
+  url: "{{baseUrl}}/internal/players/{{playerId}}/monsters/{{ownedId}}/upgrade"
   auth: "inherit"
   body:
     type: "json"
     data: |-
       {
-        "encounter_id": "bad",
-        "outcome": "loss",
-        "xp_earned": false
+        "operation_id": "cap",
+        "amount": 10000
       }
   headers:
     -
@@ -34,14 +35,15 @@ runtime:
     -
       expression: "res.status"
       operator: "eq"
-      value: "400"
+      value: "200"
   scripts:
     -
       type: "tests"
       code: |-
-        test("XP booleani", function () {
+        test("Applica massimali del comune", function () {
         // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
-        expect(res.body.error).to.equal("invalid_xp");
+        // Confronto completo del contenuto di liste o oggetti, compresi valori e ordine degli elementi.
+        expect(res.body.stats).to.deep.equal({forza:200,salute:300,velocita:150,resistenza:500}); expect(res.body.maxed).to.equal(true);
         });
 
 # Codifica correttamente l'URL prima dell'invio.

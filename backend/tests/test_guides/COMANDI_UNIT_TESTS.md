@@ -57,16 +57,16 @@ mkdir -p tmp
 | File in `backend/tests/unit` | Casi | Verifiche principali |
 |---|---:|---|
 | `test_game_rules.py` | 47 | Punteggi e arrotondamenti, squadre, esiti, XP, incrementi per rarità, premi e matchmaking: limiti del 25% in 1v1/2v2/3v3, arrotondamento della soglia, totale di squadra e fallback alle squadre più vicine. |
-| `test_players_rules.py` | 64 | ID e nomi, coppie esito/XP, soglie, totale cumulativo e ricevute degli accrediti passati. |
+| `test_players_rules.py` | 59 | ID e nomi, conversione esito/XP posseduta da Giocatori, soglie, totale cumulativo e ricevute degli accrediti passati. |
 | `test_collection_rules.py` | 54 | ID delle operazioni, importi, massimali delle tre rarità, impronte delle richieste e tre comuni iniziali. |
 | `test_catalog.py` | 34 | Parser, BOM, 40 mostri e distribuzione 22/12/6, ID e statistiche storiche invariati, nomi e metadati dei club, 40 JPEG reali, fallback SVG e 404. |
 | `test_gateway.py` | 31 | Scelta del servizio e del metodo, inoltro dei dati, Content-Type, errori, header per il frontend e preflight. |
 | `test_http_helpers.py` | 34 | Campi JSON richiesti, contenuti delle RPC, errori delle dipendenze, timeout e risposte non valide. |
-| `test_effect_receipts.py` | 15 | Ricevute, conflitti, commit/rollback e indisponibilità del database di Collezione. |
+| `test_effect_receipts.py` | 18 | Ricevute singole e batch, atomicità, conflitti, commit/rollback e indisponibilità del database di Collezione. |
 | `test_encounter_recovery.py` | 13 | Checkpoint prima della consegna, errori in ogni fase, recupero dello stesso premio e stati 200/201/202. |
 | `test_service_actions.py` | 34 | Collegamento fra regole e operazioni: niente scritture sui replay, premi e incrementi validi, paginazione e readiness. |
 | `test_password_policy.py` | 33 | Limiti 15/128, passphrase senza obblighi di composizione, blocklist, ripetizioni, username, input non validi, rifiuto prima delle scritture e hash senza taglio degli spazi. |
-| `test_security.py` | 92 | Autenticazione, JWT, ruoli, scope, proprietà, input ostili, cifratura e audit. |
+| `test_security.py` | 93 | Autenticazione, JWT, ruoli, scope, proprietà, input ostili, cifratura e audit. |
 | `test_tls_configuration.py` | 5 | Verifica CA e hostname nelle connessioni ai database. |
 | `test_transactions.py` | 8 | Commit, rollback, chiusure, lock del giocatore occupato e rilascio del lock anche dopo un errore. |
 
@@ -123,7 +123,7 @@ Per i test di componente eseguiti con Bruno, consultare [COMANDI_COMPONENT_TESTS
 
 ## Aggiornamento Club edition e policy password
 
-La suite corrente contiene **464 casi**. Per riprovare solo le nuove aree:
+La suite corrente contiene **463 casi**. Per riprovare solo le nuove aree:
 
 ```powershell
 & $unitPython -B -m pytest backend/tests/unit/test_password_policy.py backend/tests/unit/test_catalog.py backend/tests/unit/test_gateway.py -v --tb=short

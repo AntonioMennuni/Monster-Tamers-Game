@@ -20,17 +20,18 @@ def validate_profile(player_id, name):
         raise Problem("invalid_name", "Display name must be printable and between 1 and 80 characters")
 
 
-def validate_xp(outcome, earned):
-    """Gli XP devono essere l'intero previsto dall'esito; bool non vale come int."""
-    if not isinstance(outcome, str) or outcome not in XP or type(earned) is not int or earned != XP[outcome]:
-        raise Problem("invalid_xp", "XP must match the encounter outcome: win=50, draw=25, loss=0")
+def xp_for_outcome(outcome):
+    """Giocatori possiede la regola che converte l'esito in XP cumulativi."""
+    if not isinstance(outcome, str) or outcome not in XP:
+        raise Problem("invalid_outcome", "Outcome must be win, draw or loss")
+    return XP[outcome]
 
 
-def validate_event(encounter_id, outcome, earned):
+def validate_event(encounter_id, outcome):
     """Rifiuta un evento non valido prima che il servizio apra la transazione."""
     if not isinstance(encounter_id, str) or not ID.fullmatch(encounter_id):
         raise Problem("invalid_encounter_id", "Invalid encounter ID")
-    validate_xp(outcome, earned)
+    xp_for_outcome(outcome)
 
 
 def next_reward_at(total):
@@ -43,14 +44,14 @@ def crossed_thresholds(before, after):
     return [step * THRESHOLD for step in range(before // THRESHOLD + 1, after // THRESHOLD + 1)]
 
 
-def credit_result(current, previous, outcome, earned):
-    """Calcola totale, soglie e indicazione di ripetizione, senza scrivere dati.
+def credit_result(current, previous, outcome):
+    """Calcola XP, totale, soglie e ripetizione senza scrivere dati.
 
     La ricerca e il salvataggio dell'evento restano nella transazione del servizio.
     Una ripetizione usa il totale storico della ricevuta, anche se il profilo
     corrente e gia avanzato grazie ad altri incontri.
     """
-    validate_xp(outcome, earned)
+    earned = xp_for_outcome(outcome)
     if previous:
         if previous["outcome"] != outcome or previous["xp_earned"] != earned:
             raise Problem("event_conflict", "This encounter has already been recorded with different data", 409)

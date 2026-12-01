@@ -387,9 +387,9 @@
     },
     "/internal/players/{player_id}/xp": {
       "post": {
-        "summary": "Add encounter XP once and report newly crossed reward thresholds",
+        "summary": "Calculate and add encounter XP once from its outcome",
         "operationId": "post__internal_players_player_id_xp",
-        "description": "The same player and encounter ID are idempotent: a retry returns the same XP total and reward_thresholds without adding XP again. Players does not track reward delivery state.",
+        "description": "Incontri sends only the encounter ID and outcome. Players owns the outcome-to-XP mapping, stores the XP event idempotently and reports newly crossed reward thresholds. A retry with the same player and encounter ID returns the stored result without adding XP again.",
         "responses": {
           "200": {
             "description": "Progress saved",
@@ -708,22 +708,14 @@
               "draw",
               "loss"
             ]
-          },
-          "xp_earned": {
-            "type": "integer",
-            "enum": [
-              0,
-              25,
-              50
-            ]
           }
         },
         "required": [
           "encounter_id",
-          "outcome",
-          "xp_earned"
+          "outcome"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "Incontri invia l?esito verificato; Giocatori calcola autonomamente gli XP corrispondenti."
       },
       "RewardInput": {
         "type": "object",
@@ -805,7 +797,6 @@
           "player_score",
           "opponent_score",
           "outcome",
-          "xp_earned",
           "rewards"
         ],
         "properties": {
@@ -876,7 +867,8 @@
             ]
           },
           "xp_earned": {
-            "type": "integer"
+            "type": "integer",
+            "description": "Presente dopo che Giocatori ha registrato gli XP; assente mentre l?incontro ? pending prima di tale passaggio."
           },
           "xp_after": {
             "type": "integer"

@@ -40,6 +40,7 @@ class MonsterTamerUser(HttpUser):
         self._token_expires = 0
         self.pending_encounter_id = None
         self.pending_request_id = None
+        self.last_response_valid = True
         self.login()
 
     def login(self):
@@ -70,11 +71,39 @@ class MonsterTamerUser(HttpUser):
             self._returned = True
             _available_players.put(self.account)
 
-    def request_json(self, method, path, name, expected, **kwargs):
-        """Check the status and JSON response while recording failures in Locust."""
+    @staticmethod
+    def encounter_response_problem(response, payload, expected_encounter_id=None):
+        """Describe why this response is not yet a completed gameplay cycle."""
+        if not isinstance(payload, dict):
+            return "Encounter response must be a JSON object"
+        encounter_id = payload.get("encounter_id")
+        if not isinstance(encounter_id, str) or not encounter_id:
+            return "Encounter response is missing its ID"
+        if expected_encounter_id is not None and encounter_id != expected_encounter_id:
+            return "Resolve returned a different encounter ID"
+        if payload.get("status") == "pending":
+            if response.status_code != 202:
+                return "A pending encounter must be returned with HTTP 202"
+            return "Encounter is pending; Locust will retry the same encounter"
+        if payload.get("status") != "completed":
+            return "Encounter did not reach the completed state"
+        if response.status_code not in (200, 201):
+            return "A completed encounter must be returned with HTTP 200 or 201"
+        if payload.get("outcome") not in ("win", "draw", "loss"):
+            return "Completed encounter has an invalid outcome"
+        expected_xp = {"win": 50, "draw": 25, "loss": 0}[payload["outcome"]]
+        if type(payload.get("xp_earned")) is not int or payload["xp_earned"] != expected_xp:
+            return "Completed encounter has XP inconsistent with its outcome"
+        if type(payload.get("xp_after")) is not int or payload["xp_after"] < expected_xp:
+            return "Completed encounter is missing the resulting player XP total"
+        return None
+
+    def request_json(self, method, path, name, expected, response_check=None, **kwargs):
+        """Check HTTP, JSON and optional business completion before marking success."""
         # Controllo prima di ogni chiamata: le prove ripetute possono durare oltre 5 minuti.
         if time.time() >= self._token_expires:
             self.login()
+        self.last_response_valid = False
         with self.client.request(method, path, name=name, catch_response=True, timeout=35,
                                  **kwargs) as response:
             if response.status_code not in expected:
@@ -85,7 +114,15 @@ class MonsterTamerUser(HttpUser):
             except ValueError:
                 response.failure("Response body is not valid JSON")
                 return None
+            if response_check is not None:
+                problem = response_check(response, payload)
+                if problem:
+                    # Anche 202 e HTTP valido, ma il ciclo di gioco non e finito.
+                    # Lo registriamo come incompleto e ritentiamo lo stesso incontro.
+                    response.failure(problem)
+                    return payload
             response.success()
+            self.last_response_valid = True
             return payload
 
     @task
@@ -105,22 +142,31 @@ class MonsterTamerUser(HttpUser):
         # Una risposta persa non autorizza a creare un altro incontro. Manteniamo
         # la chiave fino al completamento e riprendiamo l'eventuale snapshot pendente.
         if self.pending_encounter_id:
+            expected_encounter_id = self.pending_encounter_id
             encounter = self.request_json(
                 "POST", f"{player_path}/encounters/{self.pending_encounter_id}/resolve",
-                "POST resolve encounter", {200, 202}, json={})
+                "POST resolve encounter", {200, 202},
+                response_check=lambda response, payload: self.encounter_response_problem(
+                    response, payload, expected_encounter_id), json={})
         else:
+            # Se manca la risposta iniziale, riusiamo il request_id già inviato:
+            # non creiamo un nuovo incontro mentre l'esito del primo è incerto.
             if self.pending_request_id is None:
                 self.pending_request_id = "locust-" + uuid.uuid4().hex
             encounter = self.request_json(
                 "POST", player_path + "/encounters", "POST start encounter", {200, 201, 202},
+                response_check=self.encounter_response_problem,
                 json={"request_id": self.pending_request_id})
         if encounter is None:
             return
-        self.pending_encounter_id = encounter.get("encounter_id")
-        # 202 e il contratto previsto per effetti ancora incompleti. Il ciclo
-        # seguente ritenta lo stesso incontro, senza duplicare XP o premi.
-        if encounter.get("status") != "completed":
+        # Conserviamo l'ID anche quando Locust ha segnalato il 202 come ciclo
+        # incompleto. La prossima iterazione invierà /resolve sullo stesso ID.
+        returned_encounter_id = encounter.get("encounter_id")
+        if self.pending_encounter_id is None and isinstance(returned_encounter_id, str):
+            self.pending_encounter_id = returned_encounter_id
+        if not self.last_response_valid:
             return
+        # Gli ID vengono azzerati soltanto dopo aver validato status, outcome e XP.
         self.pending_encounter_id = None
         self.pending_request_id = None
 

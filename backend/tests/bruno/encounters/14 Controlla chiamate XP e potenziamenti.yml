@@ -38,12 +38,12 @@ runtime:
         // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
         // filter seleziona soltanto i mostri o le chiamate che soddisfano la condizione indicata.
         // Controlliamo anche quante risorse o chiamate sono presenti, non soltanto un singolo valore.
-        const events=res.body.filter(c=>c.path.endsWith("/xp")); expect(events).to.have.length(1); expect(events[0].body.xp_earned).to.equal(50);
+        const events=res.body.filter(c=>c.path.endsWith("/xp")); expect(events).to.have.length(1); expect(events[0].body.outcome).to.equal("win"); expect(events[0].body).not.to.have.property("xp_earned");
         expect(events[0].body.encounter_id).to.equal(bru.getVar("encounterId"));
         // filter seleziona soltanto i mostri o le chiamate che soddisfano la condizione indicata.
         // every deve risultare true: la condizione deve valere per tutti gli elementi della lista.
         // Controlliamo anche quante risorse o chiamate sono presenti, non soltanto un singolo valore.
-        const upgrades=res.body.filter(c=>c.path.endsWith("/upgrade")); expect(upgrades).to.have.length(2); expect(upgrades.every(c=>c.body.amount===10)).to.equal(true);
+        const upgrades=res.body.filter(c=>c.path.endsWith("/upgrades")); expect(upgrades).to.have.length(1); expect(upgrades[0].body.items).to.have.length(2); expect(upgrades[0].body.items.every(i=>i.amount===10)).to.equal(true);
         // Conserviamo valori in memoria per le richieste successive, senza modificare gli ambienti sul disco.
         bru.setVar("callCount",res.body.length);
         });

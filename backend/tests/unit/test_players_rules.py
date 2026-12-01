@@ -34,21 +34,20 @@ def test_profile_rejects_empty_long_or_nonprintable_names(services, name):
 
 
 @pytest.mark.parametrize("outcome, earned", [("win", 50), ("draw", 25), ("loss", 0)])
-def test_event_accepts_only_the_xp_for_its_outcome(services, outcome, earned):
-    """Le sole coppie ammesse sono vittoria/50, pareggio/25 e sconfitta/0."""
-    services["players"].rules.validate_event("encounter-1", outcome, earned)
+def test_players_maps_outcomes_to_xp(services, outcome, earned):
+    """Il servizio Giocatori contiene l'unica corrispondenza esito/XP."""
+    rules = services["players"].rules
+    rules.validate_event("encounter-1", outcome)
+    assert rules.xp_for_outcome(outcome) == earned
 
 
-@pytest.mark.parametrize("outcome, earned", [
-    ("win", 25), ("draw", 50), ("loss", 1), ("loss", False), ("win", 50.0),
-    ("win", "50"), ("win", -50), ("unknown", 0), (None, 0), ([], 0),
-])
-def test_event_rejects_arbitrary_xp_and_wrong_types(services, outcome, earned):
-    """False e 0 si confrontano uguali in Python, ma il contratto richiede un intero."""
+@pytest.mark.parametrize("outcome", ["unknown", None, [], 1, True])
+def test_event_rejects_unknown_outcomes(services, outcome):
+    """Giocatori rifiuta esiti sconosciuti prima di registrare gli XP."""
     rules = services["players"].rules
     with pytest.raises(rules.Problem) as caught:
-        rules.validate_event("encounter-1", outcome, earned)
-    assert caught.value.code == "invalid_xp"
+        rules.validate_event("encounter-1", outcome)
+    assert caught.value.code == "invalid_outcome"
 
 
 @pytest.mark.parametrize("identifier", [None, 1, "", "bad:id", "x" * 81])
@@ -56,7 +55,7 @@ def test_event_rejects_invalid_encounter_ids(services, identifier):
     """Un evento deve avere un ID non vuoto e con il formato previsto."""
     rules = services["players"].rules
     with pytest.raises(rules.Problem) as caught:
-        rules.validate_event(identifier, "win", 50)
+        rules.validate_event(identifier, "win")
     assert caught.value.code == "invalid_encounter_id"
 
 
@@ -75,10 +74,10 @@ def test_thresholds_are_crossings_not_remainders(services, before, after, expect
     assert services["players"].rules.crossed_thresholds(before, after) == expected
 
 
-@pytest.mark.parametrize("outcome, earned, expected", [("win", 50, (175, [150], False)), ("draw", 25, (150, [150], False)), ("loss", 0, (125, [], False))])
-def test_new_event_adds_xp_without_consuming_rewards(services, outcome, earned, expected):
-    """Il totale cresce secondo l'esito e segnala soltanto le nuove soglie."""
-    assert services["players"].rules.credit_result(125, None, outcome, earned) == expected
+@pytest.mark.parametrize("outcome, expected", [("win", (175, [150], False)), ("draw", (150, [150], False)), ("loss", (125, [], False))])
+def test_new_event_adds_xp_without_consuming_rewards(services, outcome, expected):
+    """Il servizio calcola i punti dall'esito e segnala soltanto le nuove soglie."""
+    assert services["players"].rules.credit_result(125, None, outcome) == expected
 
 
 @pytest.mark.parametrize("current", [175, 300, 900])
@@ -86,15 +85,15 @@ def test_replayed_event_returns_its_historical_receipt(services, current):
     """Gli accrediti successivi non cambiano la risposta associata al vecchio evento."""
     previous = {"outcome": "win", "xp_earned": 50, "xp_after": 175}
     before = copy.deepcopy(previous)
-    assert services["players"].rules.credit_result(current, previous, "win", 50) == (175, [150], True)
+    assert services["players"].rules.credit_result(current, previous, "win") == (175, [150], True)
     assert previous == before
 
 
-@pytest.mark.parametrize("outcome, earned", [("draw", 25), ("loss", 0)])
-def test_same_event_with_different_data_conflicts(services, outcome, earned):
+@pytest.mark.parametrize("outcome", ["draw", "loss"])
+def test_same_event_with_different_outcome_conflicts(services, outcome):
     """Un ID di evento esistente non puo essere riusato per un esito differente."""
     rules = services["players"].rules
     previous = {"outcome": "win", "xp_earned": 50, "xp_after": 175}
     with pytest.raises(rules.Problem) as caught:
-        rules.credit_result(300, previous, outcome, earned)
+        rules.credit_result(300, previous, outcome)
     assert (caught.value.code, caught.value.status) == ("event_conflict", 409)

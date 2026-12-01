@@ -1,0 +1,59 @@
+# Scopo: Ripeti il batch senza duplicare gli incrementi.
+# Attesa HTTP 200: la richiesta viene gestita correttamente.
+# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
+# Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
+# della stessa cartella.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Ripeti il batch senza duplicare gli incrementi"
+  type: "http"
+  seq: 23
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "POST"
+  url: "{{baseUrl}}/internal/players/{{playerId}}/upgrades"
+  auth: "inherit"
+  body:
+    type: "json"
+    data: |-
+      {
+        "items": [
+          {
+            "operation_id": "batch-1:common-b",
+            "monster_id": "common-b",
+            "amount": 5
+          },
+          {
+            "operation_id": "batch-1:common-c",
+            "monster_id": "common-c",
+            "amount": 7
+          }
+        ]
+      }
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "200"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Ripeti il batch senza duplicare gli incrementi", function () {
+        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
+        // Ricostruiamo lo snapshot salvato; deep.equal confronta i dati interni, non l'identita dell'oggetto.
+        expect(res.body).to.deep.equal(JSON.parse(bru.getVar("batchSnapshot")));
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

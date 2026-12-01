@@ -72,7 +72,7 @@ def resolve(team, catalog):
         "player_team": [dict(m, score=s) for m, s in zip(team, player_scores)],
         "opponent_team": [dict(m, score=s) for m, s in zip(opponents, opponent_scores)],
         "player_score": sum(player_scores), "opponent_score": sum(opponent_scores),
-        "outcome": outcome, "xp_earned": {"win": 50, "draw": 25, "loss": 0}[outcome],
+        "outcome": outcome,
         "upgrades": [
             {"monster_id": m["id"], "amount": round_ratio(difference * UPGRADE_PERCENT[m["rarity"]], 100)}
             for m in team

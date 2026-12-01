@@ -70,8 +70,11 @@ Implementa la lettura della collezione (US-09), l'aggiunta del premio (US-12) e 
 potenziamenti (US-13). Incontri decide quali effetti applicare; Collezione verifica
 la richiesta e modifica i dati di proprietà del giocatore nel proprio database.
 
-Premi e potenziamenti usano un operation_id stabile e una ricevuta salvata nella
-stessa transazione dell'effetto: un tentativo ripetuto non applica due volte la modifica.
+Premi e potenziamenti usano operation_id stabili e ricevute salvate nella stessa
+transazione degli effetti. Per gli upgrade dell'incontro, Incontri invia l'intera
+lista con una sola richiesta; Collezione applica tutti gli incrementi e le ricevute
+in una transazione MySQL. Un errore annulla il batch, mentre un retry riusa le
+ricevute per mostro già registrate, senza duplicare gli incrementi.
 
 ### Giocatori
 
@@ -79,8 +82,8 @@ Possiede mysql-players con profili, XP cumulativi e ricevute degli accrediti.
 Auth richiede la creazione idempotente del profilo durante il login. Giocatori
 non gestisce password, login o cookie di sessione.
 
-Riceve da Incontri l'esito e gli XP previsti: 50 per vittoria, 25 per pareggio,
-0 per sconfitta. Aggiorna il totale e restituisce le nuove soglie di 150 XP
+Riceve da Incontri l'esito. È l'unico servizio che lo converte in XP: 50 per
+vittoria, 25 per pareggio, 0 per sconfitta. Aggiorna il totale e restituisce le nuove soglie di 150 XP
 attraversate. Gli XP non vengono consumati. Un replay dello stesso incontro
 restituisce il totale e le soglie originali senza riaccreditare XP.
 
@@ -96,7 +99,8 @@ ma non può avviare un incontro.
 
 Sceglie dal catalogo un team avversario della stessa dimensione, senza mostri già
 schierati dal giocatore. Applica il matchmaking e i punteggi definiti nelle regole.
-Calcola l'esito, gli XP e i potenziamenti; coordina poi gli effetti negli altri servizi.
+Calcola l'esito e i potenziamenti; chiede a Giocatori di calcolare e registrare gli XP,
+poi coordina gli effetti negli altri servizi.
 La percentuale di potenziamento dipende dalla rarità del mostro del giocatore.
 
 Per ogni soglia XP sceglie un premio non posseduto, salva la scelta e ne richiede
@@ -138,7 +142,8 @@ la selezione anche quando avvia un nuovo incontro. La richiesta di avvio contien
 un request_id; non contiene esiti, punteggi, XP o premi scelti dal browser.
 
 Incontri salva un risultato pending prima degli effetti remoti. Chiede a Collezione
-i potenziamenti e a Giocatori l'accredito XP. Per le soglie restituite sceglie e salva
+tutti i potenziamenti con una sola chiamata batch e a Giocatori l'accredito XP.
+Per le soglie restituite sceglie e salva
 il premio, poi chiede a Collezione di assegnarlo. Solo dopo gli effetti completati
 marca l'incontro completed. Il frontend mostra la formazione prima dell'incontro
 e le card avversarie soltanto nel risultato completato.

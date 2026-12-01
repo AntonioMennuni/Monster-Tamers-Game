@@ -142,15 +142,23 @@ def finish(cursor, encounter):
     try:
         # Each downstream operation has a stable ID. Checkpoints are committed in
         # US-14 before selecting rewards or contacting another service.
-        upgrades = []
-        for item in encounter["upgrades"]:
-            result = remote("collection", "POST", f"/internal/players/{player_id}/monsters/{item['monster_id']}/upgrade",
-                            {"amount": item["amount"], "operation_id": f"{encounter_id}:{item['monster_id']}"})
-            upgrades.append(result)
-        encounter["upgrade_results"] = upgrades
+        if encounter["upgrades"]:
+            batch = {
+                "items": [
+                    {"operation_id": f"{encounter_id}:{item['monster_id']}",
+                     "monster_id": item["monster_id"], "amount": item["amount"]}
+                    for item in encounter["upgrades"]
+                ]
+            }
+            result = remote("collection", "POST", f"/internal/players/{player_id}/upgrades", batch)
+            encounter["upgrade_results"] = result["items"]
+        else:
+            encounter["upgrade_results"] = []
+        # Giocatori è l'unico servizio che decide quanti XP vale l'esito.
         xp = remote("players", "POST", f"/internal/players/{player_id}/xp", {
-            "encounter_id": encounter_id, "outcome": encounter["outcome"], "xp_earned": encounter["xp_earned"],
+            "encounter_id": encounter_id, "outcome": encounter["outcome"],
         })
+        encounter["xp_earned"] = xp["xp_earned"]
         encounter["xp_after"] = xp["xp_after"]
         db.save(cursor, encounter)
         for threshold_xp in xp["reward_thresholds"]:

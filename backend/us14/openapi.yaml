@@ -1466,22 +1466,14 @@
               "draw",
               "loss"
             ]
-          },
-          "xp_earned": {
-            "type": "integer",
-            "enum": [
-              0,
-              25,
-              50
-            ]
           }
         },
         "required": [
           "encounter_id",
-          "outcome",
-          "xp_earned"
+          "outcome"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "Incontri invia l?esito verificato; Giocatori calcola autonomamente gli XP corrispondenti."
       },
       "RewardInput": {
         "type": "object",
@@ -1563,7 +1555,6 @@
           "player_score",
           "opponent_score",
           "outcome",
-          "xp_earned",
           "rewards"
         ],
         "properties": {
@@ -1634,7 +1625,8 @@
             ]
           },
           "xp_earned": {
-            "type": "integer"
+            "type": "integer",
+            "description": "Presente dopo che Giocatori ha registrato gli XP; assente mentre l?incontro ? pending prima di tale passaggio."
           },
           "xp_after": {
             "type": "integer"

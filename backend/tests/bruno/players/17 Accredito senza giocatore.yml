@@ -18,8 +18,7 @@ http:
     data: |-
       {
         "encounter_id": "bad",
-        "outcome": "win",
-        "xp_earned": 50
+        "outcome": "win"
       }
   headers:
     -

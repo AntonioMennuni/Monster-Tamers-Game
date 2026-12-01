@@ -43,12 +43,15 @@ di servizi diversi; gli ID esterni vengono scambiati tramite API.
 - US-06 possiede le collezioni e i valori attuali dei mostri del giocatore.
   La route di inizializzazione è riservata ad Auth e non è esposta dal Gateway.
   Applica premi e potenziamenti soltanto tramite operazioni interne con ricevuta.
+  Per un incontro, applica tutti i potenziamenti in un'unica chiamata e transazione,
+  conservando una ricevuta idempotente per ciascun mostro.
 - US-14 possiede squadre, incontri, snapshot storici e stato di consegna dei
   premi. Verifica proprietà e dimensione delle squadre, estrae gli avversari dal
-  catalogo, calcola esiti, XP e incrementi, sceglie i mostri premio e coordina
-  la consegna tramite US-06.
+  catalogo e determina esito e incrementi. Chiede a Giocatori di calcolare e
+  registrare gli XP; sceglie i mostri premio e coordina la consegna tramite US-06.
 - Giocatori possiede profili, XP cumulativi e il registro idempotente degli
-  accrediti. Segnala a US-14 le soglie premio attraversate, ma non tiene lo stato
+  accrediti. È l'unico servizio che converte l'esito in XP (vittoria 50, pareggio
+  25, sconfitta 0) e segnala a US-14 le soglie premio attraversate; non tiene lo stato
   di selezione o consegna dei premi. Non crea giocatori all'avvio: Auth crea il
   profilo e richiede a US-06 la collezione iniziale durante il provisioning al login.
   Password e autenticazione appartengono ad Auth, non a Giocatori.
@@ -107,10 +110,11 @@ fascia, sceglie fra quelle più vicine per punteggio. Il punteggio di ogni mostr
 arrotondata prima di sommare i punteggi della squadra. Gli arrotondamenti sono
 all'intero più vicino con i mezzi verso l'alto, usando aritmetica intera.
 
-Una vittoria assegna 50 XP e incrementi del 10%, 5% o 2% della differenza dei
-punteggi, in base alla rarità del mostro DEL GIOCATORE. US-06 limita ciascun valore
-al massimale della rarità. Un pareggio assegna 25 XP senza incrementi; una
-sconfitta assegna zero XP e nessun incremento.
+Giocatori assegna 50 XP per una vittoria, 25 per un pareggio e zero per una
+sconfitta. Incontri determina l'esito e calcola gli incrementi del 10%, 5% o 2%
+della differenza dei punteggi, in base alla rarità del mostro del giocatore.
+US-06 limita ciascun valore al massimale della rarità. Pareggio e sconfitta non
+producono incrementi.
 
 ## Soglie premio
 
@@ -141,8 +145,10 @@ proprio database PRIMA di chiederne la consegna a US-06.
    legato alla connessione; il lock si libera anche se il processo termina.
 3. Prima degli effetti remoti salva un incontro `pending`, con snapshot delle
    squadre, punteggi, esito, incrementi e identificativo della richiesta.
-4. Chiede a US-06 i potenziamenti e a Giocatori l'accredito XP. Giocatori
-   restituisce le soglie appena attraversate; non conserva lo stato dei premi e
+4. Invia a US-06 tutti i potenziamenti in una sola richiesta, che li applica
+   insieme nella stessa transazione. Chiede poi a Giocatori il calcolo e l'accredito XP,
+   inviando solo l'esito e l'ID dell'incontro. Giocatori restituisce gli XP
+   assegnati e le soglie appena attraversate; non conserva lo stato dei premi e
    non aspetta una conferma di consegna. Ogni richiesta usa un identificativo
    stabile; ciascun servizio registra l'effetto e la relativa ricevuta nella
    stessa transazione del proprio database.

@@ -30,8 +30,9 @@ Il diagramma rappresenta i sei servizi applicativi, incluso Auth, e i cinque dat
 Il backend comprende **sei container applicativi e cinque MySQL**: undici
 container. Solo il Gateway pubblica una porta. Ogni servizio possiede credenziali, volume e rete dati propri; nessun servizio legge il database di un altro. Auth prepara profilo e collezione tramite API HTTPS, senza SQL fra database.
 
-Il gioco mantiene squadre di 1-3 mostri, punteggi con pesi 7/6/3/5,
-50/25/0 XP per vittoria/pareggio/sconfitta e un premio ogni 150 XP. Gli XP
+Il gioco mantiene squadre di 1-3 mostri e punteggi con pesi 7/6/3/5.
+Incontri determina l'esito; Giocatori assegna 50/25/0 XP per vittoria/pareggio/
+sconfitta e calcola le soglie premio ogni 150 XP. Gli XP
 non sono consumati. Incontri sceglie il premio; Collezione registra la proprieta. Gli effetti remoti sono idempotenti e un incontro `pending` si riprende con `/resolve`.
 
 Le card associano 40 club ai mostri esistenti, con immagini 3D e nomi dedicati. Identificativi, caratteristiche, rarità e regole rimangono invariati. La formazione è visibile prima dell'incontro; le card degli avversari compaiono nei risultati, con le caratteristiche iniziali e i progressi separati.
@@ -292,6 +293,51 @@ effetti pendenti: riprendere con `/encounters/{encounter_id}/resolve` e body `{}
 
 Per fermare il backend conservando i dati: `docker compose -f backend/docker-compose.yml down`.
 Il frontend si ferma con `Ctrl+C` nel suo terminale.
+
+### Demo manuale con due giocatori
+
+Alice e Bob indicano due account distinti. Se sono già registrati, iniziare dal login. Aprire il gioco su `https://localhost:8080` in due profili browser diversi e accedere con un giocatore per profilo. Tenere entrambi aperti per confrontare i dati durante la partita.
+
+1. **Stato iniziale.** Per ciascun giocatore annotare XP, mostri in collezione e numero di incontri. Dalla propria collezione scegliere una squadra e premere **Salva squadra**. Usare formazioni riconoscibili, ad esempio un mostro per Alice e due per Bob.
+2. **Indipendenza.** Giocare un incontro con Alice. Annotare l'esito e gli XP assegnati, quindi aggiornare la pagina di Bob. La squadra, gli XP e lo storico di Bob devono coincidere con quelli annotati prima dell'incontro di Alice.
+3. **Primo premio.** Continuare con Alice fino a raggiungere o superare 150 XP, poi ripetere con Bob. Una vittoria vale 50 XP, un pareggio 25 e una sconfitta 0. Per ciascuno confrontare la collezione prima e dopo l'incontro che supera o raggiunge la soglia. Con una collezione iniziale il risultato atteso è un nuovo mostro, con gli XP conservati e la prossima soglia a 300. Se un incontro è `pending`, completarne il recupero come descritto nell'esempio API prima di iniziarne un altro.
+4. **Proprietà della squadra.** Usare PowerShell per inviare un ID che l'interfaccia di Alice non propone. Il blocco seguente chiede le credenziali dei due account già registrati e cerca nella collezione di Bob un ID assente da quella di Alice.
+
+```powershell
+$api = 'https://localhost:8000/api/v1'
+function Connect-DemoPlayer($label) {
+    $cred = Get-Credential -Message "Credenziali di $label"
+    $form = @{grant_type='password'; username=$cred.UserName; password=$cred.GetNetworkCredential().Password}
+    Invoke-RestMethod https://localhost:8000/token -Method Post -ContentType application/x-www-form-urlencoded -Body $form
+}
+$sessionA = Connect-DemoPlayer 'Alice'
+$sessionB = Connect-DemoPlayer 'Bob'
+if ($sessionA.player_id -eq $sessionB.player_id) { throw 'Usare due account distinti.' }
+$headersA = @{Authorization="Bearer $($sessionA.access_token)"}
+$headersB = @{Authorization="Bearer $($sessionB.access_token)"}
+$urlA = "$api/players/$($sessionA.player_id)"
+$urlB = "$api/players/$($sessionB.player_id)"
+$itemsA = (Invoke-RestMethod "$urlA/collection" -Headers $headersA).items
+$itemsB = (Invoke-RestMethod "$urlB/collection" -Headers $headersB).items
+$onlyBob = $itemsB | Where-Object { $_.id -notin $itemsA.id } | Select-Object -First 1
+if (!$onlyBob) { throw 'Bob deve ottenere un mostro assente dalla collezione di Alice. Poi ripetere le letture.' }
+$body = @{monster_ids=@($onlyBob.id)} | ConvertTo-Json
+Invoke-RestMethod "$urlA/team" -Headers $headersA
+Invoke-RestMethod "$urlA/team" -Headers $headersA -Method Put -ContentType application/json -Body $body
+```
+
+L'ultima richiesta deve restituire HTTP `400` con errore `invalid_team`. Rileggere la squadra di Alice con `Invoke-RestMethod "$urlA/team" -Headers $headersA` e confrontarla con quella letta prima del tentativo.
+
+5. **Persistenza.** Prima del logout annotare per ciascun account la squadra, gli XP, il mostro ricevuto e gli ID degli incontri nello storico. Uscire da entrambi i profili, accedere di nuovo e confrontare ciascun giocatore con i suoi valori precedenti. Per leggere gli stessi dati via API, ripetere i due login PowerShell e aggiornare gli header con i nuovi token. Eseguire quindi queste letture per entrambi.
+
+```powershell
+foreach ($path in @('', '/collection', '/team', '/encounters')) {
+    "Alice $path"
+    Invoke-RestMethod "$urlA$path" -Headers $headersA | ConvertTo-Json -Depth 10
+    "Bob $path"
+    Invoke-RestMethod "$urlB$path" -Headers $headersB | ConvertTo-Json -Depth 10
+}
+```
 
 ## 6. Test e analisi di sicurezza
 

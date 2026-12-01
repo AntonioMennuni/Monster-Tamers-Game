@@ -1,29 +1,22 @@
-# Scopo: Applica massimali del comune.
-# Attesa HTTP 200: la richiesta viene gestita correttamente.
+# Scopo: Riprova inizializzazione error.
+# Attesa HTTP 201: il servizio restituisce la creazione o la ricevuta della stessa operazione.
 # Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
-# Un incremento molto grande deve fermarsi ai limiti: forza 200, salute 300, velocita 150, resistenza
-# 500.
+# Dopo il ripristino il servizio deve poter inizializzare davvero: il tentativo fallito non deve aver
+# lasciato una collezione parziale.
 # Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
 # della stessa cartella.
 
 # Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
 info:
-  name: "Applica massimali del comune"
+  name: "Riprova inizializzazione error"
   type: "http"
-  seq: 22
+  seq: 30
 
 # Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
 http:
   method: "POST"
-  url: "{{baseUrl}}/internal/players/{{playerId}}/monsters/{{ownedId}}/upgrade"
+  url: "{{baseUrl}}/players/{{playerId}}-error/collection/initialize"
   auth: "inherit"
-  body:
-    type: "json"
-    data: |-
-      {
-        "operation_id": "cap",
-        "amount": 10000
-      }
   headers:
     -
       name: "Authorization"
@@ -35,15 +28,15 @@ runtime:
     -
       expression: "res.status"
       operator: "eq"
-      value: "200"
+      value: "201"
   scripts:
     -
       type: "tests"
       code: |-
-        test("Applica massimali del comune", function () {
+        test("Riprova inizializzazione error", function () {
         // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
-        // Confronto completo del contenuto di liste o oggetti, compresi valori e ordine degli elementi.
-        expect(res.body.stats).to.deep.equal({forza:200,salute:300,velocita:150,resistenza:500}); expect(res.body.maxed).to.equal(true);
+        // Controlliamo anche quante risorse o chiamate sono presenti, non soltanto un singolo valore.
+        expect(res.body.initialized).to.equal(true); expect(res.body.items).to.have.length(3);
         });
 
 # Codifica correttamente l'URL prima dell'invio.

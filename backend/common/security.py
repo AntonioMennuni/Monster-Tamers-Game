@@ -44,6 +44,7 @@ POLICY = {
         "initialize_collection": {"service:auth"},
         "view_collection": {"player", "service:us14"},
         "add_reward_monster": {"service:us14"}, "upgrade_monster": {"service:us14"},
+        "upgrade_batch": {"service:us14"},
     },
     "players": {
         "create_profile": {"service:auth"},

@@ -194,18 +194,60 @@ def upgrade(player_id, monster_id):
         return jsonify(state["effects"][key])
 
 
+@app.post("/internal/players/<player_id>/upgrades")
+def upgrade_batch(player_id):
+    """Simula il batch di Collezione conservando una ricevuta per ogni mostro."""
+    body = request.get_json()
+    items = body.get("items") if isinstance(body, dict) else None
+    if not isinstance(items, list) or not 1 <= len(items) <= 3:
+        return jsonify(error="invalid_request"), 400
+    if any(not isinstance(item, dict) or set(item) != {"operation_id", "monster_id", "amount"}
+           for item in items):
+        return jsonify(error="invalid_request"), 400
+    if (len({item["operation_id"] for item in items}) != len(items)
+            or len({item["monster_id"] for item in items}) != len(items)):
+        return jsonify(error="invalid_request"), 400
+    with lock:
+        results, pending = [], []
+        for item in items:
+            key = item["operation_id"]
+            previous = state["effects"].get(key)
+            if previous:
+                if previous["monster_id"] != item["monster_id"] or previous["amount"] != item["amount"]:
+                    return jsonify(error="operation_conflict"), 409
+                results.append(copy.deepcopy(previous))
+                continue
+            monster = state["owned"].get(item["monster_id"])
+            if monster is None:
+                return jsonify(error="owned_monster_not_found"), 404
+            if type(item["amount"]) is not int or item["amount"] < 0:
+                return jsonify(error="invalid_amount"), 400
+            updated = {key: value + item["amount"] for key, value in monster["stats"].items()}
+            result = {"player_id": player_id, "monster_id": item["monster_id"], "amount": item["amount"],
+                      "stats": updated, "maxed": False}
+            pending.append((key, monster, result))
+            results.append(copy.deepcopy(result))
+        # Aggiorniamo lo stato soltanto dopo aver validato l'intero batch.
+        for key, monster, result in pending:
+            monster["stats"] = copy.deepcopy(result["stats"])
+            state["effects"][key] = copy.deepcopy(result)
+        return jsonify(player_id=player_id, items=results), 200
+
+
 @app.post("/internal/players/<player_id>/xp")
 def xp(player_id):
     """Simula XP cumulativi, soglie attraversate e richieste ripetute senza doppio accredito."""
     body = request.get_json()
     key = body["encounter_id"]
+    # Lo stub riproduce il contratto di Giocatori: riceve l'esito e calcola i punti.
+    earned = {"win": 50, "draw": 25, "loss": 0}[body["outcome"]]
     with lock:
         if key not in state["xp_events"]:
             before = state["xp"]
-            state["xp"] += body["xp_earned"]
+            state["xp"] += earned
             thresholds = [step * 150 for step in range(before // 150 + 1, state["xp"] // 150 + 1)]
-            state["xp_events"][key] = {"xp_after": state["xp"], "reward_thresholds": thresholds}
-        return jsonify(player_id=player_id, encounter_id=key, xp_earned=body["xp_earned"], **state["xp_events"][key])
+            state["xp_events"][key] = {"xp_earned": earned, "xp_after": state["xp"], "reward_thresholds": thresholds}
+        return jsonify(player_id=player_id, encounter_id=key, **state["xp_events"][key])
 
 
 @app.post("/internal/players/<player_id>/rewards")
