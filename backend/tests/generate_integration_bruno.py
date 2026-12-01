@@ -94,7 +94,6 @@ expect(result.opponent_score).to.equal(opponentScore);
 const difference = playerScore - opponentScore;
 const outcome = difference > 0 ? "win" : difference === 0 ? "draw" : "loss";
 expect(result.outcome).to.equal(outcome);
-expect(result.xp_earned).to.equal({win:50, draw:25, loss:0}[outcome]);
 const percent = {comune:10, raro:5, epico:2};
 const upgrades = difference > 0 ? result.player_team.map(m => ({monster_id:m.id, amount:Math.floor(difference*percent[m.rarity]/100 + 0.5)})) : [];
 expect(result.upgrades).to.deep.equal(upgrades);
@@ -102,6 +101,7 @@ expect(result.upgrades).to.deep.equal(upgrades);
 
 COMPLETED_CHECKS = '''
 expect(result.status).to.equal("completed");
+expect(result.xp_earned).to.equal({win:50, draw:25, loss:0}[result.outcome]);
 const beforeXP = Number(bru.getVar("xpBefore"));
 expect(result.xp_after).to.equal(beforeXP + result.xp_earned);
 // Verifichiamo l'attraversamento delle soglie, anche quando il totale supera 150.
@@ -276,6 +276,7 @@ def fault_cases():
     add(group, "Incontro pendente con Giocatori fermo", "POST", "/api/v1/players/integration-recovery/encounters", 202,
         {"request_id": "recovery-1"}, ENCOUNTER_CHECKS + '''
 expect(result.status).to.equal("pending"); expect(result.outcome).to.equal("win");
+expect(result).not.to.have.property("xp_earned");
 expect(result.last_error.error).to.equal("upstream_unavailable");
 expect(result.rewards).to.deep.equal([]);
 bru.setVar("encounterSnapshot", JSON.stringify(result));
@@ -291,7 +292,7 @@ def recovery_cases():
     group = "03-recupero"
     add(group, "Leggi incontro pendente", "GET", "/api/v1/players/integration-recovery/encounters/current", checks='''
 expect(res.body.status).to.equal("pending"); expect(res.body.outcome).to.equal("win");
-expect(res.body.xp_earned).to.equal(50); expect(res.body.last_error).to.be.an("object");
+expect(res.body).not.to.have.property("xp_earned"); expect(res.body.last_error).to.be.an("object");
 bru.setVar("pendingSnapshot", JSON.stringify(res.body)); bru.setVar("encounterId", res.body.encounter_id);
 ''', note="Il risultato e gia nel database di Incontri; il recupero deve mantenere ID, squadre ed esito.")
     read_owned(group, "integration-recovery")

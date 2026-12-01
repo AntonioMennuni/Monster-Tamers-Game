@@ -23,6 +23,11 @@ services:
     # Do not occupy the prototype's host port 8000.
     ports: !override ["127.0.0.1:5301:8000"]
 
+  us10-catalog:
+    environment:
+      # Image links are consumed outside Docker, through the Gateway's published host port.
+      PUBLIC_GATEWAY_URL: https://localhost:5301
+
   prepare-load:
     profiles: [load]
     build: ./tests/load

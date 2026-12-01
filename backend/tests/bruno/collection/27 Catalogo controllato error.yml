@@ -9,7 +9,7 @@
 info:
   name: "Catalogo controllato error"
   type: "http"
-  seq: 24
+  seq: 27
 
 # Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
 http:

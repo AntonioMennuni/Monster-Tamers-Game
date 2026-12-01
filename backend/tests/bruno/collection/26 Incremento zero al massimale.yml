@@ -1,26 +1,26 @@
-# Scopo: Ripristina catalogo timeout.
+# Scopo: Incremento zero al massimale.
 # Attesa HTTP 200: la richiesta viene gestita correttamente.
-# Destinatario: stub di prova. Questa richiesta prepara lo scenario o osserva le chiamate e gli
-# effetti simulati.
-# Il body sceglie risposte o guasti controllati; le richieste successive devono osservare questo
-# scenario.
+# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
+# Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
+# della stessa cartella.
 
 # Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
 info:
-  name: "Ripristina catalogo timeout"
+  name: "Incremento zero al massimale"
   type: "http"
-  seq: 34
+  seq: 26
 
 # Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
 http:
   method: "POST"
-  url: "{{stubUrl}}/__configure"
+  url: "{{baseUrl}}/internal/players/{{playerId}}/monsters/{{ownedId}}/upgrade"
   auth: "inherit"
   body:
     type: "json"
     data: |-
       {
-        "fault": null
+        "operation_id": "zero",
+        "amount": 0
       }
   headers:
     -
@@ -38,9 +38,10 @@ runtime:
     -
       type: "tests"
       code: |-
-        test("Ripristina catalogo timeout", function () {
+        test("Incremento zero al massimale", function () {
         // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
-        expect(res.body.configured).to.equal(true);
+        // Confronto completo del contenuto di liste o oggetti, compresi valori e ordine degli elementi.
+        expect(res.body.stats).to.deep.equal({forza:200,salute:300,velocita:150,resistenza:500});
         });
 
 # Codifica correttamente l'URL prima dell'invio.

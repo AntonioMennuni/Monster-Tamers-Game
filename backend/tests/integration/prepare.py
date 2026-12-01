@@ -88,10 +88,10 @@ def prepare_player(player_id, catalog, epic_count, initial_xp, complete_catalog=
 
     # Sono accrediti di preparazione, non incontri della suite: permettono di
     # partire da 125 XP (attraversamento 150) o da 100 XP (recupero dopo guasto).
-    events = [("win", 50), ("win", 50)] + ([("draw", 25)] if initial_xp == 125 else [])
-    for index, (outcome, earned) in enumerate(events):
+    events = ["win", "win"] + (["draw"] if initial_xp == 125 else [])
+    for index, outcome in enumerate(events):
         result = call("players", "POST", f"/internal/players/{player_id}/xp",
-                      {"encounter_id": f"fixture-{index}", "outcome": outcome, "xp_earned": earned})
+                      {"encounter_id": f"fixture-{index}", "outcome": outcome})
     if result["xp_after"] != initial_xp or result["reward_thresholds"]:
         raise RuntimeError("Gli XP iniziali non corrispondono alla fixture richiesta.")
     print(json.dumps({"player_id": player_id, "xp": initial_xp, "team": [m["id"] for m in epics]}), flush=True)

@@ -1,20 +1,27 @@
-# Scopo: Dipendenza invalid_json.
-# Attesa HTTP 502: una dipendenza fallisce o restituisce una risposta che il servizio non puo usare.
-# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
-# Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
-# della stessa cartella.
+# Scopo: Ripristina catalogo invalid_json.
+# Attesa HTTP 200: la richiesta viene gestita correttamente.
+# Destinatario: stub di prova. Questa richiesta prepara lo scenario o osserva le chiamate e gli
+# effetti simulati.
+# Il body sceglie risposte o guasti controllati; le richieste successive devono osservare questo
+# scenario.
 
 # Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
 info:
-  name: "Dipendenza invalid_json"
+  name: "Ripristina catalogo invalid_json"
   type: "http"
-  seq: 29
+  seq: 33
 
 # Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
 http:
   method: "POST"
-  url: "{{baseUrl}}/players/{{playerId}}-invalid_json/collection/initialize"
+  url: "{{stubUrl}}/__configure"
   auth: "inherit"
+  body:
+    type: "json"
+    data: |-
+      {
+        "fault": null
+      }
   headers:
     -
       name: "Authorization"
@@ -26,14 +33,14 @@ runtime:
     -
       expression: "res.status"
       operator: "eq"
-      value: "502"
+      value: "200"
   scripts:
     -
       type: "tests"
       code: |-
-        test("Dipendenza invalid_json", function () {
+        test("Ripristina catalogo invalid_json", function () {
         // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
-        expect(res.body.error).to.equal("catalog_unavailable");
+        expect(res.body.configured).to.equal(true);
         });
 
 # Codifica correttamente l'URL prima dell'invio.

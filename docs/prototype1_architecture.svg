@@ -48,7 +48,7 @@
  <text class="t" x="883" y="362" text-anchor="middle">Team and Encounter Management</text>
  <text class="small" x="883" y="380" text-anchor="middle">Manage Player and Opponent Teams</text>
  <text class="small" x="883" y="397" text-anchor="middle">Calculate Scores and Outcome</text>
- <text class="small" x="883" y="414" text-anchor="middle">Send XP to Player Service</text>
+ <text class="small" x="883" y="414" text-anchor="middle">Send Encounter ID + Outcome to Players</text>
  <text class="small" x="883" y="431" text-anchor="middle">Handle Reward at 150 XP</text>
  <text class="small" x="883" y="448" text-anchor="middle">Winner Calculation - US-19</text>
  <text class="small" x="883" y="465" text-anchor="middle">View Current Encounter Details</text>
@@ -64,8 +64,9 @@
  <rect class="box" x="1397" y="341" width="161" height="124" rx="13"/>
  <text class="t" x="1477.5" y="363" text-anchor="middle">Player Management</text>
  <text class="small" x="1477.5" y="382" text-anchor="middle">Create Player Profile</text>
- <text class="small" x="1477.5" y="400" text-anchor="middle">Update XP / Check Reward</text>
- <text class="small" x="1477.5" y="418" text-anchor="middle">Return Reward Availability</text>
+ <text class="small" x="1477.5" y="400" text-anchor="middle">Map Outcome to XP</text>
+ <text class="small" x="1477.5" y="418" text-anchor="middle">Update XP / Check Reward</text>
+ <text class="small" x="1477.5" y="436" text-anchor="middle">Return XP, Total + Reward</text>
  <path class="db" d="M1584 397c0-8 31-14 69-14s69 6 69 14v65c0 8-31 14-69 14s-69-6-69-14z"/>
  <ellipse class="db" cx="1653" cy="397" rx="69" ry="14"/>
  <text class="small" x="1653" y="420" text-anchor="middle">Players Database</text><text class="small" x="1653" y="436" text-anchor="middle">Profiles and XP</text>
@@ -114,11 +115,11 @@
  <path class="arrow" d="M960 341L1397 150"/>
  <g transform="rotate(-23.6 1278.5 202.5)"><rect class="pill" x="1206" y="191.5" width="145" height="22" rx="11"/><text class="label" x="1278.5" y="206.5" text-anchor="middle">Full Catalog - US-10</text></g>
 
- <!-- US-14 awards XP and receives the reward-availability result from Players -->
+ <!-- US-14 sends the encounter outcome; Players awards XP and reports the result. -->
  <path class="arrow" d="M998 351H1397"/>
- <rect class="pill" x="1215" y="339" width="135" height="22" rx="11"/><text class="label" x="1282.5" y="354" text-anchor="middle">Award Won XP</text>
+ <rect class="pill" x="1192" y="339" width="181" height="22" rx="11"/><text class="label" x="1282.5" y="354" text-anchor="middle">Encounter ID + Outcome</text>
  <path class="arrow" d="M1397 410H1180V485H998"/>
- <rect class="pill" x="1165" y="474" width="205" height="22" rx="11"/><text class="label" x="1267.5" y="489" text-anchor="middle">Reward Availability</text>
+ <rect class="pill" x="1142" y="474" width="251" height="22" rx="11"/><text class="label" x="1267.5" y="489" text-anchor="middle">XP Awarded + Total + Reward Availability</text>
 
  <!-- Auth provisions the player profile and initial collection after login. -->
  <path class="arrow" d="M1477 566V465"/>

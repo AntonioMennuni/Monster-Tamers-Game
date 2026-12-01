@@ -1,0 +1,58 @@
+# Scopo: Batch con operation ID duplicato.
+# Attesa HTTP 400: il servizio deve rifiutare dati che violano il contratto o le regole.
+# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
+# Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
+# della stessa cartella.
+
+# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+info:
+  name: "Batch con operation ID duplicato"
+  type: "http"
+  seq: 24
+
+# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+http:
+  method: "POST"
+  url: "{{baseUrl}}/internal/players/{{playerId}}/upgrades"
+  auth: "inherit"
+  body:
+    type: "json"
+    data: |-
+      {
+        "items": [
+          {
+            "operation_id": "duplicate",
+            "monster_id": "common-b",
+            "amount": 1
+          },
+          {
+            "operation_id": "duplicate",
+            "monster_id": "common-c",
+            "amount": 1
+          }
+        ]
+      }
+  headers:
+    -
+      name: "Authorization"
+      value: "Bearer {{accessToken}}"
+
+# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+runtime:
+  assertions:
+    -
+      expression: "res.status"
+      operator: "eq"
+      value: "400"
+  scripts:
+    -
+      type: "tests"
+      code: |-
+        test("Batch con operation ID duplicato", function () {
+        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
+        expect(res.body.error).to.equal("invalid_request");
+        });
+
+# Codifica correttamente l'URL prima dell'invio.
+settings:
+  encodeUrl: true

@@ -109,3 +109,69 @@ def test_failure_to_create_cursor_rolls_back_open_connection(services, monkeypat
         response, status = module.apply("p", effect_body, "upgrade:a", ["amount"], lambda c: ({},200))
     assert (response.get_json()["error"], status) == ("collection_unavailable",503)
     assert connection.rollbacks == 1 and connection.closed
+
+
+def test_batch_upgrade_commits_all_monsters_and_receipts_together(services, monkeypatch):
+    """Il batch aggiorna tutti i mostri e salva le ricevute in una sola transazione."""
+    module = services["us06"].effects
+    rows = [
+        {"player_id":"p"}, None,
+        {"rarity":"comune", "forza":100, "salute":100, "velocita":100, "resistenza":100},
+        None,
+        {"rarity":"raro", "forza":200, "salute":200, "velocita":200, "resistenza":200},
+    ]
+    cursor = Cursor(rows)
+    connection = Connection(cursor)
+    monkeypatch.setattr(module.db, "connect", lambda: connection)
+    body = {"items":[
+        {"operation_id":"enc-1:a", "monster_id":"a", "amount":5},
+        {"operation_id":"enc-1:b", "monster_id":"b", "amount":10},
+    ]}
+    with services["us06"].app.app.app_context():
+        response, status = module.upgrade_batch("p", body)
+    result = response.get_json()
+    assert status == 200
+    assert [item["stats"]["forza"] for item in result["items"]] == [105, 210]
+    assert len([q for q, _ in cursor.queries if q.startswith("UPDATE")]) == 2
+    assert len([q for q, _ in cursor.queries if "INSERT INTO effect_receipts" in q]) == 2
+    assert connection.commits == 1 and connection.rollbacks == 0 and connection.closed
+
+
+def test_batch_upgrade_rolls_back_every_change_if_a_later_monster_is_missing(services, monkeypatch):
+    """Un mostro non posseduto annulla anche gli incrementi eseguiti prima nel batch."""
+    module = services["us06"].effects
+    cursor = Cursor([
+        {"player_id":"p"}, None,
+        {"rarity":"comune", "forza":100, "salute":100, "velocita":100, "resistenza":100},
+        None, None,
+    ])
+    connection = Connection(cursor)
+    monkeypatch.setattr(module.db, "connect", lambda: connection)
+    body = {"items":[
+        {"operation_id":"enc-2:a", "monster_id":"a", "amount":5},
+        {"operation_id":"enc-2:missing", "monster_id":"missing", "amount":5},
+    ]}
+    with services["us06"].app.app.app_context():
+        response, status = module.upgrade_batch("p", body)
+    assert status == 404 and response.get_json()["error"] == "owned_monster_not_found"
+    assert any(q.startswith("UPDATE") for q, _ in cursor.queries)
+    assert connection.commits == 0 and connection.rollbacks == 1 and connection.closed
+
+
+def test_batch_upgrade_reuses_existing_single_upgrade_receipt(services, monkeypatch):
+    """Un retry batch riusa la ricevuta singola già creata con lo stesso ID stabile."""
+    module = services["us06"].effects
+    body = {"items":[{"operation_id":"enc-3:a", "monster_id":"a", "amount":5}]}
+    previous_result = {"player_id":"p", "monster_id":"a", "amount":5,
+                       "stats":{"forza":105, "salute":105, "velocita":105, "resistenza":105}, "maxed":False}
+    fingerprint = module.rules.fingerprint("upgrade:a", {"operation_id":"enc-3:a", "amount":5})
+    receipt = {"fingerprint":fingerprint,
+               "response_json":crypto.seal_json(previous_result, "receipt:p:enc-3:a"), "http_status":200}
+    cursor = Cursor([{"player_id":"p"}, receipt])
+    connection = Connection(cursor)
+    monkeypatch.setattr(module.db, "connect", lambda: connection)
+    with services["us06"].app.app.app_context():
+        response, status = module.upgrade_batch("p", body)
+    assert status == 200 and response.get_json()["items"] == [previous_result]
+    assert not any(q.startswith("UPDATE") or q.startswith("INSERT") for q, _ in cursor.queries)
+    assert connection.commits == 1 and connection.rollbacks == 0 and connection.closed

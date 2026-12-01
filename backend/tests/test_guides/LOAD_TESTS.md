@@ -7,7 +7,7 @@ Questa guida descrive come avviare, osservare e chiudere il test di carico. Eseg
 
 Locust simula giocatori che usano le API REST pubbliche attraverso l'API Gateway. Durante il carico non invia richieste direttamente ai microservizi o ai database. Il frontend non parte.
 
-Ogni giocatore simulato usa un player ID distinto e ripete lo stesso ciclo: legge collezione, catalogo e team; avvia un incontro; se l'incontro è ancora pendente ne richiede la risoluzione; legge lo storico e il profilo. Ogni ciclo usa un nuovo `request_id`, così crea un incontro distinto invece di ripetere una richiesta idempotente già eseguita. Tra un ciclo e l'altro Locust attende da 1 a 3 secondi.
+Ogni giocatore simulato usa un player ID distinto e ripete lo stesso ciclo: legge collezione, catalogo e team; avvia un incontro; se l'incontro è ancora pendente ne richiede la risoluzione; legge lo storico e il profilo. Ogni ciclo completato usa un nuovo `request_id`, così crea un incontro distinto invece di ripetere una richiesta idempotente già eseguita. Se la risposta è incerta, Locust conserva lo stesso `request_id` o `encounter_id` e non avvia un altro incontro finché quello corrente non risulta completato. Tra un ciclo e l'altro Locust attende da 1 a 3 secondi.
 
 La configurazione personalizzata `FiveTenThirtyShape` gestisce automaticamente tre fasi consecutive:
 
@@ -134,7 +134,7 @@ Premere **Start** per avviare il profilo. I campi per inserire manualmente il nu
 - **Users:** utenti simulati attivi in quel momento. Il grafico deve mostrare le fasi 5, 10 e 30.
 - **RPS (requests per second):** numero aggregato di richieste HTTP inviate al secondo da tutti gli utenti. Ogni ciclo contiene più richieste, quindi RPS è normalmente maggiore del numero di utenti.
 - **Requests:** conteggio delle richieste per endpoint e totale. Permette di confrontare il volume prodotto nelle diverse fasi.
-- **Failures:** richieste che hanno ricevuto uno status inatteso, una risposta non JSON o un errore di connessione. Un valore maggiore di zero richiede di controllare la tabella Failures e i log dei servizi.
+- **Failures:** richieste con status inatteso, risposta non JSON, errore di connessione o risultato di gioco non completato/non coerente. Un `202 pending` è una risposta HTTP prevista, ma Locust la registra come ciclo incompleto (failure applicativa), conserva l'ID e ritenta lo stesso incontro. Perciò un valore maggiore di zero può indicare sia un guasto sia incontri ancora pendenti; controllare la tabella Failures e i log dei servizi.
 - **Response time:** tempo impiegato dalle richieste. La mediana descrive la richiesta centrale; i percentili, come p95 e p99, mostrano quanto attendono rispettivamente il 95% e il 99% delle richieste. La media può essere influenzata da poche richieste molto lente.
 
 Per confrontare le fasi, osservare insieme numero di utenti, RPS, fallimenti e percentili di risposta, aspettando che il carico della fase si stabilizzi. L'aumento di RPS indica più richieste elaborate, ma da solo non dimostra che il servizio risponda rapidamente o senza errori. I risultati dipendono dalla macchina che esegue Docker e non costituiscono una misura universale della capacità del sistema.

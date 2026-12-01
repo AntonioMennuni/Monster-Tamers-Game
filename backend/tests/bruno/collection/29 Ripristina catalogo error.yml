@@ -1,27 +1,26 @@
-# Scopo: XP arbitrari.
-# Attesa HTTP 400: il servizio deve rifiutare dati che violano il contratto o le regole.
-# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
-# Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
-# della stessa cartella.
+# Scopo: Ripristina catalogo error.
+# Attesa HTTP 200: la richiesta viene gestita correttamente.
+# Destinatario: stub di prova. Questa richiesta prepara lo scenario o osserva le chiamate e gli
+# effetti simulati.
+# Il body sceglie risposte o guasti controllati; le richieste successive devono osservare questo
+# scenario.
 
 # Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
 info:
-  name: "XP arbitrari"
+  name: "Ripristina catalogo error"
   type: "http"
-  seq: 15
+  seq: 29
 
 # Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
 http:
   method: "POST"
-  url: "{{baseUrl}}/internal/players/{{playerId}}/xp"
+  url: "{{stubUrl}}/__configure"
   auth: "inherit"
   body:
     type: "json"
     data: |-
       {
-        "encounter_id": "bad",
-        "outcome": "win",
-        "xp_earned": 999
+        "fault": null
       }
   headers:
     -
@@ -34,14 +33,14 @@ runtime:
     -
       expression: "res.status"
       operator: "eq"
-      value: "400"
+      value: "200"
   scripts:
     -
       type: "tests"
       code: |-
-        test("XP arbitrari", function () {
+        test("Ripristina catalogo error", function () {
         // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
-        expect(res.body.error).to.equal("invalid_xp");
+        expect(res.body.configured).to.equal(true);
         });
 
 # Codifica correttamente l'URL prima dell'invio.

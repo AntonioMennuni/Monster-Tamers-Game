@@ -70,12 +70,12 @@ runtime:
         const difference = playerScore - opponentScore;
         const outcome = difference > 0 ? "win" : difference === 0 ? "draw" : "loss";
         expect(result.outcome).to.equal(outcome);
-        expect(result.xp_earned).to.equal({win:50, draw:25, loss:0}[outcome]);
         const percent = {comune:10, raro:5, epico:2};
         const upgrades = difference > 0 ? result.player_team.map(m => ({monster_id:m.id, amount:Math.floor(difference*percent[m.rarity]/100 + 0.5)})) : [];
         expect(result.upgrades).to.deep.equal(upgrades);
         
         expect(result.status).to.equal("pending"); expect(result.outcome).to.equal("win");
+        expect(result).not.to.have.property("xp_earned");
         expect(result.last_error.error).to.equal("upstream_unavailable");
         expect(result.rewards).to.deep.equal([]);
         bru.setVar("encounterSnapshot", JSON.stringify(result));

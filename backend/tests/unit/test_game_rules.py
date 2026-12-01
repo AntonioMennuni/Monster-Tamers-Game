@@ -105,25 +105,30 @@ def test_reject_non_array_and_non_string_ids(owned, ids):
 
 
 @pytest.mark.parametrize("rarity, increase", [("comune", 5), ("raro", 3), ("epico", 1)])
-def test_victory_awards_50_xp_and_own_rarity_upgrade(rarity, increase):
+def test_victory_reports_outcome_and_own_rarity_upgrade(rarity, increase):
     """Una differenza di 50 dà 50 XP e incrementi secondo la rarità del proprio mostro."""
     # Squadra 100 contro 50: differenza 50; 10%=5, 5%=2,5 -> 3, 2%=1.
     result = rules.resolve([monster("a", 100, rarity)], [monster("enemy", 50)])
     assert (result["player_score"], result["opponent_score"]) == (100, 50)
-    assert (result["outcome"], result["xp_earned"]) == ("win", 50)
+    assert result["outcome"] == "win"
+    assert "xp_earned" not in result
     assert result["upgrades"] == [{"monster_id": "a", "amount": increase}]
 
 
-def test_draw_awards_25_xp_without_upgrades():
+def test_draw_reports_outcome_without_xp_or_upgrades():
     """Due mostri da 100 punti pareggiano: 25 XP e nessun potenziamento."""
     result = rules.resolve([monster("a")], [monster("enemy")])
-    assert (result["outcome"], result["xp_earned"], result["upgrades"]) == ("draw", 25, [])
+    assert result["outcome"] == "draw"
+    assert "xp_earned" not in result
+    assert result["upgrades"] == []
 
 
-def test_loss_awards_zero_xp_without_upgrades():
+def test_loss_reports_outcome_without_xp_or_upgrades():
     """Il mostro da 100 perde contro quello da 150: zero XP e nessun potenziamento."""
     result = rules.resolve([monster("a")], [monster("enemy", 150)])
-    assert (result["outcome"], result["xp_earned"], result["upgrades"]) == ("loss", 0, [])
+    assert result["outcome"] == "loss"
+    assert "xp_earned" not in result
+    assert result["upgrades"] == []
 
 
 @pytest.mark.parametrize("size", [1, 2, 3])

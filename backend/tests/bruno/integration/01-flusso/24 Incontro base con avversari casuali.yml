@@ -67,12 +67,12 @@ runtime:
         const difference = playerScore - opponentScore;
         const outcome = difference > 0 ? "win" : difference === 0 ? "draw" : "loss";
         expect(result.outcome).to.equal(outcome);
-        expect(result.xp_earned).to.equal({win:50, draw:25, loss:0}[outcome]);
         const percent = {comune:10, raro:5, epico:2};
         const upgrades = difference > 0 ? result.player_team.map(m => ({monster_id:m.id, amount:Math.floor(difference*percent[m.rarity]/100 + 0.5)})) : [];
         expect(result.upgrades).to.deep.equal(upgrades);
         
         expect(result.status).to.equal("completed");
+        expect(result.xp_earned).to.equal({win:50, draw:25, loss:0}[result.outcome]);
         const beforeXP = Number(bru.getVar("xpBefore"));
         expect(result.xp_after).to.equal(beforeXP + result.xp_earned);
         // Verifichiamo l'attraversamento delle soglie, anche quando il totale supera 150.

@@ -1,4 +1,4 @@
-# Scopo: Catalogo controllato timeout.
+# Scopo: Catalogo controllato invalid_json.
 # Attesa HTTP 200: la richiesta viene gestita correttamente.
 # Destinatario: stub di prova. Questa richiesta prepara lo scenario o osserva le chiamate e gli
 # effetti simulati.
@@ -7,9 +7,9 @@
 
 # Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
 info:
-  name: "Catalogo controllato timeout"
+  name: "Catalogo controllato invalid_json"
   type: "http"
-  seq: 32
+  seq: 31
 
 # Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
 http:
@@ -22,7 +22,7 @@ http:
       {
         "fault": {
           "target": "catalog",
-          "mode": "timeout"
+          "mode": "invalid_json"
         }
       }
   headers:
@@ -41,7 +41,7 @@ runtime:
     -
       type: "tests"
       code: |-
-        test("Catalogo controllato timeout", function () {
+        test("Catalogo controllato invalid_json", function () {
         // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
         expect(res.body.configured).to.equal(true);
         });

@@ -251,6 +251,14 @@ def upgrade_monster(player_id, monster_id):
     return effects.upgrade(player_id, monster_id, request.get_json(silent=True))
 
 
+@app.post("/internal/players/<player_id>/upgrades")
+def upgrade_batch(player_id):
+    """Apply every upgrade for one encounter in a single collection transaction."""
+    if not valid_player_id(player_id):
+        return error("invalid_player_id", "Player id contains unsupported characters")
+    return effects.upgrade_batch(player_id, request.get_json(silent=True))
+
+
 if __name__ == "__main__":
     # Wait until MySQL accepts connections before initializing the schema.
     db.wait_for_database()

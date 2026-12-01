@@ -1,26 +1,27 @@
-# Scopo: Ripristina catalogo invalid_json.
-# Attesa HTTP 200: la richiesta viene gestita correttamente.
-# Destinatario: stub di prova. Questa richiesta prepara lo scenario o osserva le chiamate e gli
-# effetti simulati.
-# Il body sceglie risposte o guasti controllati; le richieste successive devono osservare questo
-# scenario.
+# Scopo: Il chiamante non puo imporre gli XP.
+# Attesa HTTP 400: il servizio deve rifiutare dati che violano il contratto o le regole.
+# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
+# Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
+# della stessa cartella.
 
 # Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
 info:
-  name: "Ripristina catalogo invalid_json"
+  name: "Il chiamante non puo imporre gli XP"
   type: "http"
-  seq: 30
+  seq: 16
 
 # Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
 http:
   method: "POST"
-  url: "{{stubUrl}}/__configure"
+  url: "{{baseUrl}}/internal/players/{{playerId}}/xp"
   auth: "inherit"
   body:
     type: "json"
     data: |-
       {
-        "fault": null
+        "encounter_id": "bad",
+        "outcome": "win",
+        "xp_earned": 999
       }
   headers:
     -
@@ -33,14 +34,14 @@ runtime:
     -
       expression: "res.status"
       operator: "eq"
-      value: "200"
+      value: "400"
   scripts:
     -
       type: "tests"
       code: |-
-        test("Ripristina catalogo invalid_json", function () {
+        test("Il chiamante non puo imporre gli XP", function () {
         // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
-        expect(res.body.configured).to.equal(true);
+        expect(res.body.error).to.equal("invalid_request");
         });
 
 # Codifica correttamente l'URL prima dell'invio.

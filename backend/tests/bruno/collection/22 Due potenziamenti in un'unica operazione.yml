@@ -1,4 +1,4 @@
-# Scopo: Incremento zero al massimale.
+# Scopo: Due potenziamenti in un'unica operazione.
 # Attesa HTTP 200: la richiesta viene gestita correttamente.
 # Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
 # Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
@@ -6,21 +6,31 @@
 
 # Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
 info:
-  name: "Incremento zero al massimale"
+  name: "Due potenziamenti in un'unica operazione"
   type: "http"
-  seq: 23
+  seq: 22
 
 # Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
 http:
   method: "POST"
-  url: "{{baseUrl}}/internal/players/{{playerId}}/monsters/{{ownedId}}/upgrade"
+  url: "{{baseUrl}}/internal/players/{{playerId}}/upgrades"
   auth: "inherit"
   body:
     type: "json"
     data: |-
       {
-        "operation_id": "zero",
-        "amount": 0
+        "items": [
+          {
+            "operation_id": "batch-1:common-b",
+            "monster_id": "common-b",
+            "amount": 5
+          },
+          {
+            "operation_id": "batch-1:common-c",
+            "monster_id": "common-c",
+            "amount": 7
+          }
+        ]
       }
   headers:
     -
@@ -38,10 +48,12 @@ runtime:
     -
       type: "tests"
       code: |-
-        test("Incremento zero al massimale", function () {
+        test("Due potenziamenti in un'unica operazione", function () {
         // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
-        // Confronto completo del contenuto di liste o oggetti, compresi valori e ordine degli elementi.
-        expect(res.body.stats).to.deep.equal({forza:200,salute:300,velocita:150,resistenza:500});
+        // Conserviamo valori in memoria per le richieste successive, senza modificare gli ambienti sul disco.
+        // Serializziamo una copia del risultato: le risposte future saranno confrontate con questo snapshot.
+        // Controlliamo anche quante risorse o chiamate sono presenti, non soltanto un singolo valore.
+        expect(res.body.items).to.have.length(2); expect(res.body.items[0].stats.forza).to.equal(105); expect(res.body.items[1].stats.forza).to.equal(107); bru.setVar("batchSnapshot",JSON.stringify(res.body));
         });
 
 # Codifica correttamente l'URL prima dell'invio.

@@ -21,8 +21,7 @@ http:
     data: |-
       {
         "encounter_id": "draw-2",
-        "outcome": "draw",
-        "xp_earned": 25
+        "outcome": "draw"
       }
   headers:
     -

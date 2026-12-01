@@ -7,7 +7,7 @@ import pytest
 def encounter():
     """Esito gia calcolato: il test riguarda solo il completamento degli effetti."""
     return {"encounter_id":"enc-1", "player_id":"p", "request_id":"request-1", "status":"pending",
-            "outcome":"win", "xp_earned":50, "upgrades":[{"monster_id":"a", "amount":5}], "rewards":[]}
+            "outcome":"win", "upgrades":[{"monster_id":"a", "amount":5}], "rewards":[]}
 
 
 @pytest.fixture
@@ -24,12 +24,14 @@ def completion(services, monkeypatch):
         events.append(("save", copy.deepcopy(result)))
 
     def remote(service, method, path, body=None):
-        kind = "upgrade" if path.endswith("/upgrade") else "xp" if path.endswith("/xp") else "catalog" if service == "catalog" else "reward"
+        kind = "upgrade" if path.endswith("/upgrades") else "xp" if path.endswith("/xp") else "catalog" if service == "catalog" else "reward"
         events.append((kind, service, method, path, copy.deepcopy(body)))
         if settings["fail"] == kind:
             raise module.Problem("upstream_timeout", "temporary", 504)
         if kind == "xp":
-            return {"xp_after":settings["total"], "reward_thresholds":settings["thresholds"]}
+            return {"xp_earned":50, "xp_after":settings["total"], "reward_thresholds":settings["thresholds"]}
+        if kind == "upgrade":
+            return {"items":[{"player_id":"p", "monster_id":"a", "amount":5}]}
         if kind == "catalog":
             return {"items":catalog}
         return {"ok":True}
@@ -63,8 +65,9 @@ def test_reward_is_saved_before_delivery_and_uses_stable_ids(completion, encount
     upgrade = next(item for item in events if item[0] == "upgrade")
     xp = next(item for item in events if item[0] == "xp")
     reward_index = next(i for i,item in enumerate(events) if item[0] == "reward")
-    assert upgrade[4] == {"amount":5, "operation_id":"enc-1:a"}
-    assert xp[4] == {"encounter_id":"enc-1", "outcome":"win", "xp_earned":50}
+    assert upgrade[4] == {"items":[{"amount":5, "operation_id":"enc-1:a", "monster_id":"a"}]}
+    assert xp[4] == {"encounter_id":"enc-1", "outcome":"win"}
+    assert result["xp_earned"] == 50
     assert events[reward_index][4] == {"monster_id":"prize", "operation_id":"enc-1:threshold:150"}
     # Se il processo termina subito dopo la consegna, questa scelta e gia persistita.
     assert events[reward_index-1][0] == "save"

@@ -123,7 +123,7 @@ def players_cases():
     add(g, "Profilo iniziale", "GET", "/players/{{playerId}}", checks='expect(res.body.xp).to.equal(0); expect(res.body.next_reward_at).to.equal(150);')
     error(g, "Profilo assente", "GET", "/players/nonexistent-component-player", "player_not_found", 404)
     error(g, "ID giocatore non valido", "GET", "/players/bad!id", "invalid_player_id")
-    # Ogni tupla contiene: ID incontro, esito, XP ottenuti, totale atteso dopo l'accredito.
+    # Ogni tupla contiene: ID incontro, esito e totale atteso dopo il calcolo XP di Giocatori.
     # Gli ID restano uguali nei tentativi ripetuti per controllare il riconoscimento dei duplicati.
     events = [("win-1", "win", 50, 50), ("draw-1", "draw", 25, 75), ("loss-1", "loss", 0, 75),
               ("win-2", "win", 50, 125), ("win-3", "win", 50, 175)]
@@ -134,12 +134,12 @@ def players_cases():
             checks += ' expect(res.body.reward_thresholds).to.deep.equal([150]);'
         else:
             checks += ' expect(res.body.reward_thresholds).to.deep.equal([]);'
-        add(g, f"{identifier} totale {total} XP", "POST", p + "/xp", body={"encounter_id": identifier, "outcome": outcome, "xp_earned": earned}, checks=checks)
-    add(g, "Ripetizione XP senza duplicati", "POST", p + "/xp", body={"encounter_id": "win-3", "outcome": "win", "xp_earned": 50}, checks='expect(res.body.xp_after).to.equal(175); expect(res.body.reward_thresholds).to.deep.equal([150]);')
-    error(g, "Stesso incontro con esito diverso", "POST", p + "/xp", "event_conflict", 409, {"encounter_id": "win-3", "outcome": "draw", "xp_earned": 25})
-    error(g, "XP arbitrari", "POST", p + "/xp", "invalid_xp", body={"encounter_id": "bad", "outcome": "win", "xp_earned": 999})
-    error(g, "XP booleani", "POST", p + "/xp", "invalid_xp", body={"encounter_id": "bad", "outcome": "loss", "xp_earned": False})
-    error(g, "Accredito senza giocatore", "POST", "/internal/players/nonexistent-component-player/xp", "player_not_found", 404, {"encounter_id": "bad", "outcome": "win", "xp_earned": 50})
+        add(g, f"{identifier} totale {total} XP", "POST", p + "/xp", body={"encounter_id": identifier, "outcome": outcome}, checks=checks)
+    add(g, "Ripetizione XP senza duplicati", "POST", p + "/xp", body={"encounter_id": "win-3", "outcome": "win"}, checks='expect(res.body.xp_after).to.equal(175); expect(res.body.reward_thresholds).to.deep.equal([150]);')
+    error(g, "Stesso incontro con esito diverso", "POST", p + "/xp", "event_conflict", 409, {"encounter_id": "win-3", "outcome": "draw"})
+    error(g, "Esito non valido", "POST", p + "/xp", "invalid_outcome", body={"encounter_id": "bad", "outcome": "unknown"})
+    error(g, "Il chiamante non puo imporre gli XP", "POST", p + "/xp", "invalid_request", body={"encounter_id": "bad", "outcome": "win", "xp_earned": 999})
+    error(g, "Accredito senza giocatore", "POST", "/internal/players/nonexistent-component-player/xp", "player_not_found", 404, {"encounter_id": "bad", "outcome": "win"})
     # La seconda soglia viene raggiunta con un pareggio: il diritto dipende dagli XP totali.
     for identifier, outcome, earned, total in [("win-4", "win", 50, 225), ("win-5", "win", 50, 275), ("draw-2", "draw", 25, 300)]:
         checks = f'expect(res.body.xp_after).to.equal({total});'
@@ -147,11 +147,11 @@ def players_cases():
             checks += ' expect(res.body.reward_thresholds).to.deep.equal([300]);'
         else:
             checks += ' expect(res.body.reward_thresholds).to.deep.equal([]);'
-        add(g, "Avanzamento a " + str(total), "POST", p + "/xp", body={"encounter_id": identifier, "outcome": outcome, "xp_earned": earned}, checks=checks)
+        add(g, "Avanzamento a " + str(total), "POST", p + "/xp", body={"encounter_id": identifier, "outcome": outcome}, checks=checks)
     add(g, "Totale cumulativo conservato", "GET", "/players/{{playerId}}", checks='expect(res.body.xp).to.equal(300); expect(res.body.next_reward_at).to.equal(450);')
     # Un vecchio evento restituisce il suo totale e le sue soglie originali,
     # anche se nel frattempo altri incontri hanno fatto avanzare il giocatore.
-    add(g, "Ripeti evento passato dopo altri accrediti", "POST", p + "/xp", body={"encounter_id": "win-3", "outcome": "win", "xp_earned": 50}, checks='expect(res.body.xp_after).to.equal(175); expect(res.body.reward_thresholds).to.deep.equal([150]);')
+    add(g, "Ripeti evento passato dopo altri accrediti", "POST", p + "/xp", body={"encounter_id": "win-3", "outcome": "win"}, checks='expect(res.body.xp_after).to.equal(175); expect(res.body.reward_thresholds).to.deep.equal([150]);')
     add(g, "Il vecchio evento non modifica il profilo", "GET", "/players/{{playerId}}", checks='expect(res.body.xp).to.equal(300); expect(res.body.next_reward_at).to.equal(450); expect(res.body).not.to.have.property("pending_rewards");')
 
 
@@ -186,6 +186,19 @@ bru.setVar("ownedId",res.body.items[0].id); bru.setVar("starters",JSON.stringify
     error(g, "Incremento negativo", "POST", upgrade, "invalid_amount", body={"operation_id": "bad", "amount": -1})
     error(g, "Incremento booleano", "POST", upgrade, "invalid_amount", body={"operation_id": "bad", "amount": True})
     error(g, "Mostro non posseduto", "POST", "/internal/players/{{playerId}}/monsters/not-owned/upgrade", "owned_monster_not_found", 404, {"operation_id": "bad-owned", "amount": 1})
+    batch = "/internal/players/{{playerId}}/upgrades"
+    batch_body = {"items": [
+        {"operation_id": "batch-1:common-b", "monster_id": "common-b", "amount": 5},
+        {"operation_id": "batch-1:common-c", "monster_id": "common-c", "amount": 7},
+    ]}
+    add(g, "Due potenziamenti in un'unica operazione", "POST", batch, body=batch_body,
+        checks='expect(res.body.items).to.have.length(2); expect(res.body.items[0].stats.forza).to.equal(105); expect(res.body.items[1].stats.forza).to.equal(107); bru.setVar("batchSnapshot",JSON.stringify(res.body));')
+    add(g, "Ripeti il batch senza duplicare gli incrementi", "POST", batch, body=batch_body,
+        checks='expect(res.body).to.deep.equal(JSON.parse(bru.getVar("batchSnapshot")));')
+    error(g, "Batch con operation ID duplicato", "POST", batch, "invalid_request", body={"items": [
+        {"operation_id": "duplicate", "monster_id": "common-b", "amount": 1},
+        {"operation_id": "duplicate", "monster_id": "common-c", "amount": 1},
+    ]})
     add(g, "Applica massimali del comune", "POST", upgrade, body={"operation_id": "cap", "amount": 10000}, checks='expect(res.body.stats).to.deep.equal({forza:200,salute:300,velocita:150,resistenza:500}); expect(res.body.maxed).to.equal(true);')
     add(g, "Incremento zero al massimale", "POST", upgrade, body={"operation_id": "zero", "amount": 0}, checks='expect(res.body.stats).to.deep.equal({forza:200,salute:300,velocita:150,resistenza:500});')
     # Ogni guasto viene attivato, osservato e poi disattivato. La nuova inizializzazione
@@ -218,9 +231,9 @@ expect(res.body.opponent_team).to.have.length(2); expect(new Set(res.body.oppone
 expect(res.body.opponent_team.every(m=>!['common-a','common-b'].includes(m.id))).to.equal(true);
 bru.setVar("encounterId",res.body.encounter_id); bru.setVar("encounterSnapshot",JSON.stringify(res.body));''')
     # Il registro dello stub verifica la collaborazione: non basta che Incontri dichiari successo.
-    add(g, "Controlla chiamate XP e potenziamenti", "GET", "/__calls", stub=True, checks='''const events=res.body.filter(c=>c.path.endsWith("/xp")); expect(events).to.have.length(1); expect(events[0].body.xp_earned).to.equal(50);
+    add(g, "Controlla chiamate XP e potenziamenti", "GET", "/__calls", stub=True, checks='''const events=res.body.filter(c=>c.path.endsWith("/xp")); expect(events).to.have.length(1); expect(events[0].body.outcome).to.equal("win"); expect(events[0].body).not.to.have.property("xp_earned");
 expect(events[0].body.encounter_id).to.equal(bru.getVar("encounterId"));
-const upgrades=res.body.filter(c=>c.path.endsWith("/upgrade")); expect(upgrades).to.have.length(2); expect(upgrades.every(c=>c.body.amount===10)).to.equal(true);
+const upgrades=res.body.filter(c=>c.path.endsWith("/upgrades")); expect(upgrades).to.have.length(1); expect(upgrades[0].body.items).to.have.length(2); expect(upgrades[0].body.items.every(i=>i.amount===10)).to.equal(true);
 bru.setVar("callCount",res.body.length);''')
     add(g, "Ripeti stesso incontro", "POST", p + "/encounters", body={"request_id": "win"}, checks='expect(res.body).to.deep.equal(JSON.parse(bru.getVar("encounterSnapshot")));')
     add(g, "Ripetizione non chiama dipendenze", "GET", "/__calls", stub=True, checks='expect(res.body).to.have.length(bru.getVar("callCount"));')

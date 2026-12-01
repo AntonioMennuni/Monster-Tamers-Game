@@ -8,7 +8,7 @@
 info:
   name: "Dipendenza error"
   type: "http"
-  seq: 25
+  seq: 28
 
 # Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
 http:

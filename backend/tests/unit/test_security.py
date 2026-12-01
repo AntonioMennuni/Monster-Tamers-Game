@@ -64,9 +64,10 @@ def test_player_cannot_read_another_players_data(services,security_material,fold
 
 
 @pytest.mark.parametrize("folder,path,body", [
-    ("players","/internal/players/alice/xp",{"encounter_id":"e","outcome":"win","xp_earned":50}),
+    ("players","/internal/players/alice/xp",{"encounter_id":"e","outcome":"win"}),
     ("us06","/internal/players/alice/rewards",{"operation_id":"o","monster_id":"a"}),
-    ("us06","/internal/players/alice/monsters/a/upgrade",{"operation_id":"o","amount":10})])
+    ("us06","/internal/players/alice/monsters/a/upgrade",{"operation_id":"o","amount":10}),
+    ("us06","/internal/players/alice/upgrades",{"items":[{"operation_id":"o:a","monster_id":"a","amount":10}]})])
 def test_user_token_cannot_assign_progress(services,security_material,folder,path,body):
     """Gli effetti del gioco sono riservati al servizio Incontri, non al browser."""
     response=services[folder].app.app.test_client().post(path,json=body,headers={"Authorization":"Bearer "+signed(security_material)})

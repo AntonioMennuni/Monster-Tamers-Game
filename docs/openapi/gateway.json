@@ -93,15 +93,33 @@
     "/api/v1/players/{player_id}/collection": {
       "get": {
         "summary": "Owned monsters with current stats",
-        "description": "Requires the player's access token; the Gateway verifies the requested player identity.",
+        "description": "Requires the player's access token; the Gateway verifies that player_id matches the authenticated player. Each items[] entry is a monster currently owned by this player. Its id is the stable Catalog monster ID: send that value in monster_ids when saving the team with PUT /api/v1/players/{player_id}/team. count is the number of entries in items.",
         "operationId": "get__api_v1_players_player_id_collection",
         "responses": {
           "200": {
-            "description": "Progress saved",
+            "description": "Collection read successfully",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/CollectionResponse"
+                },
+                "example": {
+                  "player_id": "demo-player",
+                  "items": [
+                    {
+                      "id": "braciacoda",
+                      "name": "Diavolo di Manchester",
+                      "rarity": "comune",
+                      "stats": {
+                        "forza": 95,
+                        "salute": 170,
+                        "velocita": 70,
+                        "resistenza": 260
+                      },
+                      "image_url": "https://localhost:8000/api/v1/catalog/monsters/braciacoda/image"
+                    }
+                  ],
+                  "count": 1
                 }
               }
             }
@@ -663,15 +681,37 @@
     },
     "/api/v1/encounter-options": {
       "get": {
-        "summary": "Available 1v1, 2v2 and 3v3 modes",
+        "summary": "Supported encounter team sizes, matchmaking, scoring and XP rules",
         "operationId": "get__api_v1_encounter_options",
         "responses": {
           "200": {
-            "description": "Progress saved",
+            "description": "Encounter options and game rules returned successfully",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/EncounterOptions"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "team_size": 1,
+                      "label": "1v1"
+                    },
+                    {
+                      "team_size": 2,
+                      "label": "2v2"
+                    },
+                    {
+                      "team_size": 3,
+                      "label": "3v3"
+                    }
+                  ],
+                  "scoring": "sum_of_rounded_weighted_monster_scores",
+                  "xp": {
+                    "win": 50,
+                    "draw": 25,
+                    "loss": 0
+                  }
                 }
               }
             }
@@ -788,7 +828,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Returns the supported encounter team sizes and the rules used to evaluate a match. Choose one option and save a team with exactly that many distinct, owned monsters before starting an encounter. The opponent has the same number of distinct monsters and cannot contain a monster selected by the player. The service chooses randomly among opponent teams whose total score is within 25% of the player team score; if none qualify, it chooses randomly among teams with the closest total score. The browser cannot submit or override the scoring or XP rules."
       }
     },
     "/api/v1/players/{player_id}/team": {
@@ -2414,19 +2455,23 @@
         "properties": {
           "forza": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "Monster strength stat."
           },
           "salute": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "Monster health stat."
           },
           "velocita": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "Monster speed stat."
           },
           "resistenza": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "description": "Monster endurance stat."
           }
         },
         "required": [
@@ -2495,8 +2540,11 @@
             "maxItems": 3,
             "uniqueItems": true,
             "items": {
-              "type": "string"
-            }
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,100}$",
+              "description": "Stable Catalog monster ID from an item in the player collection."
+            },
+            "description": "Select zero to three distinct monsters currently owned by this player. Values are the id fields returned in CollectionResponse.items."
           }
         },
         "required": [
@@ -2510,17 +2558,20 @@
           "monster_ids": {
             "type": "array",
             "items": {
-              "type": "string"
-            }
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,100}$"
+            },
+            "description": "Stable Catalog IDs selected for the team."
           },
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Monster"
+              "$ref": "#/components/schemas/OwnedMonster"
             }
           },
           "valid": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "True when the saved team contains at least one valid owned monster; false for an empty saved draft."
           }
         },
         "required": [
@@ -2580,22 +2631,14 @@
               "draw",
               "loss"
             ]
-          },
-          "xp_earned": {
-            "type": "integer",
-            "enum": [
-              0,
-              25,
-              50
-            ]
           }
         },
         "required": [
           "encounter_id",
-          "outcome",
-          "xp_earned"
+          "outcome"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "Incontri invia l?esito verificato; Giocatori calcola autonomamente gli XP corrispondenti."
       },
       "RewardInput": {
         "type": "object",
@@ -2677,7 +2720,6 @@
           "player_score",
           "opponent_score",
           "outcome",
-          "xp_earned",
           "rewards"
         ],
         "properties": {
@@ -2748,7 +2790,8 @@
             ]
           },
           "xp_earned": {
-            "type": "integer"
+            "type": "integer",
+            "description": "Presente dopo che Giocatori ha registrato gli XP; assente mentre l?incontro ? pending prima di tale passaggio."
           },
           "xp_after": {
             "type": "integer"
@@ -2804,6 +2847,156 @@
           "count",
           "limit",
           "offset"
+        ],
+        "additionalProperties": false
+      },
+      "OwnedMonster": {
+        "type": "object",
+        "description": "A monster owned by the player. id is the stable Catalog ID used to select this monster for a team.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,100}$",
+            "description": "Stable Catalog monster ID. Use this value in TeamInput.monster_ids."
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name of the monster."
+          },
+          "rarity": {
+            "type": "string",
+            "enum": [
+              "comune",
+              "raro",
+              "epico"
+            ]
+          },
+          "stats": {
+            "$ref": "#/components/schemas/Stats"
+          },
+          "image_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "URL to the Catalog image endpoint."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "rarity",
+          "stats",
+          "image_url"
+        ],
+        "additionalProperties": false
+      },
+      "CollectionResponse": {
+        "type": "object",
+        "description": "The owned monsters and their current saved characteristics.",
+        "properties": {
+          "player_id": {
+            "type": "string",
+            "description": "ID of the owner whose collection was read."
+          },
+          "items": {
+            "type": "array",
+            "description": "Monsters currently owned by the player.",
+            "items": {
+              "$ref": "#/components/schemas/OwnedMonster"
+            }
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Number of monsters in items."
+          }
+        },
+        "required": [
+          "player_id",
+          "items",
+          "count"
+        ],
+        "additionalProperties": false
+      },
+      "EncounterOption": {
+        "type": "object",
+        "properties": {
+          "team_size": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              3
+            ],
+            "description": "Exact number of monsters selected for both teams."
+          },
+          "label": {
+            "type": "string",
+            "enum": [
+              "1v1",
+              "2v2",
+              "3v3"
+            ],
+            "description": "Human-readable label corresponding to team_size."
+          }
+        },
+        "required": [
+          "team_size",
+          "label"
+        ],
+        "additionalProperties": false
+      },
+      "EncounterXP": {
+        "type": "object",
+        "description": "Cumulative XP credited by Giocatori for the completed encounter outcome.",
+        "properties": {
+          "win": {
+            "type": "integer",
+            "const": 50,
+            "description": "XP for a victory."
+          },
+          "draw": {
+            "type": "integer",
+            "const": 25,
+            "description": "XP for a draw."
+          },
+          "loss": {
+            "type": "integer",
+            "const": 0,
+            "description": "XP for a loss."
+          }
+        },
+        "required": [
+          "win",
+          "draw",
+          "loss"
+        ],
+        "additionalProperties": false
+      },
+      "EncounterOptions": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "description": "Supported team sizes; team_size is the exact number of monsters in each team.",
+            "items": {
+              "$ref": "#/components/schemas/EncounterOption"
+            }
+          },
+          "scoring": {
+            "type": "string",
+            "const": "sum_of_rounded_weighted_monster_scores",
+            "description": "For each monster, score = round-half-up((forza*7 + salute*6 + velocita*3 + resistenza*5) / 21). The team score is the sum of its individually rounded monster scores."
+          },
+          "xp": {
+            "$ref": "#/components/schemas/EncounterXP"
+          }
+        },
+        "required": [
+          "items",
+          "scoring",
+          "xp"
         ],
         "additionalProperties": false
       }

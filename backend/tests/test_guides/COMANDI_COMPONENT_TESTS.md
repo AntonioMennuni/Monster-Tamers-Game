@@ -152,7 +152,9 @@ $LASTEXITCODE
 docker compose -f backend/compose.collection.yaml down
 ```
 
-Attese: 35 richieste positive, codice finale `0`. Lo stub contiene esattamente
+Attese: 38 richieste positive, codice finale `0`. La suite controlla anche che
+due upgrade siano applicati con una sola richiesta e che un retry non li duplichi.
+Lo stub contiene esattamente
 tre comuni con tutte le statistiche a 100: l'assegnazione iniziale deve dare
 quei tre mostri distinti. Si verificano idempotenza, chiamate effettive al
 catalogo, premio senza duplicati, incremento +10, ripetizione senza raddoppio,

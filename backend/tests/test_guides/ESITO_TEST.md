@@ -1,5 +1,9 @@
 # Verifica Club edition e nuova policy delle password
 
+Gli esiti riportati sotto sono quelli dell'esecuzione precedente al batch atomico
+degli upgrade. I nuovi test unitari e di componente sono inclusi automaticamente
+nella pipeline; il prossimo push o pull request produrrà risultati aggiornati.
+
 I test coprono il catalogo approvato e la policy 15–128 caratteri. Non cambiano formule, XP, premi, matchmaking o dati del giocatore. Componenti, integrazione e sicurezza usano progetti Docker dedicati: non fermano `monster-tamers-clubs` e non cancellano i suoi volumi.
 
 ## Esiti osservati 

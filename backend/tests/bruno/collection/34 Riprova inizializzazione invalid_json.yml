@@ -10,7 +10,7 @@
 info:
   name: "Riprova inizializzazione invalid_json"
   type: "http"
-  seq: 31
+  seq: 34
 
 # Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
 http:
