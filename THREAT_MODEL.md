@@ -55,7 +55,8 @@ The frontend is not connected to the REST network: arrows from the frontend
 represent calls made by JavaScript running in the browser. Outside the runtime
 are the repository, secrets generator, and pipeline.
 
-## Assets and attack surfaces
+
+## Assets
 
 - A1: user credentials, usernames, roles, and profile names.
 - A2: access tokens, RSA private key, Fernet keys, and HMAC index of usernames.
@@ -65,16 +66,36 @@ are the repository, secrets generator, and pipeline.
 - A6: audit events and evidence of who performed an operation.
 - A7: source code, dependencies, images, and deployment workflows.
 
-Attack surfaces: registration/login forms, Gateway endpoints, internal endpoints
+
+## Attack surfaces
+
+Registration/login forms, Gateway endpoints, internal endpoints
 reachable from the services network, TLS channels, MySQL databases, secret files,
-browser `sessionStorage`, repository, and pipeline.
-Trust boundaries: browser/Gateway; Gateway/services; each service/database;
-service/service; operator machine/runtime; source code/distributed images.
+browser sessionStorage, repository, and CI pipeline.
+
+
+## Trust boundaries
+
+Browser <-> Gateway; Gateway <-> services; service <-> owned database;
+service <-> service; operator machine <-> runtime; source code <-> distributed images.
+
+A trust boundary marks a change in trust between two components. Communication across it may flow in both directions; the <-> symbol indicates this bidirectional exchange.
+
+For example, trust changes between the browser and the API Gateway because the browser is controlled by the user and can send modified or unauthorized requests. The Gateway is part of the system and must verify the token and permissions before forwarding them.
+The boundary does not mean every request is malicious. It means the Gateway must not automatically trust data received from the browser, even when HTTPS protects the communication. This is a general concept.
+
 
 ## STRIDE: threat, control, and test
 
-Tests in `backend/tests/unit/test_security.py` use Flask and ephemeral keys;
-requests in `backend/tests/bruno/security` pass through real services.
+STRIDE is a model for classifying security threats:
+
+- **S — Spoofing:** pretending to be another user or service.
+- **T — Tampering:** modifying data or requests without authorization.
+- **R — Repudiation:** denying an action when reliable evidence is unavailable.
+- **I — Information Disclosure:** exposing information to someone who should not have access to it.
+- **D — Denial of Service:** making a service unavailable or slowing it down.
+- **E — Elevation of Privilege:** gaining permissions beyond those granted.
+
 `Covered` means that a control and a specific test are present. `Partial` indicates
 an explicit limitation; a risk is not considered covered merely because a static
 analysis tool does not report it.
@@ -100,6 +121,7 @@ analysis tool does not report it.
 | T17 | T/E, dependencies | A vulnerable dependency or image reaches delivery | Pinned versions, pip-audit/npm audit, Trivy HIGH/CRITICAL gate, Dependabot | `ci.yml` workflow and local script | Partial: a new advisory requires another run |
 | T18 | E, containers | A compromised process gains unnecessary privileges | Non-root users, private DB ports, only required keys | Compose configuration, configuration scans, and UID verification | Partial: Docker kernel and host remain trusted |
 
+
 ## Residual risks and decisions
 
 | Reference | Residual likelihood / impact | Decision and rationale |
@@ -111,6 +133,7 @@ analysis tool does not report it.
 | T15 | Medium / medium: an attacker must first steal a bearer token | Accept up to five minutes of residual validity to preserve the chosen decentralized verification. Reconsider if immediate blocking is needed. |
 | T17 | Medium / high: external dependency | Run gates on every push/PR and before delivery; enable GitHub alerts and apply updates only with passing regressions. No HIGH/CRITICAL CVE is automatically silenced. |
 | T18 | Low / high: requires a foothold or host bug | Non-root runtime and DB separation; keep Docker/host updated. mTLS/KMS are not implemented in the prototype. |
+
 
 ## Operational management and updates
 
