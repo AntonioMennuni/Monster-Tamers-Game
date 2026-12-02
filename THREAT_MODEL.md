@@ -3,6 +3,7 @@
 This document describes the current implementation and its residual limitations;
 it is not a security certification.
 
+
 ## Data flows and trust boundaries
 
 ```mermaid
@@ -56,6 +57,7 @@ represent calls made by JavaScript running in the browser. Outside the runtime
 are the repository, secrets generator, and pipeline.
 
 
+
 ## Assets
 
 - A1: user credentials, usernames, roles, and profile names.
@@ -67,11 +69,13 @@ are the repository, secrets generator, and pipeline.
 - A7: source code, dependencies, images, and deployment workflows.
 
 
+
 ## Attack surfaces
 
 Registration/login forms, Gateway endpoints, internal endpoints
 reachable from the services network, TLS channels, MySQL databases, secret files,
 browser sessionStorage, repository, and CI pipeline.
+
 
 
 ## Trust boundaries
@@ -84,7 +88,8 @@ A trust boundary marks a change in trust between two components. Communication a
 For example, trust changes between the browser and the API Gateway because the browser is controlled by the user and can send modified or unauthorized requests. The Gateway is part of the system and must verify the token and permissions before forwarding them.
 The boundary does not mean every request is malicious. It means the Gateway must not automatically trust data received from the browser, even when HTTPS protects the communication. This is a general concept.  
   
-  
+
+
 ## STRIDE: threat, control, and test
 
 STRIDE is a model for classifying security threats:
@@ -100,26 +105,29 @@ STRIDE is a model for classifying security threats:
 an explicit limitation; a risk is not considered covered merely because a static
 analysis tool does not report it.
 
-| ID | STRIDE and component | Concrete threat | Control | Evidence | Status |
+`JWT claim key`: `exp` = expiration time; `iat` = issued-at time; `iss` = issuer; `aud` = intended audience; `sub` = subject identity; `roles` = assigned roles; `scope` = permitted operations.
+
+| ID | STRIDE and component | Concrete threat | Control | Test | Status |
 |---|---|---|---|---|---|
-| T1 | S, login | An attacker distinguishes existing users or guesses passwords | scrypt with salt, dummy hash, same error, request limit | `test_wrong_login_does_not_disclose_account_or_password`, Bruno security/06 | Partial: distributed attempts and stolen passwords remain possible |
-| T2 | S/T, bearer token | A client modifies a JWT, uses `alg none`, HS256, or another key | Fixed RS256, expected public key, mandatory signature | `test_unsigned_and_foreign_signed_tokens_fail`, Bruno security/09 | Covered |
-| T3 | S/E, claims | A client uses an expired token, one without `exp`, or one meant for another system | Local verification of exp/iat/iss/aud/sub/roles/scope | `test_invalid_claims_are_rejected`, `test_required_claim_cannot_be_omitted`, Bruno security/10 | Covered |
-| T4 | E, personal data | A player changes `player_id` in the path | Owner/sub comparison in every service | `test_player_cannot_read_another_players_data`, Bruno security/05 | Covered |
-| T5 | E, internal APIs | A player grants themselves XP, upgrades, or rewards | `service:us14` and `admin` roles; no Gateway route for internal effects | `test_user_token_cannot_assign_progress` | Covered |
-| T6 | E, registration/scope | A client requests the admin role or uses a catalog scope on game APIs | Roles chosen by the server and scopes verified | `test_scope_can_limit_an_otherwise_valid_player`, Bruno security/08 and /16 | Covered |
-| T7 | T/D, JSON | NaN, infinity, duplicate fields, or oversized structures bypass validation | Strict parser, numeric limits, size and depth limits | `test_hostile_json_is_rejected_at_each_boundary`, `test_body_size_limit_is_enforced`, Bruno /11-/15 | Covered |
-| T8 | T, identifiers/database queries | A parameter becomes part of a query or selects an arbitrary resource | Allowlists, ranges, and parameterized queries | `test_query_parameters_are_allowlisted`, component suite with invalid IDs/amounts | Covered for tested cases; review new queries |
-| T9 | I/T, data at rest | A volume reader sees names, accounts, or snapshots, or alters ciphertext | Fernet with external keys and per-resource context | `test_ciphertext_hides_data_and_detects_tampering`, `test_encrypted_profile_is_decrypted_only_for_api`, receipt tests | Partial: indexed metadata and game counters remain plaintext |
-| T10 | I/S, network | An intermediary reads credentials or impersonates a service | HTTPS/TLS with CA and hostname verification; MySQL rejects non-TLS TCP | `test_tls_configuration.py`, `backend/tests/tls_probe.py` | Covered on verified channels; protect bundle distribution |
-| T11 | R, API/login | A user denies an operation or forges a log entry | JSON audit, verified identity, length limits, and escaping | `test_gateway_audit_identifies_denied_operation_without_secrets`, `test_audit_cannot_be_split_by_control_characters` | Partial: the host administrator can alter logs |
-| T12 | I, audit | Passwords, JWTs, or queries appear in logs | No body/query/header in logs; raw HTTP logging disabled | `test_wrong_login_does_not_disclose_account_or_password`, Gateway audit tests | Covered for application events; review every new log |
-| T13 | D, authentication | Many scrypt computations exhaust resources or block login | Local rate limit, body/password limits, 429 and Retry-After | `test_body_size_limit_is_enforced`; `test_authentication_rate_limit_returns_retry_after` | Partial: per-process limit, no distributed/volumetric defense |
-| T14 | I/E, secrets | A key ends up in the repository or an image | gitignore/dockerignore, explicit copies, per-service secrets, Trivy scans | `scripts/security-checks.py --code`, image scans | Partial: compromised host or backups expose secret files |
-| T15 | S/E, replay | A stolen token or changed role remains usable | Short-lived bearer token, TLS, ownership and scope checks | Expired JWT and ownership tests | Partial: valid until exp; no immediate revocation |
-| T16 | T, rewards | A network retry duplicates credits or changes the reward | request_id, receipts, snapshots, and reward choice persisted before delivery | Integration failure/recovery suite and `test_encounter_recovery.py` | Covered for tested scenarios |
-| T17 | T/E, dependencies | A vulnerable dependency or image reaches delivery | Pinned versions, pip-audit/npm audit, Trivy HIGH/CRITICAL gate, Dependabot | `ci.yml` workflow and local script | Partial: a new advisory requires another run |
-| T18 | E, containers | A compromised process gains unnecessary privileges | Non-root users, private DB ports, only required keys | Compose configuration, configuration scans, and UID verification | Partial: Docker kernel and host remain trusted |
+| T1 | S, login | An attacker distinguishes existing users or guesses passwords | Salted scrypt password hashing, dummy hash for unknown users, uniform login error, and request limiting | `test_passwords_use_salt_and_verify_in_constant_time`; `test_wrong_login_does_not_disclose_account_or_password`; `test_authentication_rate_limit_returns_retry_after`; Bruno `backend/tests/bruno/security/06.yml` | Partial: tests verify salt use, equal failure responses, and a local limit; they do not prove timing indistinguishability or dummy-hash execution. Distributed attempts and stolen passwords remain possible. |
+| T2 | S/T, bearer token | A client modifies a JWT, uses `alg none`, uses a different algorithm, or signs using an invalid key | Fixed RS256, expected public key, mandatory signature | `test_unsigned_and_foreign_signed_tokens_fail`; Bruno `backend/tests/bruno/security/09.yml` (`alg: none`) | Partial: unsigned, unexpected-algorithm, and foreign-key tokens are tested; post-signature token tampering is not tested directly. |
+| T3 | S/E, claims | A client uses an expired token, omits a required claim, or supplies invalid identity/role/scope claims | Services locally validate required JWT claims (exp, iat, iss, aud, sub, roles, scope); the Gateway rejects expired tokens. | `test_invalid_claims_are_rejected`; `test_required_claim_cannot_be_omitted`; Bruno `backend/tests/bruno/security/10.yml` | Covered |
+| T4 | E, personal data | A player changes `player_id` in the path | Owner/`sub` comparison at each protected service endpoint | `test_player_cannot_read_another_players_data`; Bruno `backend/tests/bruno/security/05.yml` | Covered |
+| T5 | E, internal APIs | A player grants themselves XP, upgrades, or rewards | Internal effect routes require service/admin roles; no public Gateway route exposes internal effects | `test_user_token_cannot_assign_progress`; `test_collection_initialization_is_reserved_for_auth`; `test_player_progress_routes_exclude_auth_and_allow_their_consumers` | Covered |
+| T6 | E, registration/scope | A client requests an admin role or uses a read-only catalog scope on game APIs | Roles are assigned by the server; requested scopes are checked and enforced | `test_registration_rejects_unprovisionable_or_privileged_fields`; `test_scope_can_limit_an_otherwise_valid_player`; Bruno `backend/tests/bruno/security/08.yml` and `16.yml` | Covered for the tested registration and scope cases |
+| T7 | T/D, JSON | NaN, infinity, duplicate fields, control characters, or oversized structures bypass validation | Strict JSON parser, numeric and structural limits, and body-size limit | `test_hostile_json_is_rejected_at_each_boundary`; `test_body_size_limit_is_enforced`; Bruno `backend/tests/bruno/security/11.yml`–`15.yml` | Covered for the listed malformed and oversized inputs |
+| T8 | T, identifiers/database queries | A parameter selects an invalid resource or reaches a query without validation | Allowlists, range/format validation, and parameterized SQL queries | `test_query_parameters_are_allowlisted`; component cases for invalid IDs and amounts in `backend/tests/bruno/{collection,encounters,players}` | Covered for tested inputs; review new query paths and parameters |
+| T9 | I/T, data at rest | A volume reader sees protected account/profile/snapshot data or reassigns ciphertext to another owner | Fernet encryption with external keys and resource-specific authenticated context | `test_ciphertext_hides_data_and_detects_tampering`; `test_encrypted_profile_is_decrypted_only_for_api`; `test_ciphertext_cannot_be_reassigned_by_changing_owner_column`; `backend/tests/verify-storage.py` | Covered: all data classified as sensitive is encrypted and tested |
+| T10 | I/S, network | An intermediary reads credentials or impersonates a service/database endpoint | HTTPS/TLS with CA and hostname verification; MySQL requires verified TLS for TCP connections | `test_database_connections_verify_server_certificate_and_identity`; `backend/tests/tls_probe.py` (trusted CA, untrusted certificate, hostname mismatch); `backend/tests/verify-storage.py` (MySQL TLS and plaintext rejection) | Covered on the tested channels; protect certificate-bundle distribution |
+| T11 | R, API/login | A user denies an operation or forges an audit entry | Structured JSON audit events, verified identity, and escaping of control characters | `test_gateway_audit_identifies_denied_operation_without_secrets`; `test_audit_cannot_be_split_by_control_characters`; `test_audit_is_emitted_without_pytest_handlers` | Partial: the host administrator can alter or delete local logs |
+| T12 | I, audit | Passwords or bearer tokens appear in application audit logs | Audit events omit credentials and tokens; control characters cannot forge additional log lines | `test_wrong_login_does_not_disclose_account_or_password`; `test_gateway_audit_identifies_denied_operation_without_secrets`; `test_audit_cannot_be_split_by_control_characters` | Partial: these tests cover application audit events, not every server/runtime log or query |
+| T13 | D, authentication | Repeated scrypt computations exhaust resources or block login | Per-process request limit, request-body/password limits, HTTP 429 and `Retry-After` | `test_body_size_limit_is_enforced`; `test_authentication_rate_limit_returns_retry_after`; Bruno `backend/tests/bruno/security/17.yml`–`23.yml` (password-policy limits) | Partial: limits are process-local and do not provide distributed or volumetric defense |
+| T14 | I/E, secrets | A key is committed to the repository or included in a built image | Secret/configuration scanning, image scanning, and exclusion of secret files from build contexts | CI `Static, dependency, JavaScript, secret and configuration analysis` (`scripts/security-checks.py --code`, Trivy filesystem/config scans); CI `images` job (`scripts/security-checks.py --images`, Trivy image scans) | Partial: scans do not protect secret files, backups, or a compromised operator host |
+| T15 | S/E, replay | A stolen token or changed role remains usable | Short-lived signed bearer tokens, TLS, ownership checks, and scope enforcement | `test_invalid_claims_are_rejected`; `test_player_cannot_read_another_players_data`; `test_scope_can_limit_an_otherwise_valid_player`; Bruno `backend/tests/bruno/security/08.yml` and `10.yml` | Partial: a valid stolen token remains usable until expiry; there is no immediate revocation |
+| T16 | T, rewards | A network retry duplicates XP/upgrade effects or changes the selected reward | Stable request/operation IDs, receipts, encounter snapshots, and reward choice persisted before delivery | `test_encounter_recovery.py`; `test_effect_receipts.py`; Bruno encounter recovery cases `backend/tests/bruno/encounters/42.yml`–`49.yml` and collection batch cases `backend/tests/bruno/collection/22.yml`–`24.yml` | Covered for tested retry and recovery scenarios |
+| T17 | T/E, dependencies | A vulnerable dependency or image reaches delivery | Dependency and static scans, HIGH/CRITICAL image gate, and Dependabot update proposals | CI workflow `.github/workflows/ci.yml`; `scripts/security-checks.py --code` (Bandit, pip-audit, npm audit, Trivy filesystem/config); `scripts/security-checks.py --images` (Trivy image scans) | Partial: new advisories require a later scan/update; Dependabot proposals require review and merge |
+| T18 | E, containers | A compromised process gains unnecessary privileges or reaches another service's database | Non-root application containers, private database networks/ports, and service-specific secrets | Trivy configuration scan in `scripts/security-checks.py --code`; `backend/tests/verify-storage.py` checks MySQL UID, credentials, and network TLS; Dockerfiles declare non-root users for application/test images | Partial: runtime UID is not checked for every container by an automated test; Docker kernel and host remain trusted |
+
 
 
 ## Residual risks and decisions
@@ -133,6 +141,7 @@ analysis tool does not report it.
 | T15 | Medium / medium: an attacker must first steal a bearer token | Accept up to five minutes of residual validity to preserve the chosen decentralized verification. Reconsider if immediate blocking is needed. |
 | T17 | Medium / high: external dependency | Run gates on every push/PR and before delivery; enable GitHub alerts and apply updates only with passing regressions. No HIGH/CRITICAL CVE is automatically silenced. |
 | T18 | Low / high: requires a foothold or host bug | Non-root runtime and DB separation; keep Docker/host updated. mTLS/KMS are not implemented in the prototype. |
+
 
 
 ## Operational management and updates
