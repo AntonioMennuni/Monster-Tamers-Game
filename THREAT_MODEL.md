@@ -81,7 +81,7 @@ browser sessionStorage, repository, and CI pipeline.
 ## Trust boundaries
 
 Browser <-> Gateway; Gateway <-> services; service <-> owned database;
-service <-> service; operator machine <-> runtime; source code <-> distributed images.
+service <-> service; deployment host <-> runtime; source code <-> distributed images.
 
 A trust boundary marks a change in trust between two components. Communication across it may flow in both directions; the <-> symbol indicates this bidirectional exchange.
 
@@ -125,33 +125,36 @@ analysis tool does not report it.
 | T14 | I/E, secrets | A key is committed to the repository or included in a built image | Secret/configuration scanning, image scanning, and exclusion of secret files from build contexts | CI `Static, dependency, JavaScript, secret and configuration analysis` (`scripts/security-checks.py --code`, Trivy filesystem/config scans); CI `images` job (`scripts/security-checks.py --images`, Trivy image scans) | Partial: scans do not protect secret files, backups, or a compromised operator host |
 | T15 | S/E, replay | A stolen token or changed role remains usable | Short-lived signed bearer tokens, TLS, ownership checks, and scope enforcement | `test_invalid_claims_are_rejected`; `test_player_cannot_read_another_players_data`; `test_scope_can_limit_an_otherwise_valid_player`; Bruno `backend/tests/bruno/security/08.yml` and `10.yml` | Partial: a valid stolen token remains usable until expiry; there is no immediate revocation |
 | T16 | T, rewards | A network retry duplicates XP/upgrade effects or changes the selected reward | Stable request/operation IDs, receipts, encounter snapshots, and reward choice persisted before delivery | `test_encounter_recovery.py`; `test_effect_receipts.py`; Bruno encounter recovery cases `backend/tests/bruno/encounters/42.yml`–`49.yml` and collection batch cases `backend/tests/bruno/collection/22.yml`–`24.yml` | Covered for tested retry and recovery scenarios |
-| T17 | T/E, dependencies | A vulnerable dependency or image reaches delivery | Dependency and static scans, HIGH/CRITICAL image gate, and Dependabot update proposals | CI workflow `.github/workflows/ci.yml`; `scripts/security-checks.py --code` (Bandit, pip-audit, npm audit, Trivy filesystem/config); `scripts/security-checks.py --images` (Trivy image scans) | Partial: new advisories require a later scan/update; Dependabot proposals require review and merge |
-| T18 | E, containers | A compromised process gains unnecessary privileges or reaches another service's database | Non-root application containers, private database networks/ports, and service-specific secrets | Trivy configuration scan in `scripts/security-checks.py --code`; `backend/tests/verify-storage.py` checks MySQL UID, credentials, and network TLS; Dockerfiles declare non-root users for application/test images | Partial: runtime UID is not checked for every container by an automated test; Docker kernel and host remain trusted |
-
-
-
+| T17 | T/E, dependencies | A vulnerable dependency or image reaches delivery | Dependency and static scans, HIGH/CRITICAL image gate, and Dependabot update proposals | CI workflow `.github/workflows/ci.yml`; `scripts/security-checks.py --code` (Bandit, pip-audit, npm audit, Trivy filesystem/config); `scripts/security-checks.py --images` (Trivy image scans) | Partial: new advisories require a later scan/update; Dependabot proposals require review and merge. |
+| T18 | E, containers | A compromised process gains unnecessary privileges or reaches another service's database | Non-root application containers, private database networks/ports, and service-specific secrets | Trivy configuration scan in `scripts/security-checks.py --code`; `backend/tests/verify-storage.py` checks MySQL UID, credentials, and network TLS; all dockerfiles declare non-root users for application/test images | Partial: Partial: Dockerfiles configure application containers to run as non-root users, but automated runtime UID verification covers only the five MySQL containers. |  
+  
 ## Residual risks and decisions
+
+Likelihood / Impact  
+High, Medium, Low
 
 | Reference | Residual likelihood / impact | Decision and rationale |
 |---|---|---|
 | T1/T13 | Medium / medium-high: public endpoint and intentional scrypt cost | Local mitigation is present; before Internet exposure, add distributed limits per account/source and monitor them through audit. |
-| T9 | Low / medium: requires database or backup access | Accept indexed metadata and counters in plaintext in the prototype; private accounts, names, and snapshots are encrypted. Review before adding personal data. |
 | T11 | Low / high: requires host privileges | The evidence gap is addressed with audit and tests. Before external deployment, send logs to a collector the application cannot rewrite. |
-| T14 | Low / high: requires access to the operator machine | Secret files are outside Git and images, with different keys per service. Protect backups; move keys to a KMS/vault for a public service. |
+| T14 | Low / high: requires access to the deployment host | Secret files are outside Git and images, with different keys per service. Protect backups; move keys to a KMS/vault for a public service. |
 | T15 | Medium / medium: an attacker must first steal a bearer token | Accept up to five minutes of residual validity to preserve the chosen decentralized verification. Reconsider if immediate blocking is needed. |
-| T17 | Medium / high: external dependency | Run gates on every push/PR and before delivery; enable GitHub alerts and apply updates only with passing regressions. No HIGH/CRITICAL CVE is automatically silenced. |
-| T18 | Low / high: requires a foothold or host bug | Non-root runtime and DB separation; keep Docker/host updated. mTLS/KMS are not implemented in the prototype. |
-
-
+| T17 | Medium / high: external dependency | Run the CI checks on every push and pull request, and before delivery; enable GitHub alerts and apply updates only with passing regressions. No HIGH/CRITICAL CVE is automatically silenced. |
+| T18 | Low / high: requires an initial access or host bug | Non-root runtime and DB separation; keep Docker/host updated. |  
+  
+  
 
 ## Operational management and updates
+
+This section describes how to maintain the system’s security over time. It covers password and key storage, rotation of TLS certificates and JWT and Fernet keys, incident response, and the separation between test credentials and production credentials.  
 
 - User passwords: only salted scrypt hashes, included in the encrypted Auth record.
 - Keys: generated randomly and stored outside images; do not delete them together
   with volumes whose data must be retained. TLS, JWT signing, and data encryption
   use different keys.
-- TLS rotation: run the generator with `--rotate-tls` / PowerShell `-Force`, then
-  recreate services and update browser trust. This does not rotate data keys.
+- TLS rotation: on Linux/macOS, run `bash scripts/make-secrets.sh --rotate-tls`; on Windows, run
+  `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\make-secrets.ps1 -Force`.
+  Then recreate services and update browser trust. This does not rotate data keys.
 - JWT rotation: replace the key pair, recreate resource servers, and log in again.
   Tokens signed by the old key become invalid once all servers use the new key.
 - Fernet/lookup rotation: requires migration and backup; the generator preserves
