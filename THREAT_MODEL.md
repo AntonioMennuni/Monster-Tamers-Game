@@ -82,9 +82,9 @@ service <-> service; operator machine <-> runtime; source code <-> distributed i
 A trust boundary marks a change in trust between two components. Communication across it may flow in both directions; the <-> symbol indicates this bidirectional exchange.
 
 For example, trust changes between the browser and the API Gateway because the browser is controlled by the user and can send modified or unauthorized requests. The Gateway is part of the system and must verify the token and permissions before forwarding them.
-The boundary does not mean every request is malicious. It means the Gateway must not automatically trust data received from the browser, even when HTTPS protects the communication. This is a general concept.
-
-
+The boundary does not mean every request is malicious. It means the Gateway must not automatically trust data received from the browser, even when HTTPS protects the communication. This is a general concept.  
+  
+  
 ## STRIDE: threat, control, and test
 
 STRIDE is a model for classifying security threats:
