@@ -31,7 +31,7 @@ services:
       timeout: "3s"
       retries: 60
       start_period: "15s"
-  # Stessa implementazione applicativa del prototipo, chiamata direttamente dai test.
+  # Stessa implementazione applicativa del progetto, chiamata direttamente dai test.
     user: mysql
     build:
       context: ..

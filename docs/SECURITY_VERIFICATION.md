@@ -7,7 +7,7 @@ Le scansioni e le misure di carico riportate sotto restano storiche.
 
 Verifiche locali del **22 novembre 2026**, con Docker Desktop Linux e Python 3.12.
 I progetti di prova hanno database e porte propri. Le verifiche non modificano i
-volumi del prototipo ordinario. I report locali sono in `security-reports/`, esclusi
+volumi del progetto ordinario. I report locali sono in `security-reports/`, esclusi
 da Git; per rigenerarli usare i comandi del [README](../README.md).
 
 | Verifica | Risultato osservato |

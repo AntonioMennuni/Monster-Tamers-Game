@@ -33,7 +33,7 @@ Lo script crea l'ambiente isolato Docker `monster-tamers-access-tests`,
 costruisce le immagini, avvia i servizi e i database temporanei, crea l'account tecnico di test e lancia Bruno CLI. Le richieste attraversano Gateway e microservizio Auth reali su HTTPS; Bruno usa il bundle CA montato nel container e verifica i
 certificati. Non serve aprire la GUI Bruno.
 
-La suite usa un database MySQL temporaneo e non modifica volumi o dati del progetto ordinario `monster-tamers-prototype`. Al termine lo script elimina l'ambiente di test e i suoi volumi anche in caso di errore. Se tutto passa, stampa `Tutte le prove Bruno di sicurezza sono passate.`; un errore interrompe
+La suite usa un database MySQL temporaneo e non modifica volumi o dati del progetto ordinario `monster-tamers-project`. Al termine lo script elimina l'ambiente di test e i suoi volumi anche in caso di errore. Se tutto passa, stampa `Tutte le prove Bruno di sicurezza sono passate.`; un errore interrompe
 la suite e mostra i log di Auth e Gateway. Le richieste fallite e le asserzioni sono visibili nell'output del terminale;
 
 

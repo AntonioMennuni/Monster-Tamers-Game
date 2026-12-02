@@ -1,4 +1,4 @@
-/* Frontend client for the US-06/US-10 prototype. All game data comes from the Gateway. */
+/* API client for US-06 and US-10. All game data comes from the Gateway. */
 const API_ROOT = "https://localhost:8000/api/v1";
 // Il giocatore e quello autenticato dal backend; i servizi verificano anche la proprieta.
 const ACCESS_TOKEN = sessionStorage.getItem("monsterTamerAccessToken");
@@ -199,7 +199,7 @@ document.querySelectorAll("[data-catalog-filter]").forEach(button => button.addE
   loadProtectedImages();
 }));
 
-async function loadPrototype() {
+async function loadGameData() {
   setGatewayStatus("Connessione al Gateway…", null);
   try {
     const [collection, catalog] = await Promise.all([

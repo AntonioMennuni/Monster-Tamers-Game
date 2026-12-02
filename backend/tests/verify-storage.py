@@ -15,7 +15,7 @@ def query(container, database, sql, password=True, tls=True):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--project", default="monster-tamers-prototype")
+    parser.add_argument("--project", default="monster-tamers-project")
     args = parser.parse_args()
     if not args.project or any(c not in "abcdefghijklmnopqrstuvwxyz0123456789_-" for c in args.project):
         parser.error("Invalid Docker project name")

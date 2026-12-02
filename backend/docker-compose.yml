@@ -1,4 +1,4 @@
-name: monster-tamers-prototype
+name: monster-tamers-project
 
 services:
   mysql-us06:

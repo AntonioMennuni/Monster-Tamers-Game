@@ -1,6 +1,6 @@
 <#
 Esegue le quattro fasi di integrazione con lo stesso Gateway e gli stessi servizi
-del prototipo, in un progetto Docker separato. Fermare Giocatori nel momento
+del progetto, in un progetto Docker separato. Fermare Giocatori nel momento
 giusto richiede un comando esterno a Bruno: questa e l'unica fase concorrente.
 I risultati attesi sono nei file YAML; questo script prepara e coordina le prove.
 #>

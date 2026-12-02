@@ -1,7 +1,7 @@
 # Optional load-test environment. Combine this file with docker-compose.yml.
 # Requires Docker Compose 2.24.4+ for !reset and !override.
 services:
-  # Keep load-test data isolated from the persistent prototype volumes.
+  # Keep load-test data isolated from the persistent backend volumes.
   mysql-us06:
     volumes: !reset []
     tmpfs:
@@ -20,7 +20,7 @@ services:
     - /var/lib/mysql:uid=999,gid=999,mode=0700
 
   api-gateway:
-    # Do not occupy the prototype's host port 8000.
+    # Do not occupy the project's host port 8000.
     ports: !override ["127.0.0.1:5301:8000"]
 
   us10-catalog:

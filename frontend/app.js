@@ -1,5 +1,5 @@
 /*
- * Presentational prototype only. Gameplay rules, ownership, authentication,
+ * Presentational frontend only. Gameplay rules, ownership, authentication,
  * persistence, encounter outcomes, XP and rewards belong to backend services.
  * API calls will use the Gateway and the session token set by auth.js.
  */

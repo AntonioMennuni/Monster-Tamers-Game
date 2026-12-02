@@ -12,7 +12,7 @@ RUN apk upgrade --no-cache \
     && chown daemon:daemon /usr/local/apache2/logs
 
 # Install only the files used by the current demo UI in Apache's document root.
-COPY index.html game.html styles.css club-cards.css club-theme.css prototype.js gameplay.js auth.js /usr/local/apache2/htdocs/
+COPY index.html game.html styles.css club-cards.css club-theme.css api-client.js gameplay.js auth.js /usr/local/apache2/htdocs/
 COPY assets/ /usr/local/apache2/htdocs/assets/
 COPY monster-tamers-ssl.conf /usr/local/apache2/conf/extra/monster-tamers-ssl.conf
 

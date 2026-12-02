@@ -148,7 +148,7 @@ Verificato attraverso il Gateway reale:
 - Docker Engine 29.8.2, Docker Compose 5.5.1, MySQL 8.4.13 e Bruno CLI 4.3.0.
 - Integrazione nel progetto `monster-tamers-integration`: cinque servizi reali
   e quattro MySQL temporanei, quattro reti dati private, Gateway su porta 5300.
-  Nessuno stub. I servizi e i collegamenti derivano dal Compose del prototipo.
+  Nessuno stub. I servizi e i collegamenti derivano dal Compose del progetto.
 - Il ritardo dell'incontro è configurato a cinque secondi per applicare il
   guasto dopo la lettura del profilo. Non cambia le regole di gioco.
 - La preparazione crea dati tramite API interne reali; le richieste di verifica

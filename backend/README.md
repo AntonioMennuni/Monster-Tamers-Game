@@ -16,7 +16,7 @@ Dalla radice del progetto, dopo aver avviato Docker Desktop:
 
 ```powershell
 .\scripts\make-secrets.ps1
-docker compose -p monster-tamers-prototype -f backend/docker-compose.yml up --build -d --wait
+docker compose -p monster-tamers-project -f backend/docker-compose.yml up --build -d --wait
 ```
 
 Su unita virtuali Drive/OneDrive, usare prima `scripts/prepare-workspace.ps1`

@@ -1,6 +1,6 @@
 # Architettura e comunicazioni di Monster Tamers
 
-L'immagine prototype1_architecture.png rappresenta i servizi e i flussi principali.
+L'immagine architecture.png rappresenta i servizi e i flussi principali.
 Questo testo descrive l'implementazione corrente. Le regole numeriche complete
 sono in game rules.txt; le API e i comandi di avvio sono nel README principale.
 

@@ -10,7 +10,7 @@ Per i comandi completi di build, certificati e avvio consultare il
 La pagina iniziale consente registrazione e login reali. `auth.js` invia le
 credenziali tramite HTTPS al Gateway, usa il password grant OAuth2 e conserva
 il JWT in `sessionStorage` della scheda. La password viene cancellata dai campi.
-`prototype.js` e `gameplay.js` inviano il bearer per catalogo, immagini, profilo,
+`api-client.js` e `gameplay.js` inviano il bearer per catalogo, immagini, profilo,
 collezione, squadre e incontri del giocatore autenticato. Un `401` richiede un
 nuovo login; **Esci** elimina il token locale. Il backend decide gli esiti.
 

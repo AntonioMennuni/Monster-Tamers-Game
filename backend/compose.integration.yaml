@@ -1,5 +1,5 @@
 # Si aggiunge al Compose principale: mantiene servizi, immagini, collegamenti
-# e quattro reti dati del prototipo. Il comando usa un nome di progetto separato.
+# e quattro reti dati del progetto. Il comando usa un nome di progetto separato.
 # Richiede Docker Compose 2.24.4 o successivo per !reset e !override.
 services:
   # Rimuoviamo i volumi persistenti ereditati e usiamo quattro MySQL temporanei.
@@ -32,7 +32,7 @@ services:
       # Le immagini restituite dal catalogo devono raggiungere questo Gateway.
       PUBLIC_GATEWAY_URL: https://localhost:5300
   api-gateway:
-    # Sostituiamo la porta 8000 ereditata, evitando di occupare quella del prototipo.
+    # Sostituiamo la porta 8000 ereditata, evitando di occupare quella del progetto.
     ports: !override ["127.0.0.1:5300:8000"]
 
   # La preparazione usa le API interne reali per creare giocatori e progressi noti.

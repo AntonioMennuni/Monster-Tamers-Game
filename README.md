@@ -14,9 +14,9 @@
 
 Il browser usa esclusivamente il Gateway HTTPS su `localhost:8000`. Il frontend Apache e un container separato, sulla rete Docker `bridge`, fuori dalla rete Compose del backend. Le regole, i risultati, gli XP e i premi sono calcolati dal backend.
 
-![Diagramma del prototipo](docs/prototype1_architecture.png)
+![Diagramma del progetto](docs/architecture.png)
 
-Il diagramma rappresenta i sei servizi applicativi, incluso Auth, e i cinque database dedicati. Il [modello delle minacce](THREAT_MODEL.md) dettaglia i confini di fiducia e i controlli sui flussi autenticati. Responsabilità e recupero sono descritti in [prototype.md](docs/prototype.md); i flussi di accesso e comunicazione in [ms _architecture_and_comm.txt](<docs/ms _architecture_and_comm.txt>).
+Il diagramma rappresenta i sei servizi applicativi, incluso Auth, e i cinque database dedicati. Il [modello delle minacce](THREAT_MODEL.md) dettaglia i confini di fiducia e i controlli sui flussi autenticati. Responsabilità e recupero sono descritti in [system-design.md](docs/system-design.md); i flussi di accesso e comunicazione in [ms _architecture_and_comm.txt](<docs/ms _architecture_and_comm.txt>).
 
 | Servizio | Responsabilita e persistenza | Database dedicato |
 |---|---|---|
@@ -216,7 +216,7 @@ docker compose -f backend/docker-compose.yml up --build -d --wait --wait-timeout
 
 Il primo comando elimina i volumi MySQL: account, collezioni, XP e storico vengono cancellati definitivamente. Il secondo ricrea e avvia il backend; schemi e catalogo vengono inizializzati nuovamente. Certificati, secrets locali e frontend separato non vengono eliminati.
 
-### Frontend separato
+### Frontend
 
 Windows:
 ```powershell
@@ -394,7 +394,7 @@ bash backend/tests/run_integration.sh
 
 Per mantenere l'ambiente, aggiungere `-KeepRunning` al comando PowerShell oppure `--keep-running` al comando Bash.
 
-Il coordinatore prepara una credenziale amministrativa casuale di fixture, esegue le richieste esistenti, arresta davvero Giocatori per il guasto e verifica recupero/persistenza. Il runner effettua il login e rinnova il token prima di ogni fase. I servizi e i database sono reali. L'account admin di fixture non viene creato dall'avvio ordinario del prototipo.
+Il coordinatore prepara una credenziale amministrativa casuale di fixture, esegue le richieste esistenti, arresta davvero Giocatori per il guasto e verifica recupero/persistenza. Il runner effettua il login e rinnova il token prima di ogni fase. I servizi e i database sono reali. L'account admin di fixture non viene creato dall'avvio ordinario del progetto.
 Per eseguire la prima fase dalla GUI, preparare un ambiente vuoto seguendo la [procedura manuale](backend/tests/test_guides/COMANDI_INTEGRATION_TESTS.md), fare login come `security-admin` con la password nel secret `test-admin-password` e impostare `accessToken` nell'ambiente `integration`. La preparazione crea anche esplicitamente `integration-player` e la sua collezione iniziale. I token durano cinque minuti. Le fasi guasto/recupero richiedono gli arresti coordinati dallo script.`KeepRunning` conserva lo stato finale di una suite gia eseguita: serve aispezionare gli esiti; per ripetere la suite completa ripartire dallo script.
 
 ### Attacchi e controlli di accesso con Bruno

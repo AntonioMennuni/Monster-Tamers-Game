@@ -1,4 +1,4 @@
-# Prototipo: responsabilità, dati e recupero degli incontri
+# Responsabilità, dati e recupero degli incontri
 
 Il backend contiene sei container applicativi (Gateway, Auth, Catalogo US-10,
 Collezione US-06, Incontri US-14, Giocatori) e cinque container MySQL, per un
@@ -178,5 +178,5 @@ deve considerarli un incontro completato.
 Le specifiche OpenAPI dei sei servizi sono nei rispettivi file `openapi.yaml`
 (in sintassi JSON valida anche come YAML). Le copie JSON per la documentazione
 sono in `docs/openapi/`. Il README contiene i comandi aggiornati di avvio e test.
-Il diagramma `prototype1_architecture.png` e il modello delle minacce descrivono
+Il diagramma `architecture.png` e il modello delle minacce descrivono
 servizi e confini di fiducia; `ms _architecture_and_comm.txt` dettaglia i flussi.

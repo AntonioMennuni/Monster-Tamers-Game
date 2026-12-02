@@ -157,14 +157,14 @@ document.querySelector("#start-encounter").addEventListener("click", () => gamep
   }
   if (lastEncounter.status === "completed") sessionStorage.removeItem(REQUEST_KEY);
   historyOffset = 0;
-  await loadPrototype();
+  await loadGameData();
   showView("result");
 }, "Incontro in corso…"));
 
 document.querySelector("#resume-encounter").addEventListener("click", () => gameplayAction(async () => {
   lastEncounter = await gatewayRequest(`/players/${PLAYER_ID}/encounters/${lastEncounter.encounter_id}/resolve`, { method: "POST", body: "{}" });
   if (lastEncounter.status === "completed") sessionStorage.removeItem(REQUEST_KEY);
-  await loadPrototype();
+  await loadGameData();
   showView("result");
 }));
 
@@ -183,4 +183,4 @@ for (const [id, change] of [["history-prev", -20], ["history-next", 20]]) {
   }));
 }
 
-loadPrototype();
+loadGameData();

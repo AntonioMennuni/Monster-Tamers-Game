@@ -37,7 +37,7 @@ Su Drive avviare dalla copia locale indicata nel README principale.
 - `prepare_players.py` crea 30 giocatori usa-e-getta tramite i servizi: registra account e fa login OAuth2 attraverso il Gateway, poi salva la squadra con il JWT del singolo giocatore. Non esegue SQL.
 - `Dockerfile` costruisce il container temporaneo di preparazione.
 - `Dockerfile.locust` costruisce il container Locust e include lo scenario nell'immagine.
-- `backend/compose.load.yaml` aggiunge i servizi di preparazione e Locust e usa database temporanei separati da quelli del prototipo.
+- `backend/compose.load.yaml` aggiunge i servizi di preparazione e Locust e usa database temporanei separati da quelli del progetto.
 - I volumi Docker `load-fixtures` e `load-results` condividono rispettivamente gli ID di prova e i report.
 
 
@@ -70,7 +70,7 @@ nessun certificato viene ignorato o disabilitato.
    docker compose -p monster-tamers-load -f backend/docker-compose.yml -f backend/compose.load.yaml --profile load down --volumes --remove-orphans
    ```
 
-   Questo elimina i database usa-e-getta e i report/fixture associati al progetto `monster-tamers-load`. Non rimuove i container, i volumi persistenti o i dati del progetto ordinario `monster-tamers-prototype`.
+   Questo elimina i database usa-e-getta e i report/fixture associati al progetto `monster-tamers-load`. Non rimuove i container, i volumi persistenti o i dati del progetto ordinario `monster-tamers-project`.
 
 2. Costruire e avviare lo stack isolato:
 

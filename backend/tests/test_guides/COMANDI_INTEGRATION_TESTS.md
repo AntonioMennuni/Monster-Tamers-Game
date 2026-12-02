@@ -41,7 +41,7 @@ Lo script crea un amministratore tecnico dalla CLI di Auth, usando la password c
 Sono avviati Gateway, Auth, Catalogo, Collezione, Giocatori e Incontri reali, con i cinque database MySQL reali. Ogni richiesta di verifica entra dal Gateway su `https://localhost:5300`. Il frontend non serve per questa prova delle API.
 
 Il progetto Docker `monster-tamers-integration` combina il Compose principale
-con `backend/compose.integration.yaml`: usa il codice e i collegamenti del progetto, con porta e database temporanei dedicati. I cinque database MySQL mantengono le proprie reti dati private. Non vengono usati stub, volumi o container del progetto `monster-tamers-prototype`.
+con `backend/compose.integration.yaml`: usa il codice e i collegamenti del progetto, con porta e database temporanei dedicati. I cinque database MySQL mantengono le proprie reti dati private. Non vengono usati stub, volumi o container del progetto `monster-tamers-project`.
 
 L'approccio segue il sistema completo attraverso il Gateway,
 riuso delle richieste e preparazione dei dati.
