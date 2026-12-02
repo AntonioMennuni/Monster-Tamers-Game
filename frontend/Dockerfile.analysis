@@ -1,9 +1,12 @@
-# Strumenti di analisi separati dall'immagine Apache distribuita all'utente.
+# Analysis tools are separate from the Apache image distributed to users.
 FROM node:26-alpine3.24@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5
 RUN apk upgrade --no-cache && npm install --global npm@12.2.3
 WORKDIR /analysis
 COPY package*.json ./
-RUN npm ci --ignore-scripts --no-fund --no-audit
+RUN npm ci --ignore-scripts --no-fund --no-audit \
+    && (npm audit --audit-level=high --json > npm-audit.json || { cat npm-audit.json; exit 1; }) \
+    && npm cache clean --force \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 COPY *.js eslint.config.mjs ./
 USER node
-CMD ["npm", "run", "lint"]
+CMD ["node", "node_modules/eslint/bin/eslint.js", "*.js"]

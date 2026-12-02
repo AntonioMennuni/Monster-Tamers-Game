@@ -93,6 +93,12 @@ via HTTPS; questi esiti non costituiscono una prova automatizzata completa nel b
 | `monster-tamers-secrets:scan` | 0 |
 | `monster-tamers-js-analysis` | 0 |
 
+L'analizzatore JavaScript usa npm durante la build per installare le dipendenze
+ed eseguire `npm audit`, poi rimuove npm e le sue dipendenze incluse
+dall'immagine risultante. ESLint viene eseguito direttamente tramite Node:
+l'immagine analizzata non contiene quindi il pacchetto `tar` vulnerabile incluso
+in npm.
+
 Le immagini dei sei servizi sono costruite con il prefisso del progetto di scansione;
 le immagini MySQL sono condivise come contenuto, mentre ogni servizio continua ad
 avere un container, un database, credenziali e una rete dati distinti.

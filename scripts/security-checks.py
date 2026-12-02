@@ -46,8 +46,9 @@ def code():
     run(["docker", "run", "--rm", "monster-tamers-js-analysis"], "eslint.txt")
     # Analizziamo anche il coordinatore Node; il file e montato in sola lettura.
     runner_mount = "type=bind,source=" + str(ROOT / "backend/tests/bruno-runner/run-bruno.cjs") + ",target=/analysis/run-bruno.cjs,readonly"
-    run(["docker", "run", "--rm", "--mount", runner_mount, "monster-tamers-js-analysis", "npx", "eslint", "run-bruno.cjs"], "eslint-runner.txt")
-    run(["docker", "run", "--rm", "monster-tamers-js-analysis", "npm", "audit", "--audit-level=high", "--json"], "npm-audit.json")
+    run(["docker", "run", "--rm", "--mount", runner_mount, "monster-tamers-js-analysis", "node", "node_modules/eslint/bin/eslint.js", "run-bruno.cjs"], "eslint-runner.txt")
+    # npm audit runs during image build; npm is then removed from the final image.
+    run(["docker", "run", "--rm", "monster-tamers-js-analysis", "cat", "/analysis/npm-audit.json"], "npm-audit.json")
     # Il runner ha un proprio lockfile: controlliamo anche le sue dipendenze npm.
     run(["docker", "build", "-f", "backend/tests/bruno-runner/Dockerfile", "-t", "monster-tamers-bruno:4.3.0", "."])
     run(["docker", "run", "--rm", "--entrypoint", "npm", "--workdir", "/opt/bruno", "monster-tamers-bruno:4.3.0", "audit", "--omit=dev", "--audit-level=high", "--json"], "npm-audit-bruno.json")
