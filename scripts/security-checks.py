@@ -51,7 +51,7 @@ def code():
     run(["docker", "run", "--rm", "monster-tamers-js-analysis", "cat", "/analysis/npm-audit.json"], "npm-audit.json")
     # Il runner ha un proprio lockfile: controlliamo anche le sue dipendenze npm.
     run(["docker", "build", "-f", "backend/tests/bruno-runner/Dockerfile", "-t", "monster-tamers-bruno:4.3.0", "."])
-    run(["docker", "run", "--rm", "--entrypoint", "npm", "--workdir", "/opt/bruno", "monster-tamers-bruno:4.3.0", "audit", "--omit=dev", "--audit-level=high", "--json"], "npm-audit-bruno.json")
+    run(["docker", "run", "--rm", "--entrypoint", "cat", "--workdir", "/opt/bruno", "monster-tamers-bruno:4.3.0", "npm-audit.json"], "npm-audit-bruno.json")
     skips = ["--skip-dirs", "/source/backend/secrets", "--skip-dirs", "/source/.venv", "--skip-dirs", "/source/.venv-tests",
              "--skip-dirs", "/source/.venv-security", "--skip-dirs", "/source/tmp", "--skip-dirs", "/source/security-reports",
              "--skip-dirs", "/source/.git", "--skip-files", "*.pdf"]

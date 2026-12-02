@@ -97,7 +97,8 @@ L'analizzatore JavaScript usa npm durante la build per installare le dipendenze
 ed eseguire `npm audit`, poi rimuove npm e le sue dipendenze incluse
 dall'immagine risultante. ESLint viene eseguito direttamente tramite Node:
 l'immagine analizzata non contiene quindi il pacchetto `tar` vulnerabile incluso
-in npm.
+in npm. Il runner Bruno segue lo stesso approccio: installa e controlla le sue
+dipendenze durante la build, poi rimuove npm prima della scansione dell'immagine.
 
 Le immagini dei sei servizi sono costruite con il prefisso del progetto di scansione;
 le immagini MySQL sono condivise come contenuto, mentre ogni servizio continua ad
