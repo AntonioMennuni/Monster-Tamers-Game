@@ -48,6 +48,19 @@ def test_required_claim_cannot_be_omitted(security_material, missing):
     with pytest.raises(jwt.InvalidTokenError):security.decode_token(jwt.encode(claims,security_material["key"],algorithm="RS256"))
 
 
+def test_payload_changed_after_signing_is_rejected(security_material):
+    """I due token di prova sono validi; la firma del primo non autentica il secondo payload."""
+    alice = signed(security_material)
+    bob = signed(security_material, subject="bob")
+    assert security.decode_token(alice)["sub"] == "alice"
+    assert security.decode_token(bob)["sub"] == "bob"
+
+    header, _, signature = alice.split(".")
+    changed_payload = bob.split(".")[1]
+    with pytest.raises(jwt.InvalidSignatureError):
+        security.decode_token(".".join([header, changed_payload, signature]))
+
+
 def test_unsigned_and_foreign_signed_tokens_fail(security_material):
     """Il server fissa RS256 e la propria chiave, senza fidarsi dell'algoritmo nell'header."""
     now=int(time.time());claims={"iss":security.ISSUER,"aud":security.AUDIENCE,"sub":"alice","iat":now,"exp":now+300,"roles":["admin"],"scope":"game:play"}

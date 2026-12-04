@@ -13,6 +13,27 @@ def query(container, database, sql, password=True, tls=True):
     return subprocess.run(["docker", "exec", container, "sh", "-c", command, "mysql-probe", "mysql-" + database, sql], capture_output=True, text=True)
 
 
+def verify_container(project, service, networks, database=False):
+    """Controlla il processo principale e la configurazione di rete del container avviato."""
+    container = f"{project}-{service}-1"
+    status = subprocess.check_output(["docker", "exec", container, "cat", "/proc/1/status"], text=True)
+    # La riga Uid contiene UID reale, effettivo, salvato e filesystem.
+    uid = next(line.split()[2] for line in status.splitlines() if line.startswith("Uid:"))
+    if int(uid) == 0:
+        raise RuntimeError(f"{service}: PID 1 runs as root")
+
+    # Leggiamo solo i dati di rete, senza esportare l'ambiente o i secret.
+    settings = json.loads(subprocess.check_output(
+        ["docker", "inspect", "--format", "{{json .NetworkSettings}}", container], text=True))
+    expected = {f"{project}_{network}" for network in networks}
+    if set(settings["Networks"]) != expected:
+        raise RuntimeError(f"{service}: unexpected network membership, expected {sorted(expected)}")
+    if database and any((settings["Ports"] or {}).values()):
+        raise RuntimeError(f"{service}: database port published on the host")
+    print(f"{service}: effective UID {uid}, expected networks verified")
+    return uid
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--project", default="monster-tamers-project")
@@ -26,10 +47,14 @@ def main():
                  "SELECT COUNT(*),COALESCE(SUM(JSON_UNQUOTE(monster_ids) LIKE 'enc:v1:%'),0) FROM teams"],
         "us06": ["SELECT COUNT(*),COALESCE(SUM(JSON_UNQUOTE(response_json) LIKE 'enc:v1:%'),0) FROM effect_receipts"],
     }
-    for name in ["auth", "players", "us06", "us10", "us14"]:
+    verify_container(args.project, "api-gateway", ["services"])
+    owners = {"auth": "auth", "players": "players", "us06": "us06-collection",
+              "us10": "us10-catalog", "us14": "us14-encounters"}
+    for name, owner in owners.items():
+        data_network = f"{name}-data"
+        verify_container(args.project, owner, ["services", data_network])
         container = args.project + "-mysql-" + name + "-1"
-        uid = subprocess.run(["docker", "exec", container, "id", "-u"], capture_output=True, text=True, check=True).stdout.strip()
-        if uid == "0": raise RuntimeError("Database is running as root")
+        uid = verify_container(args.project, f"mysql-{name}", [data_network], database=True)
         result = query(container, name, "SHOW STATUS LIKE 'Ssl_cipher'")
         if result.returncode or len(result.stdout.strip().split()) < 2:
             raise RuntimeError("Verified database TLS connection failed")
