@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="it">
 <head>
+  <!-- Declare document metadata and load only local styles and the login script. -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1524">
@@ -10,6 +11,7 @@
   <script src="auth.js" defer></script>
 </head>
 <body class="auth-page">
+  <!-- Split the login screen into a visual showcase and an accessible auth form. -->
   <main class="auth-shell">
     <section class="login-showcase" aria-labelledby="login-title">
       <a class="login-brand" href="index.html" aria-label="Monster Tamer"><span class="login-brand-mark" aria-hidden="true">✦</span> monster<span>tamer</span></a>
@@ -18,7 +20,7 @@
         <h1 id="login-title">Il tuo club.<br>La tua <em>leggenda.</em></h1>
         <p>Colleziona creature straordinarie, costruisci la tua formazione e conquista il prossimo incontro.</p>
       </div>
-      <!-- Illustrazione decorativa: nessuna chiamata al catalogo prima del login. -->
+      <!-- Decorative local artwork; no catalog request is made before authentication. -->
       <div class="login-card-stage" aria-hidden="true">
         <div class="login-pitch-mark"></div>
         <div class="login-art-card login-art-left"><img src="assets/login/dragon.jpg" alt=""><span>IL TALENTO</span></div>
@@ -27,6 +29,7 @@
       </div>
       <div class="login-features"><div><b>40</b><span>creature da scoprire</span></div><div><b>3</b><span>livelli di rarità</span></div><div><b>1v1 · 2v2 · 3v3</b><span>la tua sfida</span></div></div>
     </section>
+    <!-- The form switches between sign-in and account creation without a page reload. -->
     <section class="auth-card" aria-labelledby="auth-heading">
       <div class="login-form-icon" aria-hidden="true">✦</div>
       <p id="auth-eyebrow">IL CAMPO TI ASPETTA</p>
@@ -36,6 +39,7 @@
         <button class="auth-tab active" type="button" data-auth-mode="login" role="tab" aria-selected="true">Accedi</button>
         <button class="auth-tab" type="button" data-auth-mode="register" role="tab" aria-selected="false">Registrati</button>
       </div>
+      <!-- Native validation checks basic field shape before auth.js sends credentials. -->
       <form id="auth-form">
         <label for="auth-username">Username</label>
         <input id="auth-username" name="username" autocomplete="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9_.-]{3,32}" placeholder="Il tuo nome da tamer" required>
@@ -43,6 +47,7 @@
         <input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="15" maxlength="128" placeholder="La tua password" required>
         <button id="auth-submit" class="primary-button" type="submit">Accedi</button>
       </form>
+      <!-- Asynchronous login and registration feedback is announced to assistive tech. -->
       <p id="auth-status" role="status" aria-live="polite"></p>
       <p class="login-form-footnote">Ogni grande squadra comincia da un nuovo tamer.</p>
     </section>

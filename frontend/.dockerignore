@@ -1,8 +1,12 @@
+# Documentation is not needed to build or serve the static frontend.
 README.md
+# Exclude the Docker build recipe itself from the Apache image build context.
 Dockerfile
 
+# Installed local dependencies are used only by static-analysis tooling.
 node_modules/
 
+# Exclude transient npm output and Windows Explorer metadata.
 npm-debug.log
 
 desktop.ini

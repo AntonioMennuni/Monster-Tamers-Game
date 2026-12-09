@@ -1,4 +1,4 @@
-// Controlli statici del JavaScript del browser e del runner dei test, senza inviare il codice a servizi esterni.
+// Apply local static and security checks to browser and test-runner JavaScript without uploading source code.
 import security from "eslint-plugin-security";
 export default [{
   files: ["*.js", "*.cjs"],

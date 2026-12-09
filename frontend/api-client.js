@@ -1,11 +1,18 @@
-/* API client for US-06 and US-10. All game data comes from the Gateway. */
+/*
+ * Shared browser-side API and rendering helpers for the authenticated game page.
+ * Protected data is requested only from the Gateway; the browser never calls a
+ * microservice or database directly. This file handles presentation, navigation,
+ * filtering, and transport errors. Game rules remain on the backend.
+ */
 const API_ROOT = "https://localhost:8000/api/v1";
-// Il giocatore e quello autenticato dal backend; i servizi verificano anche la proprieta.
+// The backend supplies this identity after login, and services still enforce ownership.
 const ACCESS_TOKEN = sessionStorage.getItem("monsterTamerAccessToken");
 const PLAYER_ID = sessionStorage.getItem("monsterTamerPlayerId");
 if (!ACCESS_TOKEN || !PLAYER_ID) window.location.replace("index.html");
+// Reuse object URLs so each protected monster image is fetched once per page load.
 const imageCache = new Map();
 
+// End the local browser session by discarding its credentials and returning to login.
 function logout() {
   sessionStorage.removeItem("monsterTamerAccessToken");
   sessionStorage.removeItem("monsterTamerPlayerId");
@@ -13,7 +20,7 @@ function logout() {
 }
 
 async function loadProtectedImages() {
-  // I tag img non inviano il bearer: scarichiamo le immagini mediante fetch autenticato.
+  // Image elements cannot attach a bearer header, so fetch protected images explicitly.
   for (const img of document.querySelectorAll(".view.active img[data-monster-image], dialog[open] img[data-monster-image]")) {
     const url = img.dataset.monsterImage;
     if (typeof url !== "string" || !img.isConnected || !url.startsWith(`${API_ROOT}/catalog/monsters/`)) continue;
@@ -35,6 +42,7 @@ async function loadProtectedImages() {
   }
 }
 
+// Labels and state below drive the page navigation and local UI filters.
 document.querySelector("#logout").addEventListener("click", logout);
 const labels = { home: "Panoramica", catalog: "Catalogo", collection: "Collezione" };
 let catalogMonsters = [];
@@ -45,12 +53,14 @@ let collectionQuery = "";
 let catalogQuery = "";
 
 function escapeHtml(value) {
+  // Escape server-provided values before inserting them into generated HTML.
   return String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[char]);
 }
 
 function setGatewayStatus(message, state) {
+  // Update the connection indicator without treating its message as markup.
   const badge = document.querySelector("#gateway-status");
   badge.classList.remove("connected", "disconnected");
   if (state) badge.classList.add(state);
@@ -58,6 +68,7 @@ function setGatewayStatus(message, state) {
 }
 
 async function gatewayRequest(path, options = {}) {
+  // Attach the access token to each Gateway request and normalize API errors for the UI.
   const response = await fetch(`${API_ROOT}${path}`, {
     ...options,
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${ACCESS_TOKEN}`, ...(options.headers || {}) }
@@ -79,12 +90,13 @@ async function gatewayRequest(path, options = {}) {
   return payload;
 }
 
-// Nomi e club vengono dal Catalogo; i valori dello storico restano quelli dello snapshot.
+// Prefer canonical catalog identity while keeping encounter values from their snapshot.
 function catalogIdentity(monster) {
   return catalogMonsters.find(item => item.id === monster.id) || monster;
 }
 
 function cardMarkup(monster, mode = "") {
+  // Build reusable cards for catalog, collection, details, and encounter snapshots.
   const identity = catalogIdentity(monster);
   const stats = monster.stats || {};
   const snapshot = mode === "snapshot";
@@ -102,7 +114,7 @@ function cardMarkup(monster, mode = "") {
   </article>`;
 }
 
-// Il dettaglio riusa dati già caricati: non introduce richieste o endpoint aggiuntivi.
+// Reuse data already loaded on the page rather than adding another endpoint request.
 document.addEventListener("click", event => {
   const button = event.target.closest("[data-open-monster]");
   if (!button) return;
@@ -116,6 +128,7 @@ document.addEventListener("click", event => {
 document.querySelector("#card-detail-close").addEventListener("click", () => document.querySelector("#card-detail").close());
 
 function matching(monsters, filter, query) {
+  // Apply the selected rarity and case-insensitive text query to a local list.
   const normalized = query.trim().toLocaleLowerCase("it");
   return monsters.filter(monster => {
     const rarityMatch = filter === "tutti" || monster.rarity === filter;
@@ -125,6 +138,7 @@ function matching(monsters, filter, query) {
 }
 
 function renderCollection() {
+  // Render the authenticated player's collection and update all collection counters.
   const shown = matching(playerMonsters, collectionFilter, collectionQuery);
   document.querySelector("#collection-monsters").innerHTML = shown.length
     ? shown.map(cardMarkup).join("")
@@ -134,6 +148,7 @@ function renderCollection() {
 }
 
 function renderCatalog() {
+  // Render the complete catalog and update its counters in each summary.
   const shown = matching(catalogMonsters, catalogFilter, catalogQuery);
   document.querySelector("#catalog-monsters").innerHTML = shown.length
     ? shown.map(cardMarkup).join("")
@@ -144,12 +159,14 @@ function renderCatalog() {
 }
 
 function renderHome() {
+  // Populate the overview with the authenticated player's collection.
   document.querySelector("#home-monsters").innerHTML = playerMonsters.length
     ? playerMonsters.map(cardMarkup).join("")
     : `<div class="catalog-note">La tua collezione è vuota.</div>`;
 }
 
 function renderAll() {
+  // Refresh every view after the shared data model changes.
   renderHome();
   renderCatalog();
   renderCollection();
@@ -158,6 +175,7 @@ function renderAll() {
 }
 
 function showView(name) {
+  // Switch the active panel, update accessible navigation state, and scroll to the top.
   if (!labels[name]) return;
   document.querySelectorAll(".view").forEach(view => view.classList.toggle("active", view.id === `view-${name}`));
   document.querySelectorAll(".nav-link").forEach(link => {
@@ -200,6 +218,7 @@ document.querySelectorAll("[data-catalog-filter]").forEach(button => button.addE
 }));
 
 async function loadGameData() {
+  // Fetch the player's collection and the catalog concurrently through the Gateway.
   setGatewayStatus("Connessione al Gateway…", null);
   try {
     const [collection, catalog] = await Promise.all([
@@ -207,7 +226,7 @@ async function loadGameData() {
       gatewayRequest("/catalog/monsters")
     ]);
     playerMonsters = collection.items || [];
-    // L'ordine UEFA riguarda soltanto la vetrina, non il matchmaking.
+    // Club ranking affects display order only; matchmaking is determined by the backend.
     catalogMonsters = (catalog.items || []).slice().sort((a, b) => (a.club_rank ?? 999) - (b.club_rank ?? 999));
     await loadGameplay();
     renderAll();
