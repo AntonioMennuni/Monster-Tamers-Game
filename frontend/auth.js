@@ -1,4 +1,8 @@
-/* Accesso al Gateway HTTPS: password soltanto nel login, JWT nelle richieste successive. */
+/*
+ * Login and registration flow for the static browser application.
+ * Credentials are sent over HTTPS only to the Gateway. The returned bearer token
+ * and player identifier are kept for this tab, then used by the game page.
+ */
 const AUTH_TOKEN_KEY = "monsterTamerAccessToken";
 const AUTH_PLAYER_KEY = "monsterTamerPlayerId";
 const GATEWAY = "https://localhost:8000";
@@ -6,6 +10,7 @@ let registering = false;
 const form = document.querySelector("#auth-form");
 const status = document.querySelector("#auth-status");
 
+// Keep the selected tab, heading, submit button, and password autocomplete in sync.
 function setAuthMode(mode) {
   registering = mode === "register";
   document.querySelectorAll(".auth-tab").forEach(tab => {
@@ -21,6 +26,7 @@ function setAuthMode(mode) {
 
 document.querySelectorAll(".auth-tab").forEach(tab => tab.addEventListener("click", () => setAuthMode(tab.dataset.authMode)));
 
+// Intercept native form submission so credentials are sent in HTTPS request bodies.
 form.addEventListener("submit", async event => {
   event.preventDefault();
   const button = document.querySelector("#auth-submit");
@@ -39,7 +45,7 @@ form.addEventListener("submit", async event => {
         throw new Error(error.message || "Registrazione non disponibile.");
       }
     }
-    // Form OAuth2 ROPC, come richiesto dal progetto; mai credenziali nella URL.
+    // Use the configured OAuth2 password grant; credentials are never placed in the URL.
     const response = await fetch(`${GATEWAY}/token`, {
       method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ grant_type: "password", username, password })
@@ -47,7 +53,7 @@ form.addEventListener("submit", async event => {
     const payload = await response.json();
     if (!response.ok) throw new Error(response.status === 401 ? "Username o password errati." : payload.message || "Accesso non disponibile.");
     if (typeof payload.access_token !== "string" || typeof payload.player_id !== "string") throw new Error("Risposta di accesso non valida.");
-    // La sessione e limitata alla scheda: non conserviamo password o token permanenti.
+    // Keep the token only for this browser tab; do not persist passwords or credentials.
     sessionStorage.setItem(AUTH_TOKEN_KEY, payload.access_token);
     sessionStorage.setItem(AUTH_PLAYER_KEY, payload.player_id);
     window.location.replace("game.html");

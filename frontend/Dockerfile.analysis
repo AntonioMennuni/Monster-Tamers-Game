@@ -1,12 +1,20 @@
-# Analysis tools are separate from the Apache image distributed to users.
+# Build a separate analysis-only image; its Node.js and npm tools are not in the Apache runtime image.
 FROM node:26-alpine3.24@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5
+# Patch base operating-system packages and install the pinned npm release used by analysis.
 RUN apk upgrade --no-cache && npm install --global npm@12.2.3
+# Keep all following package operations and static-analysis commands inside this workspace.
 WORKDIR /analysis
+# Copy only package manifests first so dependency installation can use Docker layer caching.
 COPY package*.json ./
+# Install locked packages without lifecycle scripts, audit the dependency tree, then remove
+# npm's own bundled installation to reduce the tool image's attack surface.
 RUN npm ci --ignore-scripts --no-fund --no-audit \
     && (npm audit --audit-level=high --json > npm-audit.json || { cat npm-audit.json; exit 1; }) \
     && npm cache clean --force \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+# Add JavaScript source and lint configuration only after dependencies are installed.
 COPY *.js eslint.config.mjs ./
+# Static analysis does not need root privileges.
 USER node
+# Run ESLint against the JavaScript files copied into the analysis workspace.
 CMD ["node", "node_modules/eslint/bin/eslint.js", "*.js"]

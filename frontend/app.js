@@ -1,7 +1,9 @@
 /*
- * Presentational frontend only. Gameplay rules, ownership, authentication,
- * persistence, encounter outcomes, XP and rewards belong to backend services.
- * API calls will use the Gateway and the session token set by auth.js.
+ * Legacy standalone UI prototype retained for reference and static analysis.
+ * The current pages do not load this file, and the production Dockerfile does
+ * not copy it into Apache's document root. Its in-memory monster list and toast
+ * messages are presentation scaffolding only; it does not call the Gateway or
+ * implement authoritative authentication, persistence, encounters, XP, or rewards.
  */
 const AUTH_TOKEN_KEY = "monsterTamerAccessToken";
 if (!sessionStorage.getItem(AUTH_TOKEN_KEY)) window.location.replace("index.html");
@@ -13,6 +15,7 @@ let rarityFilter = "tutti";
 let query = "";
 let toastTimer;
 
+// Render one item from the local mock dataset, optionally as a selectable team card.
 function monsterCard(monster, selectable = false) {
   const chosen = selectedTeam.has(monster.id);
   return `<article class="monster-card ${selectable ? "selectable" : ""} ${chosen ? "chosen" : ""}" data-id="${monster.id}" data-rarity="${monster.rarity}" ${selectable ? `tabindex="0" role="checkbox" aria-checked="${chosen}" aria-label="Seleziona ${monster.name}"` : ""}>
@@ -23,6 +26,7 @@ function monsterCard(monster, selectable = false) {
   </article>`;
 }
 
+// Populate any legacy home, collection, and team panels present in the document.
 function renderMonsters() {
   const home = document.querySelector("#home-monsters");
   const collection = document.querySelector("#collection-monsters");
@@ -41,6 +45,7 @@ function renderMonsters() {
   updateTeamSummary();
 }
 
+// Synchronize the selected-team count, preview, and action-button state.
 function updateTeamSummary() {
   const count = selectedTeam.size;
   document.querySelectorAll("[data-player-monster-count]").forEach(node => node.textContent = String(playerMonsters.length).padStart(2, "0"));
@@ -56,6 +61,7 @@ function updateTeamSummary() {
     .map(monster => `<span class="selected-chip"><span>${monster.emoji}</span>${monster.name}</span>`).join("");
 }
 
+// Display a temporary message and reset the timer whenever another message appears.
 function showToast(message) {
   const toast = document.querySelector("#toast");
   toast.textContent = message;
@@ -64,6 +70,7 @@ function showToast(message) {
   toastTimer = window.setTimeout(() => toast.classList.remove("show"), 3200);
 }
 
+// Switch between page sections and keep the active navigation item accessible.
 function showView(name) {
   if (!labels[name]) return;
   document.querySelectorAll(".view").forEach(view => view.classList.toggle("active", view.id === `view-${name}`));

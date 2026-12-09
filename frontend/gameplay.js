@@ -1,4 +1,8 @@
-/* Presentation and user choices only: outcomes, XP and rewards come from the Gateway. */
+/*
+ * Encounter, team, profile, and history interactions for the authenticated game page.
+ * This module renders backend responses and sends user actions through the Gateway;
+ * it does not calculate outcomes, XP, rewards, or persistent ownership.
+ */
 Object.assign(labels, { team: "Squadra e incontri", history: "Storico", result: "Risultato incontro" });
 let selectedTeam = new Set();
 let playerProfile = null;
@@ -10,6 +14,7 @@ let gameplayBusy = false;
 let busyButtonLabel = "";
 const REQUEST_KEY = `monsterTamerPendingEncounter:${PLAYER_ID}`;
 
+// Fetch the profile, saved team, recent history, and available encounter sizes together.
 async function loadGameplay() {
   const [profile, team, history, options] = await Promise.all([
     gatewayRequest(`/players/${PLAYER_ID}`),
@@ -25,8 +30,9 @@ async function loadGameplay() {
   if (!lastEncounter && history.items.length) lastEncounter = history.items[0];
 }
 
+// Render the current backend state into profile, team, encounter, and history panels.
 function renderGameplay() {
-  // Il nome arriva dal profilo autorizzato; textContent evita interpretazioni HTML.
+  // The display name comes from the authorized profile; textContent prevents HTML interpretation.
   document.querySelector("#authenticated-name").textContent = playerProfile?.display_name || "Giocatore";
   document.querySelector("#player-xp").textContent = playerProfile?.xp ?? "—";
   document.querySelector("#next-reward").textContent = playerProfile?.next_reward_at ?? "—";
@@ -60,12 +66,13 @@ function renderGameplay() {
 
 document.querySelector("#encounter-loading").addEventListener("cancel", event => event.preventDefault());
 
+// Translate backend outcome codes into labels used by the interface.
 function outcomeLabel(outcome) {
   return { win: "Vittoria", draw: "Pareggio", loss: "Sconfitta" }[outcome] || outcome;
 }
 
-// Qui si visualizzano esclusivamente i valori restituiti dal backend.
-// Lo snapshot iniziale non viene sostituito dalle caratteristiche gia potenziate.
+// Display only values returned by the backend; keep encounter snapshots separate
+// from any monster attributes that may have been upgraded since the encounter.
 function encounterMarkup(e) {
   if (e.status !== "completed") {
     return '<div class="pending-board"><div class="eyebrow">INCONTRO DA COMPLETARE</div><h2>Manca ancora il fischio finale.</h2><p>I progressi sono ancora in aggiornamento. Riprendi questo incontro per completarlo e vedere il risultato.</p></div>';
@@ -87,7 +94,7 @@ function encounterMarkup(e) {
   </article>${growth ? `<details class="growth-details"><summary>Potenziamenti della tua squadra · ${e.upgrade_results.length} ${e.upgrade_results.length === 1 ? "mostro" : "mostri"}</summary><ul>${growth}</ul></details>` : ""}`;
 }
 
-// Cambiare formazione aggiorna solo la preview. Nessun avversario viene richiesto.
+// Update the lineup preview from local selection; opponents are requested only at encounter start.
 function renderLineup() {
   const members = playerMonsters.filter(monster => selectedTeam.has(monster.id));
   const grid = document.querySelector("#lineup-preview");
@@ -106,6 +113,7 @@ document.querySelector("#edit-team").addEventListener("click", () => {
 });
 
 let gameplayToastTimer;
+// Show transient feedback for a failed or completed user action.
 function gameplayMessage(message) {
   const toast = document.querySelector("#toast");
   toast.textContent = message;
@@ -114,6 +122,7 @@ function gameplayMessage(message) {
   gameplayToastTimer = setTimeout(() => toast.classList.remove("show"), 5000);
 }
 
+// Serialize UI actions and provide a shared busy state while a Gateway call is pending.
 async function gameplayAction(action, buttonLabel = "") {
   if (gameplayBusy) return;
   document.querySelector("#toast").classList.remove("show");
@@ -125,6 +134,7 @@ async function gameplayAction(action, buttonLabel = "") {
   finally { gameplayBusy = false; busyButtonLabel = ""; renderGameplay(); }
 }
 
+// Update the local lineup selection when a collection checkbox changes.
 document.querySelector("#team-members").addEventListener("change", event => {
   const id = event.target.dataset.teamId;
   if (!id) return;
@@ -135,11 +145,13 @@ document.querySelector("#team-members").addEventListener("change", event => {
   renderLineup();
 });
 
+// Persist the selected team through the Gateway; the service validates ownership and size.
 document.querySelector("#save-team").addEventListener("click", () => gameplayAction(async () => {
   await gatewayRequest(`/players/${PLAYER_ID}/team`, { method: "PUT", body: JSON.stringify({ monster_ids: [...selectedTeam] }) });
   gameplayMessage("Squadra salvata.");
 }));
 
+// Save the team, assign a stable request key, then ask the backend to create the encounter.
 document.querySelector("#start-encounter").addEventListener("click", () => gameplayAction(async () => {
   let key = sessionStorage.getItem(REQUEST_KEY);
   if (!key) {
@@ -150,8 +162,8 @@ document.querySelector("#start-encounter").addEventListener("click", () => gamep
   try {
     lastEncounter = await gatewayRequest(`/players/${PLAYER_ID}/encounters`, { method: "POST", body: JSON.stringify({ request_id: key }) });
   } catch (error) {
-    // A rejected start has no durable encounter; the next attempt may save a corrected team.
-    // A timeout or connection loss retains the key, because the server may have committed.
+    // A rejected start has no durable encounter, so a corrected team may use a new key.
+    // A timeout may follow a committed request, so retain the key for an idempotent retry.
     if (error.status === 400 || error.status === 404) sessionStorage.removeItem(REQUEST_KEY);
     throw error;
   }
@@ -161,6 +173,7 @@ document.querySelector("#start-encounter").addEventListener("click", () => gamep
   showView("result");
 }, "Incontro in corso…"));
 
+// Resolve an already pending encounter without creating a second encounter request.
 document.querySelector("#resume-encounter").addEventListener("click", () => gameplayAction(async () => {
   lastEncounter = await gatewayRequest(`/players/${PLAYER_ID}/encounters/${lastEncounter.encounter_id}/resolve`, { method: "POST", body: "{}" });
   if (lastEncounter.status === "completed") sessionStorage.removeItem(REQUEST_KEY);
@@ -168,6 +181,7 @@ document.querySelector("#resume-encounter").addEventListener("click", () => game
   showView("result");
 }));
 
+// Open a selected historical encounter by fetching its stored result from the Gateway.
 document.querySelector("#encounter-history").addEventListener("click", event => {
   const button = event.target.closest("[data-encounter-id]");
   if (button) gameplayAction(async () => {
@@ -176,6 +190,7 @@ document.querySelector("#encounter-history").addEventListener("click", event => 
   });
 });
 
+// Move through history in pages of twenty records.
 for (const [id, change] of [["history-prev", -20], ["history-next", 20]]) {
   document.querySelector(`#${id}`).addEventListener("click", () => gameplayAction(async () => {
     historyOffset += change;
