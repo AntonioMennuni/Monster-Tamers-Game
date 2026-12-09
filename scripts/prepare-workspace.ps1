@@ -1,15 +1,15 @@
-<# Copia eseguibile su disco locale: Docker non legge i bind mount di Google Drive.
-   I sorgenti originali restano nella cartella di progetto; qui si avvia la copia.
-   I segreti restano sullo stesso PC e sono esclusi da Git e dalle immagini. #>
+# Create a runnable local copy because Docker cannot reliably use Google Drive bind mounts.
+# Keep the original sources in the project directory and launch the temporary copy instead.
+# Secrets remain on this computer and are excluded from Git and container images.
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $sha = [System.Security.Cryptography.SHA256]::Create()
 $id = ([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($projectRoot)))).Replace('-', '').Substring(0, 12)
 $runRoot = Join-Path ([IO.Path]::GetTempPath()) "MonsterTamers-$id"
 New-Item -ItemType Directory -Force -Path $runRoot | Out-Null
-# I generatori possono rinominare le richieste Bruno. La copia eseguibile
-# deve rimuovere gli YAML non piu presenti nei sorgenti, altrimenti li esegue due volte.
-# Limitiamo la pulizia ai soli file .yml della collezione nella copia temporanea.
+# Bruno collection generators can rename requests. Remove stale YAML files from the
+# temporary copy when the corresponding source file no longer exists, preventing duplicates.
+# Restrict this cleanup to .yml files inside the copied Bruno collection.
 $brunoCopy = Join-Path $runRoot 'backend/tests/bruno'
 $runPrefix = [IO.Path]::GetFullPath($runRoot).TrimEnd('\') + '\'
 if (Test-Path -LiteralPath $brunoCopy) {

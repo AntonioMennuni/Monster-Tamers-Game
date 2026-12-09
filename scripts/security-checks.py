@@ -1,4 +1,4 @@
-"""Controlli automatici locali/CI: nessuna esclusione delle CVE HIGH o CRITICAL."""
+# Run local and CI security checks without suppressing HIGH or CRITICAL vulnerabilities.
 import argparse
 import json
 import os
@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 
+# Resolve paths from this script so commands work from any current working directory.
 ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / "security-reports"
 TRIVY = "aquasec/trivy:0.76.2"
@@ -13,13 +14,13 @@ SERVICES = ["gateway", "auth", "players", "us06", "us10", "us14"]
 
 
 def run(command, report=None):
-    """Conserva il report e propaga l'errore: una scansione fallita non diventa verde."""
+    # Preserve command output and propagate failures so an unsuccessful scan cannot pass.
     print("Running: " + " ".join(str(part) for part in command[:5]), flush=True)
     result = subprocess.run([str(part) for part in command], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if report:
         (REPORTS / report).write_text(result.stdout, encoding="utf-8")
     if result.returncode:
-        # I comandi di questo script non contengono credenziali o bearer token.
+        # Commands assembled here contain no credentials or bearer tokens.
         print(result.stderr[-4000:], file=sys.stderr)
         if not report: print(result.stdout[-4000:], file=sys.stderr)
         raise RuntimeError("Security check failed: " + " ".join(str(p) for p in command[:4]))
@@ -27,6 +28,7 @@ def run(command, report=None):
 
 
 def trivy(arguments, report):
+    # Run the pinned Trivy container with Docker access and a persistent vulnerability cache.
     command = ["docker", "run", "--rm", "-v", "/var/run/docker.sock:/var/run/docker.sock",
                "-v", "monster-tamers-trivy-cache:/root/.cache/"]
     if arguments[0] in {"fs", "config"}:
@@ -35,23 +37,25 @@ def trivy(arguments, report):
 
 
 def code():
-    """Analizza codice Python, dipendenze dirette/transitive, JavaScript e segreti."""
+    # Scan Python, direct and transitive dependencies, JavaScript, and repository secrets.
     run([sys.executable, "-m", "bandit", "-r", "backend", "scripts",
          "--severity-level", "medium", "-f", "json", "-o", REPORTS / "bandit.json", "--quiet"])
+    # Audit every service dependency manifest and each dedicated test dependency set.
     requirements = [ROOT / "backend" / s / "requirements.txt" for s in SERVICES]
     requirements += [ROOT / "backend/tests/requirements-unit.txt", ROOT / "backend/tests/requirements-security.txt", ROOT / "backend/tests/load/requirements.txt"]
     for index, requirement in enumerate(requirements):
         run([sys.executable, "-m", "pip_audit", "-r", requirement, "--format", "json", "--progress-spinner", "off", "-o", REPORTS / f"pip-audit-{index}.json"])
     run(["docker", "build", "-f", "frontend/Dockerfile.analysis", "-t", "monster-tamers-js-analysis", "frontend"])
     run(["docker", "run", "--rm", "monster-tamers-js-analysis"], "eslint.txt")
-    # Analizziamo anche il coordinatore Node; il file e montato in sola lettura.
+    # Also scan the Node.js coordinator, mounting its source file read-only.
     runner_mount = "type=bind,source=" + str(ROOT / "backend/tests/bruno-runner/run-bruno.cjs") + ",target=/analysis/run-bruno.cjs,readonly"
     run(["docker", "run", "--rm", "--mount", runner_mount, "monster-tamers-js-analysis", "node", "node_modules/eslint/bin/eslint.js", "run-bruno.cjs"], "eslint-runner.txt")
     # npm audit runs during image build; npm is then removed from the final image.
     run(["docker", "run", "--rm", "monster-tamers-js-analysis", "cat", "/analysis/npm-audit.json"], "npm-audit.json")
-    # Il runner ha un proprio lockfile: controlliamo anche le sue dipendenze npm.
+    # The Bruno runner has its own lockfile, so audit its npm dependencies separately.
     run(["docker", "build", "-f", "backend/tests/bruno-runner/Dockerfile", "-t", "monster-tamers-bruno:4.3.0", "."])
     run(["docker", "run", "--rm", "--entrypoint", "cat", "--workdir", "/opt/bruno", "monster-tamers-bruno:4.3.0", "npm-audit.json"], "npm-audit-bruno.json")
+    # Exclude generated, local-only, and non-source directories from repository scans.
     skips = ["--skip-dirs", "/source/backend/secrets", "--skip-dirs", "/source/.venv", "--skip-dirs", "/source/.venv-tests",
              "--skip-dirs", "/source/.venv-security", "--skip-dirs", "/source/tmp", "--skip-dirs", "/source/security-reports",
              "--skip-dirs", "/source/.git", "--skip-files", "*.pdf"]
@@ -60,10 +64,11 @@ def code():
 
 
 def images():
-    """Costruisce e controlla anche database, frontend e immagini usate dai test."""
+    # Build and scan database, frontend, backend, and test-tool images.
     compose = ["docker", "compose", "-p", "monster-tamers-image-scan", "-f", "backend/docker-compose.yml"]
     run(compose + ["build"])
     images_to_scan = sorted(set(run(compose + ["config", "--images"]).splitlines()))
+    # Add images that are built outside the main backend Compose file.
     extras = [
         ("monster-tamers-js-analysis", "frontend", "frontend/Dockerfile.analysis"),
         ("monster-tamers-frontend:scan", "frontend", "frontend/Dockerfile"),
@@ -77,9 +82,10 @@ def images():
     for image, context, dockerfile in extras:
         run(["docker", "build", "-t", image, "-f", dockerfile, context])
         images_to_scan.append(image)
+    # Keep a compact inventory of scanned image IDs and vulnerability counts.
     results = []
     for index, image in enumerate(images_to_scan):
-        # Anche i rilievi senza fix disponibile fanno fallire il controllo.
+        # Findings without an available fix still fail the image scan.
         output = trivy(["image", "--quiet", "--scanners", "vuln", "--severity", "HIGH,CRITICAL", "--exit-code", "1", "--format", "json", image], f"image-{index}.json")
         info = json.loads(output)
         results.append({"image":image, "id":info.get("Metadata", {}).get("ImageID"), "high_critical":0})
@@ -87,6 +93,7 @@ def images():
 
 
 if __name__ == "__main__":
+    # Configure UTF-8 output for Windows terminals and CI logs.
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser()
@@ -94,6 +101,7 @@ if __name__ == "__main__":
     parser.add_argument("--images", action="store_true", help="Solo build e scansioni delle immagini")
     args = parser.parse_args()
     REPORTS.mkdir(exist_ok=True)
+    # Run the requested scan mode, or both modes when no single mode is selected.
     try:
         if args.code or not args.images:code()
         if args.images or not args.code:images()
