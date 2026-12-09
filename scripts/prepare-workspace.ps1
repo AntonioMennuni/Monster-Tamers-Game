@@ -1,6 +1,6 @@
-<# Copia eseguibile su disco locale: Docker non legge i bind mount di Google Drive.
-   I sorgenti originali restano nella cartella di progetto; qui si avvia la copia.
-   I segreti restano sullo stesso PC e sono esclusi da Git e dalle immagini. #>
+<# Create a runnable local copy because Docker cannot read Google Drive bind mounts.
+   Keep the original sources in the project folder and start services from this copy.
+   Secrets remain on this PC and are excluded from Git and container images. #>
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $sha = [System.Security.Cryptography.SHA256]::Create()

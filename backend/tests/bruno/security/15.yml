@@ -1,5 +1,5 @@
-# Scopo: Il limite riguarda i byte del body, prima che i dati possano consumare altra memoria.
-# Attesa: HTTP 413. Eseguire nell'ordine della cartella.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
 {
   "info": {
     "name": "Body troppo grande rifiutato",

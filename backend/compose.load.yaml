@@ -36,7 +36,7 @@ services:
       GATEWAY_URL: https://api-gateway:8000
       PLAYERS_URL: https://players:5000
       TLS_CA_BUNDLE: /run/secrets/ca-bundle.pem
-    # La preparazione e Locust condividono gli ID senza montare cartelle del PC.
+    # Setup and Locust share IDs without mounting folders from the host machine.
     volumes:
     - load-fixtures:/fixtures
     secrets:
@@ -52,7 +52,7 @@ services:
 
   locust:
     profiles: [load]
-    # Lo scenario viene copiato nell'immagine anche se il progetto e su Drive.
+    # The scenario is copied into the image even when the project is on Drive.
     build:
       context: ./tests/load
       dockerfile: Dockerfile.locust
@@ -86,8 +86,8 @@ services:
         condition: service_completed_successfully
     restart: "no"
 
-# I database restano temporanei; questi volumi contengono solo fixture e report.
-# !override esclude i volumi MySQL definiti nel Compose ordinario.
+# The databases remain temporary; these volumes contain only fixtures and reports.
+# !override excludes the MySQL volumes defined in the standard Compose file.
   mysql-auth:
     volumes: !reset []
     tmpfs:

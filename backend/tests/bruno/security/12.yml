@@ -1,5 +1,5 @@
-# Scopo: Un esponente enorme non deve trasformarsi in Infinity durante il parsing.
-# Attesa: HTTP 400. Eseguire nell'ordine della cartella.
+# Purpose: Verify the behavior covered by this test case.
+# This case behavior is covered by the request and its assertions.
 {
   "info": {
     "name": "Infinito rifiutato",

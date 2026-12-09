@@ -10,6 +10,7 @@ let gameplayBusy = false;
 let busyButtonLabel = "";
 const REQUEST_KEY = `monsterTamerPendingEncounter:${PLAYER_ID}`;
 
+// Load the authenticated player's profile, saved lineup, history, and encounter options.
 async function loadGameplay() {
   const [profile, team, history, options] = await Promise.all([
     gatewayRequest(`/players/${PLAYER_ID}`),
@@ -26,7 +27,7 @@ async function loadGameplay() {
 }
 
 function renderGameplay() {
-  // Il nome arriva dal profilo autorizzato; textContent evita interpretazioni HTML.
+  // The name comes from the authorized profile; textContent prevents HTML interpretation.
   document.querySelector("#authenticated-name").textContent = playerProfile?.display_name || "Giocatore";
   document.querySelector("#player-xp").textContent = playerProfile?.xp ?? "—";
   document.querySelector("#next-reward").textContent = playerProfile?.next_reward_at ?? "—";
@@ -60,12 +61,13 @@ function renderGameplay() {
 
 document.querySelector("#encounter-loading").addEventListener("cancel", event => event.preventDefault());
 
+// Convert backend outcome codes into labels used by the interface.
 function outcomeLabel(outcome) {
   return { win: "Vittoria", draw: "Pareggio", loss: "Sconfitta" }[outcome] || outcome;
 }
 
-// Qui si visualizzano esclusivamente i valori restituiti dal backend.
-// Lo snapshot iniziale non viene sostituito dalle caratteristiche gia potenziate.
+// Display only values returned by the backend.
+// Keep the encounter's original snapshot separate from the monsters' upgraded stats.
 function encounterMarkup(e) {
   if (e.status !== "completed") {
     return '<div class="pending-board"><div class="eyebrow">INCONTRO DA COMPLETARE</div><h2>Manca ancora il fischio finale.</h2><p>I progressi sono ancora in aggiornamento. Riprendi questo incontro per completarlo e vedere il risultato.</p></div>';
@@ -87,7 +89,7 @@ function encounterMarkup(e) {
   </article>${growth ? `<details class="growth-details"><summary>Potenziamenti della tua squadra · ${e.upgrade_results.length} ${e.upgrade_results.length === 1 ? "mostro" : "mostri"}</summary><ul>${growth}</ul></details>` : ""}`;
 }
 
-// Cambiare formazione aggiorna solo la preview. Nessun avversario viene richiesto.
+// Changing the lineup updates only the preview; it does not request an opponent team.
 function renderLineup() {
   const members = playerMonsters.filter(monster => selectedTeam.has(monster.id));
   const grid = document.querySelector("#lineup-preview");

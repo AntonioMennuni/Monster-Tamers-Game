@@ -3,7 +3,7 @@
   "info": {
     "title": "Monster Tamers Auth",
     "version": "2.0.0",
-    "description": "API HTTPS con verifica locale JWT RS256, ruoli, scope e controlli sugli input. Le operazioni sui progressi verificano la proprieta del giocatore; le API interne richiedono identita di servizio o amministrative."
+    "description": "HTTPS API with local JWT RS256 verification, roles, scopes, and input validation. Progress operations verify player ownership; internal APIs require service or administrative identities."
   },
   "servers": [
     {
@@ -13,7 +13,7 @@
   "paths": {
     "/register": {
       "post": {
-        "summary": "Registra un account con ruolo player scelto dal server",
+        "summary": "Register an account with the player role assigned by the server",
         "security": [],
         "requestBody": {
           "required": true,
@@ -36,7 +36,7 @@
                     "minLength": 15,
                     "maxLength": 128,
                     "writeOnly": true,
-                    "description": "15-128 caratteri stampabili, spazi ammessi. Nessun obbligo di composizione. Password comuni o prevedibili rifiutate dal server."
+                    "description": "15-128 printable characters; spaces are allowed. No composition requirements. The server rejects common or predictable passwords."
                   },
                   "display_name": {
                     "type": "string",
@@ -50,10 +50,10 @@
         },
         "responses": {
           "201": {
-            "description": "Account creato; il login inizializza i progressi"
+            "description": "Account created; login initializes game progress"
           },
           "400": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -75,7 +75,7 @@
             }
           },
           "409": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -97,7 +97,7 @@
             }
           },
           "429": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -122,7 +122,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "Secondi prima di ritentare il login."
+                "description": "Seconds to wait before retrying login."
               }
             }
           }
@@ -166,7 +166,7 @@
                         "writeOnly": true,
                         "minLength": 15,
                         "maxLength": 128,
-                        "description": "15-128 caratteri stampabili, spazi ammessi. Nessun obbligo di composizione. Password comuni o prevedibili rifiutate dal server."
+                        "description": "15-128 printable characters; spaces are allowed. No composition requirements. The server rejects common or predictable passwords."
                       },
                       "scope": {
                         "type": "string",
@@ -216,7 +216,7 @@
                         "writeOnly": true,
                         "minLength": 15,
                         "maxLength": 128,
-                        "description": "15-128 caratteri stampabili, spazi ammessi. Nessun obbligo di composizione. Password comuni o prevedibili rifiutate dal server."
+                        "description": "15-128 printable characters; spaces are allowed. No composition requirements. The server rejects common or predictable passwords."
                       },
                       "scope": {
                         "type": "string",
@@ -245,10 +245,10 @@
         },
         "responses": {
           "200": {
-            "description": "access_token JWT RS256, token_type Bearer, expires_in 300 e scope. Il password grant restituisce anche player_id."
+            "description": "Returns an RS256 JWT access_token, Bearer token_type, expires_in of 300 seconds, and scope. The password grant also returns player_id."
           },
           "400": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -270,7 +270,7 @@
             }
           },
           "401": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -295,12 +295,12 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "Challenge Bearer, oppure Basic per client_credentials non validi."
+                "description": "Bearer challenge, or Basic for invalid client_credentials."
               }
             }
           },
           "429": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -325,12 +325,12 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "Secondi prima di ritentare il login."
+                "description": "Seconds to wait before retrying login."
               }
             }
           },
           "503": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -352,17 +352,17 @@
             }
           }
         },
-        "description": "Password grant OAuth2 con credenziali username/password. Supporta anche client_credentials riservato a us06/us14 con HTTP Basic e segreto del servizio. JWT RS256 di 300 secondi; nessun ruolo scelto dal client e nessuna introspection."
+        "description": "OAuth2 password grant with username/password credentials. Also supports client_credentials reserved for us06/us14 with HTTP Basic and the service secret. RS256 JWTs expire after 300 seconds; clients cannot choose roles and tokens are not introspected."
       }
     },
     "/health": {
       "get": {
         "responses": {
           "200": {
-            "description": "Servizio pronto"
+            "description": "Service ready"
           },
           "503": {
-            "description": "In avvio"
+            "description": "Starting"
           }
         }
       }
@@ -373,7 +373,7 @@
       "serviceClient": {
         "type": "http",
         "scheme": "basic",
-        "description": "Credenziali tecniche us06/us14, soltanto per client_credentials."
+        "description": "Service credentials for us06/us14, used only with client_credentials."
       }
     }
   }

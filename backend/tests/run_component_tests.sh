@@ -27,4 +27,4 @@ for component in "${COMPONENTS[@]}"; do
     "${compose[@]}" down
 done
 
-echo 'Tutti i componenti sono passati.'
+echo 'All component suites passed.'

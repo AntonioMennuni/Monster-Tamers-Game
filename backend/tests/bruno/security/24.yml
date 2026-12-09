@@ -1,13 +1,13 @@
-# Scopo: Questa fixture ha solo minuscole e spazi: nessun numero, simbolo o maiuscola e obbligatorio.
-# Attesa: HTTP 201. Eseguire tutta la cartella security in ordine.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
 
-# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+# Name and position in the sequence: seq sets the request order.
 info:
   name: "Registrazione con frase di 15 caratteri"
   type: "http"
   seq: 24
 
-# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+# Request to send: {{...}} variables are replaced with values from the environment or sequence.
 http:
   method: "POST"
   url: "{{gatewayUrl}}/register"
@@ -22,7 +22,7 @@ http:
     type: "text"
     data: "{\"username\": \"phrase_{{runId}}\", \"password\": \"luna prato neve\"}"
 
-# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+# Assertions and scripts run by Bruno. An HTTP error is expected when it matches the expectation.
 runtime:
   assertions:
     -

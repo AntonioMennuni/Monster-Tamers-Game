@@ -1,5 +1,5 @@
-# Scopo: Il form OAuth2 deve produrre un JWT e il player ID assegnato dal server.
-# Attesa: HTTP 200. Eseguire nell'ordine della cartella.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
 {
   "info": {
     "name": "Login OAuth2 password grant",

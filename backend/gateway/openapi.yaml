@@ -3,7 +3,7 @@
   "info": {
     "title": "Monster Tamers gateway",
     "version": "2.0.0",
-    "description": "API HTTPS con verifica locale JWT RS256, ruoli, scope e controlli sugli input. Le operazioni sui progressi verificano la proprieta del giocatore; le API interne richiedono identita di servizio o amministrative."
+    "description": "HTTPS API with local JWT RS256 verification, roles, scopes, and input validation. Progress operations verify player ownership; internal APIs require service or administrative identities."
   },
   "servers": [
     {
@@ -17,7 +17,7 @@
         "operationId": "get__health",
         "responses": {
           "200": {
-            "description": "Servizio pronto",
+            "description": "Service ready",
             "content": {
               "application/json": {
                 "schema": {
@@ -185,7 +185,7 @@
             }
           },
           "401": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -210,12 +210,12 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "Challenge Bearer, oppure Basic per client_credentials non validi."
+                "description": "Bearer challenge, or Basic for invalid client_credentials."
               }
             }
           },
           "403": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -325,7 +325,7 @@
             }
           },
           "401": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -350,12 +350,12 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "Challenge Bearer, oppure Basic per client_credentials non validi."
+                "description": "Bearer challenge, or Basic for invalid client_credentials."
               }
             }
           },
           "403": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -469,7 +469,7 @@
             }
           },
           "401": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -494,12 +494,12 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "Challenge Bearer, oppure Basic per client_credentials non validi."
+                "description": "Bearer challenge, or Basic for invalid client_credentials."
               }
             }
           },
           "403": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -615,7 +615,7 @@
             }
           },
           "401": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -640,12 +640,12 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "Challenge Bearer, oppure Basic per client_credentials non validi."
+                "description": "Bearer challenge, or Basic for invalid client_credentials."
               }
             }
           },
           "403": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -777,7 +777,7 @@
             }
           },
           "401": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -802,12 +802,12 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "Challenge Bearer, oppure Basic per client_credentials non validi."
+                "description": "Bearer challenge, or Basic for invalid client_credentials."
               }
             }
           },
           "403": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -908,7 +908,7 @@
             }
           },
           "401": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -933,12 +933,12 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "Challenge Bearer, oppure Basic per client_credentials non validi."
+                "description": "Bearer challenge, or Basic for invalid client_credentials."
               }
             }
           },
           "403": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -1046,7 +1046,7 @@
             }
           },
           "401": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -1071,12 +1071,12 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "Challenge Bearer, oppure Basic per client_credentials non validi."
+                "description": "Bearer challenge, or Basic for invalid client_credentials."
               }
             }
           },
           "403": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -1216,7 +1216,7 @@
             }
           },
           "401": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -1241,12 +1241,12 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "Challenge Bearer, oppure Basic per client_credentials non validi."
+                "description": "Bearer challenge, or Basic for invalid client_credentials."
               }
             }
           },
           "403": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -1364,7 +1364,7 @@
             }
           },
           "401": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -1389,12 +1389,12 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "Challenge Bearer, oppure Basic per client_credentials non validi."
+                "description": "Bearer challenge, or Basic for invalid client_credentials."
               }
             }
           },
           "403": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -1523,7 +1523,7 @@
             }
           },
           "401": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -1548,12 +1548,12 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "Challenge Bearer, oppure Basic per client_credentials non validi."
+                "description": "Bearer challenge, or Basic for invalid client_credentials."
               }
             }
           },
           "403": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -1663,7 +1663,7 @@
             }
           },
           "401": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -1688,12 +1688,12 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "Challenge Bearer, oppure Basic per client_credentials non validi."
+                "description": "Bearer challenge, or Basic for invalid client_credentials."
               }
             }
           },
           "403": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -1821,7 +1821,7 @@
             }
           },
           "401": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -1846,12 +1846,12 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "Challenge Bearer, oppure Basic per client_credentials non validi."
+                "description": "Bearer challenge, or Basic for invalid client_credentials."
               }
             }
           },
           "403": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -1983,7 +1983,7 @@
             }
           },
           "401": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -2008,12 +2008,12 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "Challenge Bearer, oppure Basic per client_credentials non validi."
+                "description": "Bearer challenge, or Basic for invalid client_credentials."
               }
             }
           },
           "403": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -2049,7 +2049,7 @@
     },
     "/register": {
       "post": {
-        "summary": "Registra un account con ruolo player scelto dal server",
+        "summary": "Register an account with the player role assigned by the server",
         "security": [],
         "requestBody": {
           "required": true,
@@ -2072,7 +2072,7 @@
                     "minLength": 15,
                     "maxLength": 128,
                     "writeOnly": true,
-                    "description": "15-128 caratteri stampabili, spazi ammessi. Nessun obbligo di composizione. Password comuni o prevedibili rifiutate dal server."
+                    "description": "15-128 printable characters; spaces are allowed. No composition requirements. The server rejects common or predictable passwords."
                   },
                   "display_name": {
                     "type": "string",
@@ -2086,10 +2086,10 @@
         },
         "responses": {
           "201": {
-            "description": "Account creato; il login inizializza i progressi"
+            "description": "Account created; login initializes game progress"
           },
           "400": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -2111,7 +2111,7 @@
             }
           },
           "409": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -2133,7 +2133,7 @@
             }
           },
           "429": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -2158,7 +2158,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "Secondi prima di ritentare il login."
+                "description": "Seconds to wait before retrying login."
               }
             }
           }
@@ -2202,7 +2202,7 @@
                         "writeOnly": true,
                         "minLength": 15,
                         "maxLength": 128,
-                        "description": "15-128 caratteri stampabili, spazi ammessi. Nessun obbligo di composizione. Password comuni o prevedibili rifiutate dal server."
+                        "description": "15-128 printable characters; spaces are allowed. No composition requirements. The server rejects common or predictable passwords."
                       },
                       "scope": {
                         "type": "string",
@@ -2252,7 +2252,7 @@
                         "writeOnly": true,
                         "minLength": 15,
                         "maxLength": 128,
-                        "description": "15-128 caratteri stampabili, spazi ammessi. Nessun obbligo di composizione. Password comuni o prevedibili rifiutate dal server."
+                        "description": "15-128 printable characters; spaces are allowed. No composition requirements. The server rejects common or predictable passwords."
                       },
                       "scope": {
                         "type": "string",
@@ -2281,10 +2281,10 @@
         },
         "responses": {
           "200": {
-            "description": "access_token JWT RS256, token_type Bearer, expires_in 300 e scope. Il password grant restituisce anche player_id."
+            "description": "Returns an RS256 JWT access_token, Bearer token_type, expires_in of 300 seconds, and scope. The password grant also returns player_id."
           },
           "400": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -2306,7 +2306,7 @@
             }
           },
           "401": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -2331,12 +2331,12 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "Challenge Bearer, oppure Basic per client_credentials non validi."
+                "description": "Bearer challenge, or Basic for invalid client_credentials."
               }
             }
           },
           "429": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -2361,12 +2361,12 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "Secondi prima di ritentare il login."
+                "description": "Seconds to wait before retrying login."
               }
             }
           },
           "503": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -2388,18 +2388,18 @@
             }
           }
         },
-        "description": "Password grant OAuth2 con credenziali username/password. Supporta anche client_credentials riservato a us06/us14 con HTTP Basic e segreto del servizio. JWT RS256 di 300 secondi; nessun ruolo scelto dal client e nessuna introspection."
+        "description": "OAuth2 password grant with username/password credentials. Also supports client_credentials reserved for us06/us14 with HTTP Basic and the service secret. RS256 JWTs expire after 300 seconds; clients cannot choose roles and tokens are not introspected."
       }
     },
     "/api/v1/me": {
       "get": {
-        "summary": "Identita e ruoli ricavati dal JWT verificato",
+        "summary": "Identity and roles from the verified JWT",
         "responses": {
           "200": {
-            "description": "player_id e roles"
+            "description": "player_id and roles"
           },
           "401": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -2424,7 +2424,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "Challenge Bearer, oppure Basic per client_credentials non validi."
+                "description": "Bearer challenge, or Basic for invalid client_credentials."
               }
             }
           }
@@ -2638,7 +2638,7 @@
           "outcome"
         ],
         "additionalProperties": false,
-        "description": "Incontri invia l?esito verificato; Giocatori calcola autonomamente gli XP corrispondenti."
+        "description": "Encounters sends the verified outcome; Players independently calculates the corresponding XP."
       },
       "RewardInput": {
         "type": "object",
@@ -2791,7 +2791,7 @@
           },
           "xp_earned": {
             "type": "integer",
-            "description": "Presente dopo che Giocatori ha registrato gli XP; assente mentre l?incontro ? pending prima di tale passaggio."
+            "description": "Present after Players records XP; absent while the encounter is pending before that step."
           },
           "xp_after": {
             "type": "integer"
@@ -2947,7 +2947,7 @@
       },
       "EncounterXP": {
         "type": "object",
-        "description": "Cumulative XP credited by Giocatori for the completed encounter outcome.",
+        "description": "Cumulative XP credited by the Players service for the completed encounter outcome.",
         "properties": {
           "win": {
             "type": "integer",
@@ -3006,7 +3006,7 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT",
-        "description": "RS256, exp/iat/iss/aud verificati localmente; ruolo e proprieta controllati dal servizio."
+        "description": "RS256, exp/iat/iss/aud are verified locally; the service checks roles and ownership."
       },
       "oauth2": {
         "type": "oauth2",
@@ -3023,7 +3023,7 @@
       "serviceClient": {
         "type": "http",
         "scheme": "basic",
-        "description": "Credenziali tecniche us06/us14, soltanto per client_credentials."
+        "description": "Service credentials for us06/us14, used only with client_credentials."
       }
     }
   },

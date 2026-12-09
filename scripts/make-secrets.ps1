@@ -1,3 +1,4 @@
+# Generate local TLS certificates and service secrets without overwriting existing data keys by default.
 param([switch]$Force)
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path

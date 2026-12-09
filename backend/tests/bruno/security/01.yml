@@ -1,5 +1,5 @@
-# Scopo: Un account distinto evita che una prova dipenda dagli utenti creati in precedenza.
-# Attesa: HTTP 201. Eseguire nell'ordine della cartella.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
 {
   "info": {
     "name": "Registrazione giocatore",
@@ -31,7 +31,7 @@
     "scripts": [
       {
         "type": "before-request",
-        "code": "// Fixture nuova a ogni esecuzione, senza password reali.\nbru.setVar(\"runId\", String(Date.now())); bru.setVar(\"securityPassword\", \"Only-for-tests-\" + bru.getVar(\"runId\"));"
+        "code": "// Create a fresh fixture for each run; never use real passwords.\nbru.setVar(\"runId\", String(Date.now())); bru.setVar(\"securityPassword\", \"Only-for-tests-\" + bru.getVar(\"runId\"));"
       }
     ]
   }

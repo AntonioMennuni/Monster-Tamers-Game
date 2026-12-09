@@ -1,16 +1,16 @@
-# Scopo: Squadra oltre tre.
-# Attesa HTTP 400.
-# Destinatario: Gateway reale, con servizi e database reali.
-# L'errore generato da Incontri deve arrivare al client con codice e contenuto corretti.
-# Eseguire nell'ordine numerico della fase indicata nella guida.
+# Purpose: Verify the behavior covered by this test case.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
+# Run in the numeric order of the phase listed in the guide.
 
-# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+# Name and position in the sequence: seq sets the request order.
 info:
   name: "Squadra oltre tre"
   type: "http"
   seq: 19
 
-# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+# Request to send: {{...}} variables are replaced with values from the environment or sequence.
 http:
   method: "PUT"
   url: "{{gatewayUrl}}/api/v1/players/integration-player/team"
@@ -31,7 +31,7 @@ http:
       name: "Authorization"
       value: "Bearer {{accessToken}}"
 
-# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+# Assertions and scripts run by Bruno. An HTTP error is expected when it matches the expectation.
 runtime:
   assertions:
     -
@@ -46,6 +46,6 @@ runtime:
         expect(res.body.error).to.equal("invalid_team");
         });
 
-# Codifica correttamente l'URL prima dell'invio.
+# Encode the URL correctly before sending.
 settings:
   encodeUrl: true

@@ -1,18 +1,18 @@
-# Scopo: Tre comuni iniziali.
-# Attesa HTTP 201: il servizio restituisce la creazione o la ricevuta della stessa operazione.
-# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
-# Lo stub offre esattamente tre comuni distinti, tutti a 100. Salviamo un ID e la collezione iniziale
-# per i casi successivi.
-# Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
-# della stessa cartella.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
+# Target: the real microservice under test, reached directly without the Gateway.
+# This case behavior is covered by the request and its assertions.
+# for subsequent cases.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
 
-# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+# Name and position in the sequence: seq sets the request order.
 info:
   name: "Tre comuni iniziali"
   type: "http"
   seq: 4
 
-# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+# Request to send: {{...}} variables are replaced with values from the environment or sequence.
 http:
   method: "POST"
   url: "{{baseUrl}}/players/{{playerId}}/collection/initialize"
@@ -22,7 +22,7 @@ http:
       name: "Authorization"
       value: "Bearer {{accessToken}}"
 
-# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+# Assertions and scripts run by Bruno. An HTTP error is expected when it matches the expectation.
 runtime:
   assertions:
     -
@@ -34,19 +34,19 @@ runtime:
       type: "tests"
       code: |-
         test("Tre comuni iniziali", function () {
-        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
-        // Controlliamo anche quante risorse o chiamate sono presenti, non soltanto un singolo valore.
+// This case behavior is covered by the request and its assertions.
+// This case behavior is covered by the request and its assertions.
         expect(res.body.initialized).to.equal(true); expect(res.body.items).to.have.length(3);
-        // Set elimina i duplicati: la sua dimensione permette di verificare che gli ID siano distinti.
-        // map estrae i campi utili dalla lista per confrontarli con i valori attesi.
+// This case behavior is covered by the request and its assertions.
+// This case behavior is covered by the request and its assertions.
         expect(new Set(res.body.items.map(m=>m.id)).size).to.equal(3);
-        // every deve risultare true: la condizione deve valere per tutti gli elementi della lista.
+// This case behavior is covered by the request and its assertions.
         expect(res.body.items.every(m=>m.rarity === "comune")).to.equal(true);
-        // Conserviamo valori in memoria per le richieste successive, senza modificare gli ambienti sul disco.
-        // Serializziamo una copia del risultato: le risposte future saranno confrontate con questo snapshot.
+// This case behavior is covered by the request and its assertions.
+// This case behavior is covered by the request and its assertions.
         bru.setVar("ownedId",res.body.items[0].id); bru.setVar("starters",JSON.stringify(res.body.items));
         });
 
-# Codifica correttamente l'URL prima dell'invio.
+# Encode the URL correctly before sending.
 settings:
   encodeUrl: true

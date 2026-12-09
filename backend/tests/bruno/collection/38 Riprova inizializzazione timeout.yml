@@ -1,18 +1,18 @@
-# Scopo: Riprova inizializzazione timeout.
-# Attesa HTTP 201: il servizio restituisce la creazione o la ricevuta della stessa operazione.
-# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
-# Dopo il ripristino il servizio deve poter inizializzare davvero: il tentativo fallito non deve aver
-# lasciato una collezione parziale.
-# Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
-# della stessa cartella.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
+# Target: the real microservice under test, reached directly without the Gateway.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
 
-# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+# Name and position in the sequence: seq sets the request order.
 info:
   name: "Riprova inizializzazione timeout"
   type: "http"
   seq: 38
 
-# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+# Request to send: {{...}} variables are replaced with values from the environment or sequence.
 http:
   method: "POST"
   url: "{{baseUrl}}/players/{{playerId}}-timeout/collection/initialize"
@@ -22,7 +22,7 @@ http:
       name: "Authorization"
       value: "Bearer {{accessToken}}"
 
-# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+# Assertions and scripts run by Bruno. An HTTP error is expected when it matches the expectation.
 runtime:
   assertions:
     -
@@ -34,11 +34,11 @@ runtime:
       type: "tests"
       code: |-
         test("Riprova inizializzazione timeout", function () {
-        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
-        // Controlliamo anche quante risorse o chiamate sono presenti, non soltanto un singolo valore.
+// This case behavior is covered by the request and its assertions.
+// This case behavior is covered by the request and its assertions.
         expect(res.body.initialized).to.equal(true); expect(res.body.items).to.have.length(3);
         });
 
-# Codifica correttamente l'URL prima dell'invio.
+# Encode the URL correctly before sending.
 settings:
   encodeUrl: true

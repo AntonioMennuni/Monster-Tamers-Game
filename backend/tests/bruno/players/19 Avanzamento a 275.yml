@@ -1,16 +1,16 @@
-# Scopo: Avanzamento a 275.
-# Attesa HTTP 200: la richiesta viene gestita correttamente.
-# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
-# Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
-# della stessa cartella.
+# Purpose: Verify the behavior covered by this test case.
+# Expected HTTP 200: the request is handled successfully.
+# Target: the real microservice under test, reached directly without the Gateway.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
 
-# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+# Name and position in the sequence: seq sets the request order.
 info:
   name: "Avanzamento a 275"
   type: "http"
   seq: 19
 
-# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+# Request to send: {{...}} variables are replaced with values from the environment or sequence.
 http:
   method: "POST"
   url: "{{baseUrl}}/internal/players/{{playerId}}/xp"
@@ -27,7 +27,7 @@ http:
       name: "Authorization"
       value: "Bearer {{accessToken}}"
 
-# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+# Assertions and scripts run by Bruno. An HTTP error is expected when it matches the expectation.
 runtime:
   assertions:
     -
@@ -39,11 +39,11 @@ runtime:
       type: "tests"
       code: |-
         test("Avanzamento a 275", function () {
-        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
-        // Confronto completo del contenuto di liste o oggetti, compresi valori e ordine degli elementi.
+// This case behavior is covered by the request and its assertions.
+// This case behavior is covered by the request and its assertions.
         expect(res.body.xp_after).to.equal(275); expect(res.body.reward_thresholds).to.deep.equal([]);
         });
 
-# Codifica correttamente l'URL prima dell'invio.
+# Encode the URL correctly before sending.
 settings:
   encodeUrl: true

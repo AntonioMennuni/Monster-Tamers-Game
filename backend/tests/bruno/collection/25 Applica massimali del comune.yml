@@ -1,18 +1,18 @@
-# Scopo: Applica massimali del comune.
-# Attesa HTTP 200: la richiesta viene gestita correttamente.
-# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
-# Un incremento molto grande deve fermarsi ai limiti: forza 200, salute 300, velocita 150, resistenza
-# 500.
-# Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
-# della stessa cartella.
+# Purpose: Verify the behavior covered by this test case.
+# Expected HTTP 200: the request is handled successfully.
+# Target: the real microservice under test, reached directly without the Gateway.
+# A very large upgrade must stop at the stat caps:
+# strength 200, health 300, speed 150, endurance 500.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
 
-# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+# Name and position in the sequence: seq sets the request order.
 info:
   name: "Applica massimali del comune"
   type: "http"
   seq: 25
 
-# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+# Request to send: {{...}} variables are replaced with values from the environment or sequence.
 http:
   method: "POST"
   url: "{{baseUrl}}/internal/players/{{playerId}}/monsters/{{ownedId}}/upgrade"
@@ -29,7 +29,7 @@ http:
       name: "Authorization"
       value: "Bearer {{accessToken}}"
 
-# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+# Assertions and scripts run by Bruno. An HTTP error is expected when it matches the expectation.
 runtime:
   assertions:
     -
@@ -41,11 +41,11 @@ runtime:
       type: "tests"
       code: |-
         test("Applica massimali del comune", function () {
-        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
-        // Confronto completo del contenuto di liste o oggetti, compresi valori e ordine degli elementi.
+// This case behavior is covered by the request and its assertions.
+// This case behavior is covered by the request and its assertions.
         expect(res.body.stats).to.deep.equal({forza:200,salute:300,velocita:150,resistenza:500}); expect(res.body.maxed).to.equal(true);
         });
 
-# Codifica correttamente l'URL prima dell'invio.
+# Encode the URL correctly before sending.
 settings:
   encodeUrl: true

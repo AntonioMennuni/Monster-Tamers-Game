@@ -1,3 +1,4 @@
+# Implements the collection API and delegates catalog reads and collection rules to the service modules.
 import os
 import time
 
@@ -167,7 +168,7 @@ def initialize_collection(player_id):
         # Make initialization idempotent: repeated calls return the existing
         # collection without assigning another set of starter monsters.
 
-        #if the player already has a collection, 
+        # If the player already has a collection,
         # return it without creating a new one.
         if player_has_collection(player_id):
             return jsonify(
@@ -176,13 +177,13 @@ def initialize_collection(player_id):
                 items=get_collection(player_id),
             ), 200
 
-        #if the player does not have a collection,
-        # first fo all fetch the full catalog through US-10's internal REST endpoint 
+        # If the player does not have a collection,
+        # first fetch the full catalog through US-10's internal REST endpoint.
         catalog, failure = catalog_request("/monsters")
         if failure:
             return failure
-        # La selezione e separata dalla persistenza: possiamo verificare da sola
-        # la regola dei comuni e dei cataloghi troppo piccoli.
+        # Selection is separate from persistence, so the common-monster rule
+        # and behavior for undersized catalogs can be tested independently.
         try:
             selected = rules.select_starters(catalog.get("items"), INITIAL_COMMON_MONSTERS)
         except ValueError as exc:
@@ -275,5 +276,5 @@ if __name__ == "__main__":
             app.logger.warning("Waiting to initialize collection schema: %s", exc)
             time.sleep(2)
 
-    # Ascolto sulle interfacce interne del container; solo il Gateway pubblica la porta.
+    # Listen on the container's internal interfaces; only the Gateway publishes a port.
     app.run(host="0.0.0.0", port=5000, ssl_context=(TLS_CERT_FILE, TLS_KEY_FILE))  # nosec B104

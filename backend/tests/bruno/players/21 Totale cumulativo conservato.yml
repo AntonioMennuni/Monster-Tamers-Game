@@ -1,18 +1,18 @@
-# Scopo: Totale cumulativo conservato.
-# Attesa HTTP 200: la richiesta viene gestita correttamente.
-# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
-# Dopo gli accrediti gli XP restano 300 e la prossima soglia e 450; Giocatori non traccia lo stato di
+# This case behavior is covered by the request and its assertions.
+# Expected HTTP 200: the request is handled successfully.
+# Target: the real microservice under test, reached directly without the Gateway.
+# This case behavior is covered by the request and its assertions.
 # consegna dei premi.
-# Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
-# della stessa cartella.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
 
-# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+# Name and position in the sequence: seq sets the request order.
 info:
   name: "Totale cumulativo conservato"
   type: "http"
   seq: 21
 
-# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+# Request to send: {{...}} variables are replaced with values from the environment or sequence.
 http:
   method: "GET"
   url: "{{baseUrl}}/players/{{playerId}}"
@@ -22,7 +22,7 @@ http:
       name: "Authorization"
       value: "Bearer {{accessToken}}"
 
-# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+# Assertions and scripts run by Bruno. An HTTP error is expected when it matches the expectation.
 runtime:
   assertions:
     -
@@ -34,10 +34,10 @@ runtime:
       type: "tests"
       code: |-
         test("Totale cumulativo conservato", function () {
-        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
+// This case behavior is covered by the request and its assertions.
         expect(res.body.xp).to.equal(300); expect(res.body.next_reward_at).to.equal(450);
         });
 
-# Codifica correttamente l'URL prima dell'invio.
+# Encode the URL correctly before sending.
 settings:
   encodeUrl: true

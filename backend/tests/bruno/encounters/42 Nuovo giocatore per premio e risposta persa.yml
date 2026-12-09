@@ -1,19 +1,19 @@
-# Scopo: Nuovo giocatore per premio e risposta persa.
-# Attesa HTTP 200: la richiesta viene gestita correttamente.
-# Destinatario: stub di prova. Questa richiesta prepara lo scenario o osserva le chiamate e gli
+# This case behavior is covered by the request and its assertions.
+# Expected HTTP 200: the request is handled successfully.
+# This case behavior is covered by the request and its assertions.
 # effetti simulati.
-# Si azzera soltanto la memoria dello stub; il database del componente rimane separato e non viene
+# This case behavior is covered by the request and its assertions.
 # cancellato.
-# Preparazione: viene generato un playerId nuovo in memoria, riutilizzato dalle richieste successive
-# della sequenza.
+# Setup: a new playerId is generated in memory and reused by subsequent requests
+# in the sequence.
 
-# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+# Name and position in the sequence: seq sets the request order.
 info:
   name: "Nuovo giocatore per premio e risposta persa"
   type: "http"
   seq: 42
 
-# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+# Request to send: {{...}} variables are replaced with values from the environment or sequence.
 http:
   method: "POST"
   url: "{{stubUrl}}/__reset"
@@ -23,7 +23,7 @@ http:
       name: "Authorization"
       value: "Bearer {{accessToken}}"
 
-# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+# Assertions and scripts run by Bruno. An HTTP error is expected when it matches the expectation.
 runtime:
   assertions:
     -
@@ -34,17 +34,17 @@ runtime:
     -
       type: "before-request"
       code: |-
-        // Preparazione delle variabili prima dell'invio della richiesta.
-        // Conserviamo valori in memoria per le richieste successive, senza modificare gli ambienti sul disco.
+// This case behavior is covered by the request and its assertions.
+// This case behavior is covered by the request and its assertions.
         bru.setVar("playerId", "component-" + Date.now() + "-" + Math.random().toString(16).slice(2, 9));
     -
       type: "tests"
       code: |-
         test("Nuovo giocatore per premio e risposta persa", function () {
-        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
+// This case behavior is covered by the request and its assertions.
         expect(res.body.calls).to.equal(0);
         });
 
-# Codifica correttamente l'URL prima dell'invio.
+# Encode the URL correctly before sending.
 settings:
   encodeUrl: true

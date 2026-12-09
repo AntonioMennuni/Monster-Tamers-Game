@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Lo stesso generatore e usato su Linux e in CI; non ruota le chiavi dei dati.
+# Use the same generator on Linux and in CI; this script does not rotate data-encryption keys.
 set -eu
 ROOT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 cd "$ROOT_DIR"

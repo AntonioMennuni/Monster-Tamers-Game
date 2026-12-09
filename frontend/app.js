@@ -1,9 +1,10 @@
 /*
  * Presentational frontend only. Gameplay rules, ownership, authentication,
  * persistence, encounter outcomes, XP and rewards belong to backend services.
- * API calls will use the Gateway and the session token set by auth.js.
+ * API calls use the Gateway and the bearer token stored by auth.js.
  */
 const AUTH_TOKEN_KEY = "monsterTamerAccessToken";
+// Require the access token saved by the login page before rendering any game data.
 if (!sessionStorage.getItem(AUTH_TOKEN_KEY)) window.location.replace("index.html");
 let playerMonsters = [];
 

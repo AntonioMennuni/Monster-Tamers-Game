@@ -1,16 +1,16 @@
-# Scopo: Controlla effetti in Collezione integration-winner.
-# Attesa HTTP 200.
-# Destinatario: Gateway reale, con servizi e database reali.
-# Verifica incrementi, massimali, nuovi premi e assenza di duplicati nel database di Collezione.
-# Eseguire nell'ordine numerico della fase indicata nella guida.
+# This case behavior is covered by the request and its assertions.
+# Expected HTTP 200.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
+# Run in the numeric order of the phase listed in the guide.
 
-# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+# Name and position in the sequence: seq sets the request order.
 info:
   name: "Controlla effetti in Collezione integration-winner"
   type: "http"
   seq: 35
 
-# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+# Request to send: {{...}} variables are replaced with values from the environment or sequence.
 http:
   method: "GET"
   url: "{{gatewayUrl}}/api/v1/players/integration-winner/collection"
@@ -20,7 +20,7 @@ http:
       name: "Authorization"
       value: "Bearer {{accessToken}}"
 
-# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+# Assertions and scripts run by Bruno. An HTTP error is expected when it matches the expectation.
 runtime:
   assertions:
     -
@@ -42,7 +42,7 @@ runtime:
           raro:{forza:400,salute:500,velocita:320,resistenza:750},
           epico:{forza:600,salute:750,velocita:500,resistenza:1000}
         };
-        // Partiamo dagli snapshot PRIMA dell'incontro: anche dopo un recupero l'incremento deve comparire una sola volta.
+// This case behavior is covered by the request and its assertions.
         for (const previous of before) {
           const actual = res.body.items.find(m => m.id === previous.id);
           const upgrade = encounter.upgrades.find(u => u.monster_id === previous.id);
@@ -57,6 +57,6 @@ runtime:
         bru.setVar("collectionAfter", JSON.stringify(res.body.items));
         });
 
-# Codifica correttamente l'URL prima dell'invio.
+# Encode the URL correctly before sending.
 settings:
   encodeUrl: true

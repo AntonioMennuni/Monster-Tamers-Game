@@ -1,5 +1,5 @@
-# Scopo: Il server fissa RS256: alg none non deve disattivare la verifica della firma.
-# Attesa: HTTP 401. Eseguire nell'ordine della cartella.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
 {
   "info": {
     "name": "Token alg none falsificato",

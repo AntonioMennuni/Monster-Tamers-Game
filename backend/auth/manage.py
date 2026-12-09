@@ -1,4 +1,5 @@
-"""Crea account amministrativi/fixture dalla CLI; la password arriva da stdin."""
+# Create administrative or fixture accounts through the CLI; read the password from stdin.
+# CLI utility for creating Auth accounts; passwords are read from stdin to avoid shell arguments.
 import argparse
 import sys
 import uuid
@@ -9,6 +10,7 @@ from passwords import hash_password
 
 
 def main():
+    # Validate account input before initializing the database or writing a record.
     parser = argparse.ArgumentParser()
     parser.add_argument("username")
     parser.add_argument("--role", choices=["player", "viewer", "admin"], default="player")
@@ -22,6 +24,7 @@ def main():
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", player_id):
         parser.error("Invalid player ID")
     db.initialize()
+    # Preserve existing credentials if the username is already registered.
     if db.get_user(args.username) is not None:
         print("Account already exists; credentials preserved")
         return

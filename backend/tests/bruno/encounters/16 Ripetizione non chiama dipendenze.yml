@@ -1,19 +1,19 @@
-# Scopo: Ripetizione non chiama dipendenze.
-# Attesa HTTP 200: la richiesta viene gestita correttamente.
-# Destinatario: stub di prova. Questa richiesta prepara lo scenario o osserva le chiamate e gli
+# Purpose: Verify the behavior covered by this test case.
+# Expected HTTP 200: the request is handled successfully.
+# This case behavior is covered by the request and its assertions.
 # effetti simulati.
-# Il risultato completato e gia nel database di Incontri: il numero di chiamate allo stub deve restare
+# This case behavior is covered by the request and its assertions.
 # invariato.
-# Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
-# della stessa cartella.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
 
-# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+# Name and position in the sequence: seq sets the request order.
 info:
   name: "Ripetizione non chiama dipendenze"
   type: "http"
   seq: 16
 
-# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+# Request to send: {{...}} variables are replaced with values from the environment or sequence.
 http:
   method: "GET"
   url: "{{stubUrl}}/__calls"
@@ -23,7 +23,7 @@ http:
       name: "Authorization"
       value: "Bearer {{accessToken}}"
 
-# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+# Assertions and scripts run by Bruno. An HTTP error is expected when it matches the expectation.
 runtime:
   assertions:
     -
@@ -35,11 +35,11 @@ runtime:
       type: "tests"
       code: |-
         test("Ripetizione non chiama dipendenze", function () {
-        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
-        // Controlliamo anche quante risorse o chiamate sono presenti, non soltanto un singolo valore.
+// This case behavior is covered by the request and its assertions.
+// This case behavior is covered by the request and its assertions.
         expect(res.body).to.have.length(bru.getVar("callCount"));
         });
 
-# Codifica correttamente l'URL prima dell'invio.
+# Encode the URL correctly before sending.
 settings:
   encodeUrl: true

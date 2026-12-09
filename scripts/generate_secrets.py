@@ -80,7 +80,7 @@ def generate(out, rotate_tls=False):
     production = key_pair(out, "jwt")
     component = key_pair(out, "component-jwt")
     now = int(time.time())
-    # Solo i componenti isolati usano questa coppia RSA; la produzione non la accetta.
+    # Only isolated components use this RSA pair; production does not accept it.
     claims = {"iss": "monster-tamers-auth", "aud": "monster-tamers-api", "sub": "component-admin",
               "iat": now, "exp": now + 7200, "roles": ["admin"], "scope": "catalog:read game:play"}
     data = b64(json.dumps({"alg": "RS256", "typ": "JWT"}).encode()) + b"." + b64(json.dumps(claims).encode())
@@ -91,8 +91,8 @@ def generate(out, rotate_tls=False):
     expired_signature = production.sign(expired_data, padding.PKCS1v15(), hashes.SHA256())
     (out / "expired-token").write_bytes(expired_data + b"." + b64(expired_signature) + b"\n")
     (out / "ca-bundle.pem").write_bytes(b"".join((out / name / "server.crt").read_bytes() for name in SERVICES))
-    # In questo ambiente locale i secret file devono essere leggibili dai diversi UID.
-    # Non sono inseriti nelle immagini o in Git; sul PC vanno protetti con ACL/cartella privata.
+    # In this local environment, secret files must be readable by the different UIDs.
+    # They are not included in images or Git; protect them on the host with ACLs/private folders.
     for path in out.rglob("*"):
         if path.is_file() and path.name.lower() != "desktop.ini":os.chmod(path, 0o644)
     print("Certificates, encryption keys and credentials ready; existing data keys preserved")

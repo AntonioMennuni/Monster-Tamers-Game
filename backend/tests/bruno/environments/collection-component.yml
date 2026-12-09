@@ -1,5 +1,5 @@
-# Ambiente per Bruno GUI sul computer: usa le porte pubblicate soltanto dal progetto di prova.
-# baseUrl indica il servizio reale; stubUrl, se presente, indica il suo sostituto HTTP controllabile.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
 name: "collection-component"
 variables:
   -

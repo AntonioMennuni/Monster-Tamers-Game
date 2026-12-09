@@ -1,5 +1,5 @@
-# Scopo: Un giocatore puo richiedere un token limitato alla sola lettura del catalogo.
-# Attesa: HTTP 200. Eseguire nell'ordine della cartella.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
 {
   "info": {
     "name": "Login con scope limitato",

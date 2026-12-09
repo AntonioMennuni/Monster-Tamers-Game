@@ -1,5 +1,5 @@
-# Ambiente del runner Docker: usa i nomi dei container nella rete isolata del componente.
-# baseUrl indica il servizio reale; stubUrl, se presente, indica il suo sostituto HTTP controllabile.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
 name: "players-docker"
 variables:
   -

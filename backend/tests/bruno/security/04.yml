@@ -1,5 +1,5 @@
-# Scopo: La rete e il percorso corretti non autorizzano una richiesta senza bearer.
-# Attesa: HTTP 401. Eseguire nell'ordine della cartella.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
 {
   "info": {
     "name": "Accesso senza token",

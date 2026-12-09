@@ -1,4 +1,4 @@
-"""Prepara trenta account reali attraverso il solo Gateway HTTPS."""
+# Prepare thirty real accounts through the HTTPS Gateway only.
 import json
 import hashlib
 import hmac
@@ -10,7 +10,7 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 GATEWAY = os.environ.get("GATEWAY_URL", "https://api-gateway:8000").rstrip("/")
-# Una configurazione errata non deve inviare password su HTTP o su file locali.
+# A bad configuration must not send passwords over HTTP or write them to local files.
 _target = urlsplit(GATEWAY)
 if _target.scheme != "https" or not _target.hostname or _target.username or _target.password or _target.query or _target.fragment:
     raise RuntimeError("GATEWAY_URL must be an HTTPS origin without credentials")
@@ -19,11 +19,11 @@ CONTEXT = ssl.create_default_context(cafile=os.environ.get("TLS_CA_BUNDLE", "/ru
 
 
 def call(method, path, body=None, token=None, form=False):
-    """Un errore di preparazione interrompe il test, invece di produrre utenti incompleti."""
+    # A setup error stops the test instead of producing incomplete users.
     data = (urlencode(body).encode() if form else json.dumps(body).encode()) if body is not None else None
     headers = {"Content-Type":"application/x-www-form-urlencoded" if form else "application/json"}
     if token:headers["Authorization"]="Bearer "+token
-    # GATEWAY e verificato HTTPS sopra; path e definito dalla nostra fixture.
+    # GATEWAY uses the HTTPS URL verified above; path is defined by our fixture.
     with urlopen(Request(GATEWAY+path,data=data,method=method,headers=headers),context=CONTEXT,timeout=30) as response:  # nosec B310
         return json.load(response)
 
@@ -35,7 +35,7 @@ def main():
     accounts = []
     for index in range(30):
         username = f"locust_{run}_{index:02d}"
-        # La fixture non conserva password: le ricostruiamo con una chiave di test segreta.
+    # The fixture does not store passwords; recreate them with a secret test key.
         key = Path("/run/secrets/load-password-key").read_bytes().strip()
         password = hmac.new(key, username.encode(), hashlib.sha256).hexdigest()
         created = call("POST", "/register", {"username":username,"password":password})

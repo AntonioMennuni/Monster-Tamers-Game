@@ -30,10 +30,10 @@ cleanup() {
         compose logs --tail 20 auth api-gateway || true
     fi
     if ((status == 0 && KEEP_RUNNING == 1)); then
-        echo 'Ambiente di sicurezza mantenuto; per rimuoverlo eseguire docker compose down --volumes --remove-orphans.'
+        echo 'Security environment kept; remove it with docker compose down --volumes --remove-orphans.'
     else
         compose down --volumes --remove-orphans || {
-            echo 'Pulizia dell’ambiente di sicurezza non riuscita.' >&2
+            echo 'Failed to clean up the security environment.' >&2
             if ((status == 0)); then status=1; fi
         }
     fi
@@ -50,4 +50,4 @@ cat "$ROOT_DIR/backend/secrets/test-admin-password" |
     compose exec -T auth python manage.py security-admin --role admin --player-id security-admin
 
 compose --profile tests run -T --rm --no-deps runner
-echo 'Tutte le prove Bruno di sicurezza sono passate.'
+        echo 'All Bruno security checks passed.'

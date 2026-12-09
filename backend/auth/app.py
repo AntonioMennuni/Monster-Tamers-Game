@@ -1,4 +1,4 @@
-"""Authorization server del progetto: ROPC OAuth2, RS256, TLS e registrazione."""
+# Auth service: OAuth2 password and client-credentials grants, RS256, TLS, and registration.
 import os
 import re
 import threading
@@ -20,22 +20,25 @@ from common.audit import audit
 from common.secrets import read_secret
 
 app = Flask(__name__)
+# Install shared request validation and JWT authorization for Auth endpoints.
 security.install(app, "auth")
 USERNAME = re.compile(r"^[A-Za-z0-9_.-]{3,32}$")
+# Keep readiness false until the database schema has been initialized successfully.
 READY = False
+# Track authentication attempts per client address within a rolling time window.
 WINDOW = 60
 _attempts = defaultdict(deque)
 _attempt_lock = threading.Lock()
 
 
 def valid_credentials(username, password):
-    "Applica lo stesso formato alle credenziali di registrazione, login e CLI."
+    # Apply the same username and password policy to registration, login, and CLI use.
     return (isinstance(username, str) and USERNAME.fullmatch(username)
             and password_policy_error(password, username) is None)
 
 
 def issue_token(subject, roles, scope="catalog:read game:play"):
-    "Firma con la sola chiave privata di Auth; issuer, audience e durata sono fissi."
+    # Sign a short-lived access token with Auth's private key and fixed issuer/audience.
     now = int(time.time())
     payload = {"iss": security.ISSUER, "aud": security.AUDIENCE, "sub": subject,
                "roles": roles, "scope": scope, "iat": now, "exp": now + 300, "jti": str(uuid.uuid4())}
@@ -44,7 +47,8 @@ def issue_token(subject, roles, scope="catalog:read game:play"):
 
 
 def provision(user):
-    # Chiamate idempotenti: un guasto lascia l'account disponibile per il prossimo login.
+    # Provision the player profile and initial collection through their owning services.
+    # If provisioning fails, the account remains available for a later login retry.
     token = issue_token("auth", ["service:auth"])
     headers = {"Authorization": "Bearer " + token}
     ca = os.environ.get("TLS_CA_BUNDLE", "/run/secrets/ca-bundle.pem")
@@ -60,7 +64,7 @@ def provision(user):
 
 
 def rate_limit():
-    # Limite locale e memoria limitata: la CLI di provisioning non usa questa route.
+    # Enforce a bounded in-memory limit for HTTP authentication requests; the CLI bypasses it.
     now = time.monotonic()
     identity = request.remote_addr or "unknown"
     with _attempt_lock:
@@ -81,6 +85,7 @@ def rate_limit():
 
 @app.before_request
 def throttle_credentials():
+    # Apply throttling only to the public login and registration routes.
     if request.endpoint in {"login", "register"} and rate_limit():
         response = security.deny(429, "too_many_requests", "Retry authentication later")
         response.headers["Retry-After"] = "60"
@@ -91,43 +96,45 @@ def throttle_credentials():
 
 @app.errorhandler(mysql.connector.Error)
 def unavailable(_error):
+    # Avoid exposing database diagnostics to unauthenticated clients.
     return security.deny(503, "auth_unavailable", "Authentication is temporarily unavailable")
 
 
 @app.get("/health")
 def health():
+    # Report starting until the service has completed database initialization.
     return jsonify(status="ok" if READY else "starting"), 200 if READY else 503
 
 
 @app.post("/register")
 def register():
-    "Accetta soltanto campi previsti e assegna il ruolo player sul server."
+    # Validate the registration payload and assign the player role on the server.
     body = request.get_json(silent=True)
     if not isinstance(body, dict) or set(body) - {"username", "password", "display_name"} or not {"username", "password"} <= set(body):
         return security.deny(400, "invalid_request", "Expected username, password and optional display_name")
     username, password = body["username"], body["password"]
     name = body.get("display_name", username)
     if not isinstance(username, str) or not USERNAME.fullmatch(username):
-        return security.deny(400, "invalid_request", "Username: usa 3-32 caratteri tra lettere ASCII, numeri, _, . e -.")
-    # Spieghiamo la regola prima di creare l'account, senza conservare la password.
+        return security.deny(400, "invalid_request", "Username must contain 3-32 ASCII letters, digits, _, . or -.")
+    # Validate the password before account creation; never persist the submitted plaintext value.
     policy_error = password_policy_error(password, username)
     if policy_error:
         return security.deny(400, "invalid_request", policy_error)
     if not isinstance(name, str) or not name.strip() or not 1 <= len(name) <= 80 or not name.isprintable():
-        return security.deny(400, "invalid_request", "Il nome deve contenere da 1 a 80 caratteri stampabili.")
+        return security.deny(400, "invalid_request", "Display name must contain 1-80 printable characters.")
     player_id = str(uuid.uuid4())
     try:
-        # I ruoli sono scelti dal server: il body non puo elevare i privilegi.
+        # Roles are server-assigned so a client cannot grant itself elevated privileges.
         db.create_user(player_id, username, hash_password(password), ["player"], name)
     except mysql.connector.IntegrityError:
         return security.deny(409, "registration_unavailable", "Registration cannot be completed with these credentials")
     audit("registration", "success", user=player_id)
-    # La preparazione del gioco avviene al login; nessun esito arbitrario dal client.
+    # Game provisioning runs during login; the client cannot declare provisioning successful.
     return jsonify(player_id=player_id, registered=True), 201
 
 
 def invalid_client():
-    """Il client di servizio usa HTTP Basic: il challenge deve indicare lo stesso schema."""
+    # Return a standards-compliant Basic challenge for invalid service credentials.
     response = security.deny(401, "invalid_client", "Invalid client credentials")
     response.headers["WWW-Authenticate"] = 'Basic realm="monster-tamers-services"'
     return response
@@ -135,12 +142,13 @@ def invalid_client():
 
 @app.post("/token")
 def login():
-    "Distingue password grant e client_credentials senza accettare ruoli dal client."
+    # Handle player password grants and service client-credentials grants.
     body = request.get_json(silent=True) if request.is_json else request.form.to_dict()
     if not isinstance(body, dict):
         return security.deny(400, "invalid_request", "Expected an OAuth2 form")
     grant = body.get("grant_type")
     if grant == "client_credentials":
+        # Service identities are restricted to the explicitly configured internal callers.
         if set(body) - {"grant_type"}:
             return security.deny(400, "invalid_request", "Unsupported client parameters")
         credentials = request.authorization
@@ -159,6 +167,7 @@ def login():
     if set(body) - {"grant_type", "username", "password", "scope"}:
         return security.deny(400, "invalid_request", "Unsupported token parameters")
     username, password = body.get("username"), body.get("password")
+    # Check a dummy hash for unknown usernames to reduce account-enumeration timing differences.
     if not valid_credentials(username, password):
         return security.deny(400, "invalid_request", "Invalid credential format")
     user = db.get_user(username)
@@ -174,6 +183,7 @@ def login():
     if requested - allowed_scopes:
         return security.deny(400, "invalid_scope", "Requested scope is not allowed")
     try:
+        # Ensure game resources exist before issuing a player token after registration or login.
         if "player" in user["roles"] or "admin" in user["roles"]:
             provision(user)
     except requests.RequestException:
@@ -186,9 +196,10 @@ def login():
 
 
 if __name__ == "__main__":
+    # Initialize the Auth database before accepting HTTPS requests inside the Docker network.
     db.initialize()
     READY = True
-    # Ascolto sulle interfacce interne del container; solo il Gateway pubblica la porta.
+    # Listen on the container network; only the API Gateway publishes a host port.
     app.run(host="0.0.0.0", port=5000,  # nosec B104
             ssl_context=(os.environ.get("TLS_CERT_FILE", "/run/secrets/server.crt"),
                          os.environ.get("TLS_KEY_FILE", "/run/secrets/server.key")))

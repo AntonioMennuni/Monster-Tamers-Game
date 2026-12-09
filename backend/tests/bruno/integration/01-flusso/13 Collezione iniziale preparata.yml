@@ -1,17 +1,17 @@
-# Scopo: Collezione iniziale preparata.
-# Attesa HTTP 200.
-# Destinatario: Gateway reale, con servizi e database reali.
-# Il servizio prepare crea esplicitamente profilo e collezione iniziale tramite le API interne prima
+# This case behavior is covered by the request and its assertions.
+# Expected HTTP 200.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
 # che inizi la suite.
-# Eseguire nell'ordine numerico della fase indicata nella guida.
+# Run in the numeric order of the phase listed in the guide.
 
-# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+# Name and position in the sequence: seq sets the request order.
 info:
   name: "Collezione iniziale preparata"
   type: "http"
   seq: 13
 
-# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+# Request to send: {{...}} variables are replaced with values from the environment or sequence.
 http:
   method: "GET"
   url: "{{gatewayUrl}}/api/v1/players/integration-player/collection"
@@ -21,7 +21,7 @@ http:
       name: "Authorization"
       value: "Bearer {{accessToken}}"
 
-# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+# Assertions and scripts run by Bruno. An HTTP error is expected when it matches the expectation.
 runtime:
   assertions:
     -
@@ -42,6 +42,6 @@ runtime:
         bru.setVar("notOwned", catalog.find(m => !res.body.items.some(owned => owned.id === m.id)).id);
         });
 
-# Codifica correttamente l'URL prima dell'invio.
+# Encode the URL correctly before sending.
 settings:
   encodeUrl: true

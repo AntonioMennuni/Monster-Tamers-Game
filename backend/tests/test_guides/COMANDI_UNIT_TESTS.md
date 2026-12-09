@@ -1,26 +1,25 @@
-# Comandi per gli unit test
+# Unit test commands
 
-Eseguire i comandi PowerShell dalla cartella principale `lab_project`.
-Questa guida descrive esclusivamente gli unit test eseguiti con pytest. Per i test di componente Bruno consultare [COMANDI_COMPONENT_TESTS.md](COMANDI_COMPONENT_TESTS.md); per i test di integrazione dei servizi reali tramite Gateway consultare [COMANDI_INTEGRATION_TESTS.md](COMANDI_INTEGRATION_TESTS.md).
+Run PowerShell commands from the `lab_project` root. This guide covers only
+pytest unit tests. For Bruno component or real-service integration tests, see
+[COMANDI_COMPONENT_TESTS.md](COMANDI_COMPONENT_TESTS.md) and
+[COMANDI_INTEGRATION_TESTS.md](COMANDI_INTEGRATION_TESTS.md).
 
+## Security in the suite
 
-## Sicurezza nella suite
+Fixtures create temporary keys and signed tokens. Gameplay requests use a valid
+bearer token; dedicated cases remove or alter it to verify rejections. Coverage
+includes authentication, roles, ownership, scopes, expiration, hostile input,
+encryption, integrity, and auditing without secrets. Security checks are not
+disabled to make older cases pass.
 
-Le fixture creano chiavi effimere e token firmati per i test. Le richieste dei
-casi di gioco hanno un bearer valido; i casi dedicati rimuovono o alterano il
-token per verificare i rifiuti. Sono coperti autenticazione, ruoli, proprieta,
-scope, scadenza, input ostili, cifratura, integrita e audit senza segreti.
-Non si disabilitano i controlli di sicurezza per far passare i vecchi casi.
+## Run the complete suite
 
+Python 3.12 or later and pytest are required. Create a virtual environment and
+install the dependencies. Docker Desktop is not needed; networking and database
+access are replaced with in-memory fakes.
 
-## Esecuzione completa
-
-Richiedono Python 3.12 o successivo e pytest. Crea l'ambiente virtuale e installa le dipendenze.
-
-Esegui i comandi dalla cartella principale `lab_project`.
-Docker Desktop non serve per questa suite: rete e database sono sostituiti in memoria.
-
-Su windows:
+### Windows
 
 ```powershell
 $unitEnv = Join-Path $env:TEMP "MonsterTamers-unit-tests"
@@ -28,107 +27,103 @@ python -m venv $unitEnv
 $unitPython = Join-Path $unitEnv "Scripts/python.exe"
 & $unitPython -m pip install -r backend/tests/requirements-unit.txt
 ```
-per la creazione dell'ambiente virtuale e l'installazione dei requirements.
+
+Run all unit tests:
 
 ```powershell
 & $unitPython -B -m pytest backend/tests/unit -v --tb=line
 ```
-per l'esecuzione di tutti gli unit test.
 
-Su Linux:
+### Linux
 
 ```bash
-python3 --version  # Python 3.12 o successivo
+python3 --version  # Python 3.12 or later
 python3 -m venv .venv-tests
 .venv-tests/bin/python -m pip install -r backend/tests/requirements-unit.txt
 .venv-tests/bin/python -B -m pytest backend/tests/unit -v --tb=line
 ```
 
-Per esportare un report JUnit XML:
+To export a JUnit XML report:
 
 ```bash
 mkdir -p tmp
 .venv-tests/bin/python -B -m pytest backend/tests/unit -q --tb=line --junitxml=tmp/unit-results.xml
 ```
 
+## Coverage
 
-### Cosa coprono gli unit test
-
-| File in `backend/tests/unit` | Casi | Verifiche principali |
+| File in `backend/tests/unit` | Cases | Main checks |
 |---|---:|---|
-| `test_game_rules.py` | 47 | Punteggi e arrotondamenti, squadre, esiti, XP, incrementi per rarità, premi e matchmaking: limiti del 25% in 1v1/2v2/3v3, arrotondamento della soglia, totale di squadra e fallback alle squadre più vicine. |
-| `test_players_rules.py` | 59 | ID e nomi, conversione esito/XP posseduta da Giocatori, soglie, totale cumulativo e ricevute degli accrediti passati. |
-| `test_collection_rules.py` | 54 | ID delle operazioni, importi, massimali delle tre rarità, impronte delle richieste e tre comuni iniziali. |
-| `test_catalog.py` | 34 | Parser, BOM, 40 mostri e distribuzione 22/12/6, ID e statistiche storiche invariati, nomi e metadati dei club, 40 JPEG reali, fallback SVG e 404. |
-| `test_gateway.py` | 31 | Scelta del servizio e del metodo, inoltro dei dati, Content-Type, errori, header per il frontend e preflight. |
-| `test_http_helpers.py` | 34 | Campi JSON richiesti, contenuti delle RPC, errori delle dipendenze, timeout e risposte non valide. |
-| `test_effect_receipts.py` | 18 | Ricevute singole e batch, atomicità, conflitti, commit/rollback e indisponibilità del database di Collezione. |
-| `test_encounter_recovery.py` | 13 | Checkpoint prima della consegna, errori in ogni fase, recupero dello stesso premio e stati 200/201/202. |
-| `test_service_actions.py` | 34 | Collegamento fra regole e operazioni: niente scritture sui replay, premi e incrementi validi, paginazione e readiness. |
-| `test_password_policy.py` | 33 | Limiti 15/128, passphrase senza obblighi di composizione, blocklist, ripetizioni, username, input non validi, rifiuto prima delle scritture e hash senza taglio degli spazi. |
-| `test_security.py` | 93 | Autenticazione, JWT, ruoli, scope, proprietà, input ostili, cifratura e audit. |
-| `test_tls_configuration.py` | 5 | Verifica CA e hostname nelle connessioni ai database. |
-| `test_transactions.py` | 8 | Commit, rollback, chiusure, lock del giocatore occupato e rilascio del lock anche dopo un errore. |
+| `test_game_rules.py` | 47 | Scores and rounding, teams, outcomes, XP, rarity upgrades, rewards, and matchmaking: 25% limits in 1v1/2v2/3v3, threshold rounding, team totals, and closest-team fallback. |
+| `test_players_rules.py` | 59 | IDs and names, outcome-to-XP mapping, thresholds, cumulative totals, and receipts for prior credits. |
+| `test_collection_rules.py` | 54 | Operation IDs, amounts, rarity caps, request fingerprints, and three common starters. |
+| `test_catalog.py` | 34 | Parser, BOM, 40 monsters and 22/12/6 distribution, stable IDs and stats, club metadata, 40 JPEGs, SVG fallback, and 404. |
+| `test_gateway.py` | 31 | Service and method selection, forwarding, Content-Type, errors, frontend headers, and preflight. |
+| `test_http_helpers.py` | 34 | Required JSON fields, RPC bodies, dependency errors, timeouts, and invalid responses. |
+| `test_effect_receipts.py` | 18 | Single and batch receipts, atomicity, conflicts, commit/rollback, and Collection database outages. |
+| `test_encounter_recovery.py` | 13 | Checkpoints before delivery, errors at each phase, same-reward recovery, and 200/201/202 states. |
+| `test_service_actions.py` | 34 | Rules-to-operation wiring, replay write suppression, rewards, upgrades, pagination, and readiness. |
+| `test_password_policy.py` | 33 | 15/128 limits, passphrases, blocklist, repetition, username matching, invalid input, pre-write rejection, and whitespace-preserving hashes. |
+| `test_security.py` | 93 | Authentication, JWT, roles, scopes, ownership, hostile input, encryption, and audit. |
+| `test_tls_configuration.py` | 5 | CA and hostname verification for database connections. |
+| `test_transactions.py` | 8 | Commit, rollback, cleanup, busy-player locks, and lock release after errors. |
 
-`test_security.py` copre autenticazione, claim JWT, ruoli, scope, proprietà dei dati,
-input ostili, password, cifratura e audit. `test_tls_configuration.py` verifica la
-configurazione TLS dei collegamenti ai database. I controlli TLS con servizi e database
-reali sono descritti nelle guide di componente e integrazione.
+`test_security.py` also covers JWT claims and password handling. TLS behavior
+with real services and databases is covered by the component and integration
+guides.
 
-Le attese derivano dalle regole del progetto e dai contratti API, con risultati
-numerici stabiliti prima della chiamata. I test del matchmaking controllano i confini
-del 25% (inclusi gli estremi), l'arrotondamento half-up, il calcolo sul totale del team
-in 1v1, 2v2 e 3v3, e il fallback quando non esistono squadre nella fascia. Sostituiscono `RNG.choice`
-per ispezionare l'insieme di squadre ammissibili senza dipendere da una singola estrazione casuale.
+Expected values come from project rules and API contracts and are set before the
+call. Matchmaking tests cover the inclusive 25% boundary, half-up rounding,
+team-total scoring in 1v1/2v2/3v3, and fallback when no team is in range. They
+replace `RNG.choice` to inspect eligible teams without depending on a random draw.
 
-`conftest.py` importa separatamente i moduli dei sei servizi: ogni `db.py`
-e `rules.py` rimane associato al proprio servizio. Una fixture automatica fa
-fallire il test se tenta una vera connessione HTTP o MySQL.
+`conftest.py` imports each service module separately so every `db.py` and
+`rules.py` remains associated with its service. An automatic fixture fails any
+attempt to make a real HTTP or MySQL connection.
 
-`unit_support.py` contiene risposte HTTP, cursori e connessioni in memoria.
-Non esegue SQL e non avvia lo stub dei componenti. Nei test di una funzione
-Flask usiamo un contesto locale per `request` e `jsonify`, poi chiamiamo
-direttamente la funzione Python: nessun server o client HTTP viene avviato.
+`unit_support.py` provides in-memory HTTP responses, cursors, and connections.
+It does not execute SQL or start the component stub. Flask functions are called
+directly inside a local `request`/`jsonify` context, without starting a server or
+HTTP client.
 
-I test delle ricevute verificano le decisioni del codice Python. Schema SQL, persistenza reale, comportamento di MySQL e comunicazione fra container sono coperti dai test di componente e di integrazione descritti nelle rispettive guide.
+Receipt tests cover Python decisions. SQL schema, real persistence, MySQL
+behavior, and container communication are covered by component and integration
+tests.
 
-
-### Comandi per verifiche mirate
+## Run selected groups
 
 ```powershell
-# Solo le regole di Giocatori:
+# Players rules
 & $unitPython -B -m pytest backend/tests/unit/test_players_rules.py -v --tb=line
 
-# Regole e ricevute di Collezione:
+# Collection rules and receipts
 & $unitPython -B -m pytest backend/tests/unit/test_collection_rules.py backend/tests/unit/test_effect_receipts.py -v --tb=line
 
-# Parser e rappresentazioni del Catalogo:
+# Catalog parser and representations
 & $unitPython -B -m pytest backend/tests/unit/test_catalog.py -v --tb=line
 
-# Inoltro e instradamento del Gateway:
+# Gateway forwarding and routing
 & $unitPython -B -m pytest backend/tests/unit/test_gateway.py -v --tb=line
 
-# Regole e recupero di Incontri:
+# Encounter rules and recovery
 & $unitPython -B -m pytest backend/tests/unit/test_game_rules.py backend/tests/unit/test_encounter_recovery.py -v --tb=line
 
-# Tutta la suite con riepilogo sintetico e report XML esportabile:
+# Complete suite with a concise summary and XML report
 & $unitPython -B -m pytest backend/tests/unit -q --tb=line --junitxml=tmp/unit-results.xml
 $LASTEXITCODE
 ```
 
-Il codice di uscita deve essere `0`; `--tb=line` mantiene sintetico il dettaglio degli errori.
+The exit code should be `0`; `--tb=line` keeps failure details concise. For
+Bruno component tests, see [COMANDI_COMPONENT_TESTS.md](COMANDI_COMPONENT_TESTS.md).
 
-Per i test di componente eseguiti con Bruno, consultare [COMANDI_COMPONENT_TESTS.md](COMANDI_COMPONENT_TESTS.md).
+## Club edition and password policy update
 
-
-## Aggiornamento Club edition e policy password
-
-La suite corrente contiene **463 casi**. Per riprovare solo le nuove aree:
+The current suite contains **463 cases**. To rerun only the newer areas:
 
 ```powershell
 & $unitPython -B -m pytest backend/tests/unit/test_password_policy.py backend/tests/unit/test_catalog.py backend/tests/unit/test_gateway.py -v --tb=short
 ```
 
-Usare un virtualenv creato sul proprio computer: un ambiente copiato da un altro
-PC può puntare a un interprete inesistente. Il percorso temporaneo della procedura
-Windows evita anche di scrivere l'ambiente Python nella cartella condivisa Drive.
+Use a virtual environment created on your own computer; one copied from another
+PC may point to a missing interpreter. The Windows procedure uses a temporary
+path to avoid writing the Python environment to the shared Drive folder.

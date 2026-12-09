@@ -1,18 +1,18 @@
-# Scopo: Incremento ripetuto senza raddoppio.
-# Attesa HTTP 200: la richiesta viene gestita correttamente.
-# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
-# Stesso operation_id e stessi dati devono restituire la ricevuta precedente: i valori restano 110,
-# non 120.
-# Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
-# della stessa cartella.
+# This case behavior is covered by the request and its assertions.
+# Expected HTTP 200: the request is handled successfully.
+# Target: the real microservice under test, reached directly without the Gateway.
+# This case behavior is covered by the request and its assertions.
+# not 120.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
 
-# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+# Name and position in the sequence: seq sets the request order.
 info:
   name: "Incremento ripetuto senza raddoppio"
   type: "http"
   seq: 17
 
-# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+# Request to send: {{...}} variables are replaced with values from the environment or sequence.
 http:
   method: "POST"
   url: "{{baseUrl}}/internal/players/{{playerId}}/monsters/{{ownedId}}/upgrade"
@@ -29,7 +29,7 @@ http:
       name: "Authorization"
       value: "Bearer {{accessToken}}"
 
-# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+# Assertions and scripts run by Bruno. An HTTP error is expected when it matches the expectation.
 runtime:
   assertions:
     -
@@ -41,11 +41,11 @@ runtime:
       type: "tests"
       code: |-
         test("Incremento ripetuto senza raddoppio", function () {
-        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
-        // Ricostruiamo lo snapshot salvato; deep.equal confronta i dati interni, non l'identita dell'oggetto.
+// This case behavior is covered by the request and its assertions.
+// This case behavior is covered by the request and its assertions.
         expect(res.body).to.deep.equal(JSON.parse(bru.getVar("upgradeSnapshot")));
         });
 
-# Codifica correttamente l'URL prima dell'invio.
+# Encode the URL correctly before sending.
 settings:
   encodeUrl: true

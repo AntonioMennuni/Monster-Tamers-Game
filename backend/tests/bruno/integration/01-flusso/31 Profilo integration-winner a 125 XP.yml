@@ -1,16 +1,16 @@
-# Scopo: Profilo integration-winner a 125 XP.
-# Attesa HTTP 200.
-# Destinatario: Gateway reale, con servizi e database reali.
-# Verifica che il totale persista in Giocatori e che gli XP non vengano consumati dai premi.
-# Eseguire nell'ordine numerico della fase indicata nella guida.
+# Purpose: Verify the behavior covered by this test case.
+# Expected HTTP 200.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
+# Run in the numeric order of the phase listed in the guide.
 
-# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+# Name and position in the sequence: seq sets the request order.
 info:
   name: "Profilo integration-winner a 125 XP"
   type: "http"
   seq: 31
 
-# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+# Request to send: {{...}} variables are replaced with values from the environment or sequence.
 http:
   method: "GET"
   url: "{{gatewayUrl}}/api/v1/players/integration-winner"
@@ -20,7 +20,7 @@ http:
       name: "Authorization"
       value: "Bearer {{accessToken}}"
 
-# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+# Assertions and scripts run by Bruno. An HTTP error is expected when it matches the expectation.
 runtime:
   assertions:
     -
@@ -32,7 +32,7 @@ runtime:
       type: "tests"
       code: |-
         test("Profilo integration-winner a 125 XP", function () {
-        // Il totale viene letto da Giocatori passando dal Gateway, dopo gli effetti di Incontri.
+// This case behavior is covered by the request and its assertions.
         expect(res.body.player_id).to.equal("integration-winner");
         expect(res.body.xp).to.equal(125);
         expect(res.body.next_reward_at).to.equal(150);
@@ -40,6 +40,6 @@ runtime:
         bru.setVar("xpBefore", res.body.xp);
         });
 
-# Codifica correttamente l'URL prima dell'invio.
+# Encode the URL correctly before sending.
 settings:
   encodeUrl: true

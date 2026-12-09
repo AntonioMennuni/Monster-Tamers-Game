@@ -1,5 +1,5 @@
-<# Esegue i quattro componenti reali, uno per volta, con token firmati offline.
-   Non disabilita la verifica JWT e non avvia Auth fra le dipendenze del componente. #>
+<# Run the four real component suites one at a time with offline-signed tokens.
+   JWT verification remains enabled, and Auth is not started as a component dependency. #>
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 foreach ($component in @('catalog', 'players', 'collection', 'encounters')) {
@@ -8,7 +8,7 @@ foreach ($component in @('catalog', 'players', 'collection', 'encounters')) {
         param([string[]]$Arguments)
         $ErrorActionPreference = 'Continue'
         & docker @compose @Arguments 2>&1 | ForEach-Object { Write-Host $_.ToString() }
-        if ($LASTEXITCODE -ne 0) { throw "Componente $component fallito: codice $LASTEXITCODE" }
+        if ($LASTEXITCODE -ne 0) { throw "Component $component failed with exit code $LASTEXITCODE" }
     }
     try {
         Invoke-Component -Arguments @('down')
@@ -17,4 +17,4 @@ foreach ($component in @('catalog', 'players', 'collection', 'encounters')) {
         Invoke-Component -Arguments @('--profile', 'tests', 'run', '--rm', '--no-deps', 'runner')
     } finally { Invoke-Component -Arguments @('down') }
 }
-Write-Host 'Tutti i componenti sono passati.'
+Write-Host 'All component suites passed.'

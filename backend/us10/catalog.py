@@ -1,3 +1,4 @@
+# Parses the authoritative monster list and prepares stable IDs and image data.
 import hashlib
 import re
 import unicodedata
@@ -16,13 +17,15 @@ ROW_PATTERN = re.compile(
 
 
 def make_id(name):
+    # Prefer a readable slug; use a stable digest only when normalization yields nothing.
     normalized = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
     slug = re.sub(r"[^a-z0-9]+", "-", normalized.lower()).strip("-")
     return slug or hashlib.sha1(name.encode("utf-8"), usedforsecurity=False).hexdigest()[:12]
 
 
 def image_svg(monster_id, name, rarity):
-    """Usa il ritratto calcistico quando esiste una identita, altrimenti il disegno base."""
+    """Use a curated club portrait when available; otherwise return the fallback drawing."""
+    # Reuse a curated club portrait when available; otherwise build a deterministic fallback.
     portrait = club_portrait(monster_id, name, rarity)
     if portrait is not None:
         return portrait
@@ -51,6 +54,7 @@ def image_svg(monster_id, name, rarity):
 
 
 def parse_catalog(path):
+    # Ignore non-matching lines, then validate count, unique IDs, and rarity distribution.
     rows = []
     source = Path(path)
     for line_number, line in enumerate(source.read_text(encoding="utf-8-sig").splitlines(), start=1):
@@ -71,7 +75,7 @@ def parse_catalog(path):
             "velocita": int(row["speed"]),
             "resistenza": int(row["resistance"]),
         }
-        # L'ID nasce dal nome originale: le nuove identita non spostano i dati del giocatore.
+        # Keep IDs based on the original name so display-name changes do not break ownership.
         identity = CLUB_IDENTITIES.get(monster["id"])
         if identity:
             monster["name"] = identity["name"]

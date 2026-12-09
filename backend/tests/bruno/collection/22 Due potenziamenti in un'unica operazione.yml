@@ -1,16 +1,16 @@
-# Scopo: Due potenziamenti in un'unica operazione.
-# Attesa HTTP 200: la richiesta viene gestita correttamente.
-# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
-# Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
-# della stessa cartella.
+# Purpose: Verify the behavior covered by this test case.
+# Expected HTTP 200: the request is handled successfully.
+# Target: the real microservice under test, reached directly without the Gateway.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
 
-# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+# Name and position in the sequence: seq sets the request order.
 info:
   name: "Due potenziamenti in un'unica operazione"
   type: "http"
   seq: 22
 
-# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+# Request to send: {{...}} variables are replaced with values from the environment or sequence.
 http:
   method: "POST"
   url: "{{baseUrl}}/internal/players/{{playerId}}/upgrades"
@@ -37,7 +37,7 @@ http:
       name: "Authorization"
       value: "Bearer {{accessToken}}"
 
-# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+# Assertions and scripts run by Bruno. An HTTP error is expected when it matches the expectation.
 runtime:
   assertions:
     -
@@ -49,13 +49,13 @@ runtime:
       type: "tests"
       code: |-
         test("Due potenziamenti in un'unica operazione", function () {
-        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
-        // Conserviamo valori in memoria per le richieste successive, senza modificare gli ambienti sul disco.
-        // Serializziamo una copia del risultato: le risposte future saranno confrontate con questo snapshot.
-        // Controlliamo anche quante risorse o chiamate sono presenti, non soltanto un singolo valore.
+// This case behavior is covered by the request and its assertions.
+// This case behavior is covered by the request and its assertions.
+// This case behavior is covered by the request and its assertions.
+// This case behavior is covered by the request and its assertions.
         expect(res.body.items).to.have.length(2); expect(res.body.items[0].stats.forza).to.equal(105); expect(res.body.items[1].stats.forza).to.equal(107); bru.setVar("batchSnapshot",JSON.stringify(res.body));
         });
 
-# Codifica correttamente l'URL prima dell'invio.
+# Encode the URL correctly before sending.
 settings:
   encodeUrl: true

@@ -1,4 +1,4 @@
-"""Atomic, replayable encounter effects on US-06's own data."""
+# Atomic, replayable encounter effects on US-06's own data.
 import json
 
 import mysql.connector
@@ -24,8 +24,8 @@ def apply(player_id, body, kind, fields, action):
     fingerprint = rules.fingerprint(kind, body)
     connection = None
     try:
-        # Anche il fallimento dell'apertura deve diventare un errore 503.
-        # La connessione puo non esistere ancora: rollback e close vanno protetti.
+        # A failure while opening the connection must also become a 503 error.
+        # The connection may not exist yet, so rollback and close must be guarded.
         connection = db.connect()
         cursor = connection.cursor(dictionary=True)
         # All encounter effects on a collection are serialized before receipt lookup.
@@ -83,7 +83,7 @@ def upgrade(player_id, monster_id, body):
 
 
 def upgrade_batch(player_id, body):
-    """Apply one encounter's upgrades atomically, retaining one receipt per monster."""
+    # Apply one encounter's upgrades atomically, retaining one receipt per monster.
     if not isinstance(body, dict) or set(body) != {"items"} or not isinstance(body["items"], list):
         return error("invalid_request", "Expected an items array")
     items = body["items"]
@@ -118,7 +118,7 @@ def upgrade_batch(player_id, body):
     try:
         connection = db.connect()
         cursor = connection.cursor(dictionary=True)
-        # Un solo lock e una sola transazione coprono tutti i mostri dell'incontro.
+        # One lock and one transaction cover all monsters in the encounter.
         cursor.execute("SELECT player_id FROM player_collections WHERE player_id=%s FOR UPDATE", (player_id,))
         if cursor.fetchone() is None:
             payload, status = error("collection_not_found", "Initialize the player's collection first", 404)
@@ -170,7 +170,7 @@ def upgrade_batch(player_id, body):
 
 
 def _upgrade_action(cursor, player_id, monster_id, amount):
-    """Compute and persist one stat increase inside the caller's transaction."""
+    # Compute and persist one stat increase inside the caller's transaction.
     if not rules.valid_amount(amount):
         return error("invalid_amount", "amount must be an integer between 0 and 1000000")
     if not rules.valid_monster_id(monster_id):

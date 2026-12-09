@@ -1,4 +1,4 @@
-# Strumenti dei test: non vengono installati nelle immagini del gioco.
+# Test tools; these are not installed in the game images.
 pytest==9.2.0
-# Stesse dipendenze applicative per importare le funzioni dei servizi senza avviarli.
+# Reuse the application dependencies to import service functions without starting them.
 -r ../players/requirements.txt

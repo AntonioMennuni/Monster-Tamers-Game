@@ -1,4 +1,4 @@
-/* Ottiene una credenziale di fixture senza cambiare le protezioni dei servizi. */
+/* Obtain a fixture credential without changing the services' protections. */
 const fs = require("node:fs");
 const https = require("node:https");
 const { spawnSync } = require("node:child_process");
@@ -12,8 +12,8 @@ function login(password) {
       let body = "";
       response.on("data", chunk => { body += chunk; });
       response.on("end", () => {
-        if (response.statusCode !== 200) return reject(new Error("Login di fixture fallito"));
-        try { resolve(JSON.parse(body).access_token); } catch { reject(new Error("Risposta Auth non valida")); }
+        if (response.statusCode !== 200) return reject(new Error("Fixture login failed"));
+        try { resolve(JSON.parse(body).access_token); } catch { reject(new Error("Invalid Auth response")); }
       });
     });
     request.setTimeout(15000, () => request.destroy(new Error("Timeout Auth")));
@@ -25,9 +25,9 @@ function login(password) {
   const passwordPath = "/run/secrets/test-admin-password";
   const password = fs.existsSync(passwordPath) ? fs.readFileSync(passwordPath, "utf8").trim() : "";
   const token = process.env.TOKEN_FILE ? fs.readFileSync(process.env.TOKEN_FILE, "utf8").trim() : await login(password);
-  // Bruno riceve solo token brevi: la password serve al login e non passa nei suoi argomenti.
+  // Bruno receives only short-lived tokens: the password is used for login and is not passed in its arguments.
   args.push("--env-var", `accessToken=${token}`);
   if (fs.existsSync("/run/secrets/expired-token")) args.push("--env-var", `expiredToken=${fs.readFileSync("/run/secrets/expired-token", "utf8").trim()}`);
   const result = spawnSync("bru", args, { stdio: "inherit", shell: false });
   process.exit(result.status === null ? 1 : result.status);
-})().catch(() => { console.error("Preparazione del token fallita"); process.exit(1); });
+})().catch(() => { console.error("Token setup failed"); process.exit(1); });

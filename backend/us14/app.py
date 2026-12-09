@@ -1,4 +1,4 @@
-"""Teams, simulated encounters, history and recoverable server-side progression."""
+# Teams, simulated encounters, history and recoverable server-side progression.
 import json
 import os
 import random
@@ -66,6 +66,7 @@ def validate_player():
 
 
 def remote(service, method, path, body=None):
+    # Internal calls use service credentials and the shared CA bundle; normalize upstream failures.
     try:
         response = requests.request(method, URLS[service] + path, json=body, headers=security.service_headers(),
                                     timeout=TIMEOUT, verify=TLS_CA_BUNDLE)
@@ -87,6 +88,7 @@ def collection(player_id):
 
 
 def body_with(fields):
+    # Reject both missing and unexpected fields so each endpoint has a strict request shape.
     body = request.get_json(silent=True)
     if not isinstance(body, dict) or set(body) != set(fields):
         raise Problem("invalid_request", "Expected exactly: " + ", ".join(fields))
@@ -96,6 +98,7 @@ def body_with(fields):
 def team_ids(cursor, player_id):
     cursor.execute("SELECT monster_ids FROM teams WHERE player_id=%s", (player_id,))
     row = cursor.fetchone()
+    # An absent row means the player has not saved a team yet.
     return crypto.unseal_json(row["monster_ids"], "team:" + player_id) if row else []
 
 
@@ -119,6 +122,7 @@ def encounter_options():
 
 @app.route("/players/<player_id>/team", methods=["GET", "PUT"])
 def team(player_id):
+    # Verify the player with the owning service before exposing or changing their team.
     remote("players", "GET", f"/players/{player_id}")
     if request.method == "GET":
         with db.session() as cursor:
@@ -127,6 +131,7 @@ def team(player_id):
         return jsonify(monster_ids=ids, items=members, valid=bool(members)), 200
     body = body_with(["monster_ids"])
     with db.session(player_id) as cursor:
+        # Do not let a team change alter the participants of an in-progress encounter.
         if db.pending(cursor, player_id):
             raise Problem("encounter_pending", "Complete the pending encounter before changing the team", 409)
         members = validated_team(body["monster_ids"], collection(player_id), allow_empty=True)
@@ -136,6 +141,7 @@ def team(player_id):
 
 
 def finish(cursor, encounter):
+    # Completed encounters are immutable; pending ones can safely resume after a failure.
     if encounter["status"] == "completed":
         return encounter
     player_id, encounter_id = encounter["player_id"], encounter["encounter_id"]
@@ -154,7 +160,7 @@ def finish(cursor, encounter):
             encounter["upgrade_results"] = result["items"]
         else:
             encounter["upgrade_results"] = []
-        # Giocatori è l'unico servizio che decide quanti XP vale l'esito.
+        # Players is the only service that decides how much XP an outcome is worth.
         xp = remote("players", "POST", f"/internal/players/{player_id}/xp", {
             "encounter_id": encounter_id, "outcome": encounter["outcome"],
         })
@@ -181,6 +187,7 @@ def finish(cursor, encounter):
         db.save(cursor, encounter)
         return encounter
     except Problem as exc:
+        # Save the partial result so the resolve endpoint can retry outstanding side effects.
         encounter["last_error"] = {"error": exc.code, "message": exc.message}
         db.save(cursor, encounter)
         return encounter
@@ -200,6 +207,7 @@ def start_encounter(player_id):
     if not isinstance(key, str) or not ID.fullmatch(key):
         raise Problem("invalid_request_id", "request_id must contain 1-80 letters, digits, hyphens or underscores")
     with db.session(player_id) as cursor:
+        # request_id makes client retries idempotent and returns the original encounter.
         cursor.execute("SELECT encounter_id,player_id,payload FROM encounters WHERE player_id=%s AND request_id=%s", (player_id, key))
         existing = db.decode(cursor.fetchone())
         if existing:
@@ -237,6 +245,7 @@ def history(player_id):
     with db.session() as cursor:
         cursor.execute("SELECT COUNT(*) AS count FROM encounters WHERE player_id=%s", (player_id,))
         count = cursor.fetchone()["count"]
+        # Use a stable tie-breaker so pagination does not reshuffle equal timestamps.
         cursor.execute("SELECT encounter_id,player_id,payload FROM encounters WHERE player_id=%s ORDER BY created_at DESC,encounter_id DESC LIMIT %s OFFSET %s", (player_id, limit, offset))
         items = [db.decode(row) for row in cursor.fetchall()]
     return jsonify(items=items, count=count, limit=limit, offset=offset), 200
@@ -257,6 +266,7 @@ def current_encounter(player_id):
 def encounter_details(player_id, encounter_id):
     if request.method == "POST":
         body_with([])
+    # Resolution mutates state and needs a player lock; fetching details remains read-only.
     with db.session(player_id if request.method == "POST" else None) as cursor:
         cursor.execute("SELECT encounter_id,player_id,payload FROM encounters WHERE player_id=%s AND encounter_id=%s", (player_id, encounter_id))
         encounter = db.decode(cursor.fetchone())
@@ -268,5 +278,5 @@ def encounter_details(player_id, encounter_id):
 if __name__ == "__main__":
     db.initialize()
     READY = True
-    # Ascolto sulle interfacce interne del container; solo il Gateway pubblica la porta.
+    # Listen on the container's internal interfaces; only the Gateway publishes a port.
     app.run(host="0.0.0.0", port=5000, ssl_context=(TLS_CERT_FILE, TLS_KEY_FILE))  # nosec B104

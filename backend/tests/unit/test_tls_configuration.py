@@ -1,10 +1,12 @@
-"""Verifica che il codice configuri TLS per le connessioni ai database."""
+# Verify that application code configures TLS for database connections.
+# Exercise the same database TLS requirements for every service that owns a database.
 import pytest
 
 
 @pytest.mark.parametrize("service_name", ["us06", "us10", "players", "us14", "auth"])
 def test_database_connections_verify_server_certificate_and_identity(services, monkeypatch, service_name):
-    """Ogni servizio configura CA, catena TLS e identita' hostname per il proprio MySQL."""
+    # Each service configures a CA, certificate-chain verification, and hostname identity for MySQL.
+    # Replace the connector so the test inspects options without opening a real connection.
     database = services[service_name].db
     expected_ca = f"/run/secrets/{service_name}-mysql-ca.pem"
     monkeypatch.setenv("DB_TLS_CA_FILE", expected_ca)

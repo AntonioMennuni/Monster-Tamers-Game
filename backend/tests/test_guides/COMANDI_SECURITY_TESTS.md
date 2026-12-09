@@ -1,16 +1,15 @@
-# Test di sicurezza API con Bruno
+# Bruno API security test commands
 
-Questa guida descrive la suite Bruno avviata da
-`backend/tests/run_security_tests.ps1` o `backend/tests/run_security_tests.sh`. Verifica il comportamento di sicurezza dell'API attraverso Gateway e Auth reali; non è la suite dei test di componente
-né quella dei test funzionali d'integrazione.
+This guide covers the Bruno suite started by
+`backend/tests/run_security_tests.ps1` or `backend/tests/run_security_tests.sh`.
+It checks API security through the real Gateway and Auth services; it is separate
+from component and functional integration tests.
 
+## Run the complete suite
 
-## Esecuzione completa
+Run commands from the `lab_project` root. Docker Desktop must be running.
 
-Eseguire i comandi dalla root di `lab_project`.
-Richiesto Docker Desktop avviato.
-
-Su windows:
+### Windows
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\make-secrets.ps1
@@ -18,10 +17,10 @@ docker version
 powershell -NoProfile -ExecutionPolicy Bypass -File .\backend\tests\run_security_tests.ps1
 ```
 
-Il primo comando genera certificati e secrets se non sono già presenti. Il secondo deve mostrare sia Client sia Server. Il terzo avvia l'intera suite.
+The first command creates certificates and secrets if they do not already exist.
+The second should show both Client and Server. The third runs the complete suite.
 
-
-Su Linux:
+### Linux
 
 ```bash
 bash scripts/make-secrets.sh
@@ -29,82 +28,81 @@ docker version
 bash backend/tests/run_security_tests.sh
 ```
 
-Lo script crea l'ambiente isolato Docker `monster-tamers-access-tests`,
-costruisce le immagini, avvia i servizi e i database temporanei, crea l'account tecnico di test e lancia Bruno CLI. Le richieste attraversano Gateway e microservizio Auth reali su HTTPS; Bruno usa il bundle CA montato nel container e verifica i
-certificati. Non serve aprire la GUI Bruno.
+The runner creates the isolated Docker environment
+`monster-tamers-access-tests`, builds images, starts services and temporary
+databases, provisions a technical test account, and runs Bruno CLI. Requests go
+through the real Gateway and Auth over HTTPS. Bruno uses the CA bundle mounted
+inside the container to verify certificates; the Bruno GUI is not required.
 
-La suite usa un database MySQL temporaneo e non modifica volumi o dati del progetto ordinario `monster-tamers-project`. Al termine lo script elimina l'ambiente di test e i suoi volumi anche in caso di errore. Se tutto passa, stampa `Tutte le prove Bruno di sicurezza sono passate.`; un errore interrompe
-la suite e mostra i log di Auth e Gateway. Le richieste fallite e le asserzioni sono visibili nell'output del terminale;
+The suite uses a temporary MySQL database and does not modify volumes or data in
+the regular `monster-tamers-project`. The runner removes its environment and
+volumes afterward, including on failure. On success it prints
+`All Bruno security checks passed.`; on failure it stops and displays Auth and
+Gateway logs. Failed requests and assertions appear in the terminal output.
 
+## Cases covered
 
-## Casi verificati
+`backend/tests/bruno/security/` contains 28 ordered requests. They cover:
 
-La cartella `backend/tests/bruno/security/` contiene 28 richieste, eseguite in
-ordine. Verificano:
+1. Registering a test account and OAuth2 password-grant login.
+2. A player's access to their own profile.
+3. Rejection of requests without a token (`401`) and profile access for another player (`403`).
+4. Rejection of a wrong password and an insufficient scope (`403`).
+5. Rejection of `none`-algorithm and expired tokens (`401`).
+6. Rejection of hostile or ambiguous JSON: `NaN`, exponents that yield `Infinity`, NUL characters, duplicate keys, and oversized bodies.
+7. Rejection of attempts to assign oneself the `admin` role during registration.
+8. The 15-128 character policy: short, long, common, repeated, username-matching, and invalid passwords.
+9. Registration and login with an exactly 15-character passphrase without digits, uppercase letters, or symbols, including profile provisioning.
+10. JPEG access through the Gateway: rejected without a bearer token and available with a valid token.
 
-1. registrazione di un account di prova e login OAuth2 password grant;
-2. accesso del giocatore al proprio profilo;
-3. rifiuto di una richiesta senza token (`401`) e dell'accesso al profilo di un altro giocatore (`403`);
-4. rifiuto di una password errata e uso di uno scope insufficiente (`403`);
-5. rifiuto di token con algoritmo `none` o scaduti (`401`);
-6. rifiuto di input JSON ostili o ambigui: `NaN`, esponenti che produrrebbero `Infinity`, caratteri NULL, chiavi duplicate e body oltre il limite;
-7. rifiuto del tentativo di assegnarsi il ruolo `admin` durante la registrazione;
-8. policy 15–128: password corte, troppo lunghe, comuni, ripetitive, uguali allo username e tipi non validi;
-9. registrazione e login con una frase di esattamente 15 caratteri, senza cifre, maiuscole o simboli, e provisioning del profilo;
-10. JPEG attraverso il Gateway: rifiutato senza bearer e disponibile con token valido.
+The initial requests create accounts and temporary tokens reused later in the
+sequence; do not run individual files out of order. The expired token is the
+`expired-token` fixture signed from a local secret.
 
-Le prime richieste preparano account e token temporanei riutilizzati dai casi successivi; per questo non vanno eseguiti i singoli file fuori sequenza. Il token scaduto è una fixture firmata fornita dal secret locale `expired-token`.
+## Keep the environment and optionally verify decentralization
 
-
-## Ambiente mantenuto e verifica decentralizzata opzionale
-
-Per lasciare attivo l'ambiente dopo una suite riuscita, usare `-KeepRunning`:
+To keep the environment after a successful run, use `-KeepRunning` on Windows:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\backend\tests\run_security_tests.ps1 -KeepRunning
 ```
 
-Con Bash, usare `--keep-running`:
+With Bash, use `--keep-running`:
 
 ```bash
 bash backend/tests/run_security_tests.sh --keep-running
 ```
 
-Questo permette di eseguire anche la verifica che i servizi continuino a
-validare token già emessi mentre Auth è fermo:
+This also allows verification that services continue validating already-issued
+tokens while Auth is stopped:
 
 ```powershell
-.\.venv-tests\Scripts\python.exe backend/tests/verify-decentralized.py
+\.venv-tests\Scripts\python.exe backend/tests/verify-decentralized.py
 docker compose -p monster-tamers-access-tests -f backend/docker-compose.yml -f backend/compose.security.yaml down --volumes --remove-orphans
 ```
 
-Su Linux, usare il Python del virtualenv dopo aver installato le dipendenze:
+On Linux, use the virtual environment's Python after installing dependencies:
 
 ```bash
 .venv-tests/bin/python backend/tests/verify-decentralized.py
 docker compose -p monster-tamers-access-tests -f backend/docker-compose.yml -f backend/compose.security.yaml down --volumes --remove-orphans
 ```
 
-Il primo comando opzionale richiede le dipendenze Python del progetto di test,
-incluso `requests`; il secondo arresta e rimuove soltanto l'ambiente di sicurezza.
-Se non si usa `-KeepRunning`, il runner esegue già la pulizia automatica.
+The optional probe requires the test Python dependencies, including `requests`.
+The cleanup command removes only the security test environment. Without
+`-KeepRunning`, the runner already cleans up automatically.
 
+## How this differs from other checks
 
-## Distinzione dagli altri controlli
+- Security unit tests are in `backend/tests/unit/test_security.py` and run with the rest of the pytest suite.
+- Component and integration tests focus on functional flows. They use HTTPS and valid tokens, but do not replace these negative security cases.
+- Untrusted-certificate and hostname-mismatch checks are described in the TLS section of the integration guide.
 
-- Gli unit test di sicurezza sono in `backend/tests/unit/test_security.py` e vengono eseguiti insieme agli altri unit test con pytest.
-
-- I test di componente e d'integrazione verificano soprattutto i flussi funzionali; usano HTTPS e token validi, ma non sostituiscono questa suite di
-  richieste negative.
-
-- La verifica di certificati non attendibili e hostname errati è descritta nella guida dei test d'integrazione, nella sezione sulla prova TLS.
-
-
-I casi 17–28 sono riproducibili con:
+Cases 17-28 can be regenerated with:
 
 ```powershell
 python -B backend/tests/generate_password_policy_bruno.py
 ```
 
-Le credenziali amministrative restano casuali da 64 caratteri; le nuove fixture
-passphrase sono solo dati di prova pubblici e non account del giocatore.
+Administrative credentials remain random 64-character values. The new passphrase
+fixtures are public test data, not player accounts.

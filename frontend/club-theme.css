@@ -1,5 +1,5 @@
-/* Tema condiviso: blu notte e oro riprendono le cornici delle card.
-   Questo file viene caricato per ultimo; modifica solo la presentazione. */
+/* Shared theme: midnight blue and gold echo the card frames.
+   This stylesheet loads last and changes presentation only. */
 :root {
   color-scheme: dark;
   --ink: #edf2f8;
@@ -17,7 +17,7 @@
 }
 body {background: radial-gradient(ellipse at 85% 0%, #1b344950, transparent 55%), var(--paper);}
 ::selection {background: #e1c487; color: #102034;}
-/* Navigazione e pannelli esterni: le card conservano le proprie rarita. */
+/* Theme navigation and surrounding panels while preserving rarity colors on cards. */
 .sidebar {background: linear-gradient(180deg, #101e31, #0d192a); border-color: var(--line);}
 .brand, .brand-name {color: var(--ink);}
 .brand-name span, .brand-name>span, .nav-link.active .nav-icon {color: var(--gold);}
@@ -59,7 +59,7 @@ body {background: radial-gradient(ellipse at 85% 0%, #1b344950, transparent 55%)
 .progress-track i {background: linear-gradient(90deg,#b09a68,#ebd29a);}
 .mini-monsters span, .empty-slots span {background: #1c3047; border-color: #40536c; color: #b9c6d5;}
 .club-edition-tag {background: #e1c48712; border-color: #e1c48755; color: #ecd39d;}
-/* Azioni, filtri e focus mantengono un contrasto chiaro sul fondo scuro. */
+/* Keep actions, filters, and keyboard focus clearly visible on the dark background. */
 .button-dark {background: linear-gradient(130deg,#ead39f,#ccad6d); color: #142238; box-shadow: 0 5px 16px #0003;}
 .button-dark:hover:not(:disabled) {background: #f2ddb0; color: #101d2c;}
 .button-outline {background: #172b42; border-color: #52627a; color: #e2c994;}
@@ -86,8 +86,8 @@ body {background: radial-gradient(ellipse at 85% 0%, #1b344950, transparent 55%)
 .dialog-close {color: #d9c48f;}
 .encounter-spinner {border-color: #34495e; border-top-color: #dfc386; border-right-color: #a9c7df;}
 button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visible {outline: 2px solid #edcf8c; outline-offset: 4px;}
-/* Login: una composizione di card decorative affianca il modulo originale.
-   Le immagini sono risorse pubbliche decorative; non contengono dati utente. */
+/* Login layout places decorative cards beside the existing form.
+   These public images are presentation assets and contain no player data. */
 .auth-page {min-height: 100vh; background: radial-gradient(ellipse at 15% 35%,#25445155,transparent 55%),radial-gradient(ellipse at 95% 90%,#76603d22,transparent 40%),#091321; padding: 38px 38px 20px;}
 .auth-shell {display: grid; grid-template-columns: minmax(0,1.25fr) minmax(330px,.85fr); align-items: center; gap: 70px; width: min(1130px,100%); min-height: calc(100vh - 112px); margin: 0 auto;}
 .login-showcase {position: relative; min-width: 0; padding: 12px 0 20px;}
@@ -134,7 +134,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
 .login-form-footnote {color: #a4b5c9; border-top: 1px solid #33465c; padding-top: 17px; margin-top: 15px; font-size: 10px; line-height: 1.7;}
 .login-footer {display: flex; justify-content: space-between; gap: 16px; width: min(1130px,100%); margin: 28px auto 0; color: #93a6bf; font-size: 9px; letter-spacing: 1px;}
 .login-footer span {letter-spacing: 0;}
-/* Su schermi piccoli il modulo rimane vicino alla presentazione, senza scroll laterale. */
+/* On narrow screens, keep the form close to the artwork and prevent horizontal scrolling. */
 @media(max-width:1000px) {
  .auth-shell {gap: 35px; grid-template-columns: minmax(0,1fr) minmax(310px,.85fr);}
  .auth-page .auth-card {padding: 28px;}

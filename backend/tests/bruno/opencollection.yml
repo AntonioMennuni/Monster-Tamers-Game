@@ -1,4 +1,4 @@
-# Metadati della collezione: le richieste sono nei file YAML delle singole cartelle.
+# This case behavior is covered by the request and its assertions.
 opencollection: "1.0.0"
 info:
   name: "Monster Tamers - test API"

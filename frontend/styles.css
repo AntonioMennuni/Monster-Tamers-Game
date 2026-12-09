@@ -1,5 +1,6 @@
+/* Base layout, shared controls, and responsive rules for both login and game pages. */
 @font-face{font-family:'Cinzel';font-style:normal;font-weight:600 800;font-display:swap;src:url('assets/fonts/cinzel-600-800.woff2') format('woff2')}
-/* Font locali, licenze in assets/fonts: nessuna richiesta esterna. */
+/* Load licensed font files from the local assets directory without external requests. */
 @font-face{font-family:'DM Sans';font-style:normal;font-weight:400 700;font-display:swap;src:url('assets/fonts/dm-sans-400-700.woff2') format('woff2')}
 @font-face{font-family:'Fredoka';font-style:normal;font-weight:400 700;font-display:swap;src:url('assets/fonts/fredoka-400-700.woff2') format('woff2')}
 

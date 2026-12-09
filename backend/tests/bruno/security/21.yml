@@ -1,13 +1,13 @@
-# Scopo: Gli spazi sono ammessi, i caratteri di controllo no.
-# Attesa: HTTP 400. Eseguire tutta la cartella security in ordine.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
 
-# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+# Name and position in the sequence: seq sets the request order.
 info:
   name: "Password con tab"
   type: "http"
   seq: 21
 
-# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+# Request to send: {{...}} variables are replaced with values from the environment or sequence.
 http:
   method: "POST"
   url: "{{gatewayUrl}}/register"
@@ -22,7 +22,7 @@ http:
     type: "text"
     data: "{\"username\": \"policy_{{runId}}\", \"password\": \"nebbia\\tlanterna castagno\"}"
 
-# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+# Assertions and scripts run by Bruno. An HTTP error is expected when it matches the expectation.
 runtime:
   assertions:
     -

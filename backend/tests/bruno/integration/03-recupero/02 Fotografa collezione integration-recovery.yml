@@ -1,16 +1,16 @@
-# Scopo: Fotografa collezione integration-recovery.
-# Attesa HTTP 200.
-# Destinatario: Gateway reale, con servizi e database reali.
-# Snapshot di prova: i dati sono letti dal vero servizio Collezione.
-# Eseguire nell'ordine numerico della fase indicata nella guida.
+# This case behavior is covered by the request and its assertions.
+# Expected HTTP 200.
+# This case behavior is covered by the request and its assertions.
+# Test snapshot: data is read from the real Collection service.
+# Run in the numeric order of the phase listed in the guide.
 
-# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+# Name and position in the sequence: seq sets the request order.
 info:
   name: "Fotografa collezione integration-recovery"
   type: "http"
   seq: 2
 
-# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+# Request to send: {{...}} variables are replaced with values from the environment or sequence.
 http:
   method: "GET"
   url: "{{gatewayUrl}}/api/v1/players/integration-recovery/collection"
@@ -20,7 +20,7 @@ http:
       name: "Authorization"
       value: "Bearer {{accessToken}}"
 
-# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+# Assertions and scripts run by Bruno. An HTTP error is expected when it matches the expectation.
 runtime:
   assertions:
     -
@@ -32,12 +32,12 @@ runtime:
       type: "tests"
       code: |-
         test("Fotografa collezione integration-recovery", function () {
-        // Questa copia rappresenta i mostri posseduti prima dell'azione successiva.
+// This case behavior is covered by the request and its assertions.
         expect(res.body.count).to.equal(res.body.items.length);
         expect(new Set(res.body.items.map(m => m.id)).size).to.equal(res.body.count);
         bru.setVar("ownedBefore", JSON.stringify(res.body.items));
         });
 
-# Codifica correttamente l'URL prima dell'invio.
+# Encode the URL correctly before sending.
 settings:
   encodeUrl: true

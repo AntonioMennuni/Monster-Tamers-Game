@@ -1,5 +1,5 @@
-# Scopo: NaN non e un numero JSON finito e non deve arrivare alla logica di gioco.
-# Attesa: HTTP 400. Eseguire nell'ordine della cartella.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
 {
   "info": {
     "name": "NaN rifiutato",

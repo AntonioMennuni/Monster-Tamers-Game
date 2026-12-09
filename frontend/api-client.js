@@ -1,11 +1,12 @@
 /* API client for US-06 and US-10. All game data comes from the Gateway. */
 const API_ROOT = "https://localhost:8000/api/v1";
-// Il giocatore e quello autenticato dal backend; i servizi verificano anche la proprieta.
+// Use the authenticated player identity; backend services also enforce resource ownership.
 const ACCESS_TOKEN = sessionStorage.getItem("monsterTamerAccessToken");
 const PLAYER_ID = sessionStorage.getItem("monsterTamerPlayerId");
 if (!ACCESS_TOKEN || !PLAYER_ID) window.location.replace("index.html");
 const imageCache = new Map();
 
+// Clear tab-scoped credentials before returning to the login page.
 function logout() {
   sessionStorage.removeItem("monsterTamerAccessToken");
   sessionStorage.removeItem("monsterTamerPlayerId");
@@ -13,7 +14,7 @@ function logout() {
 }
 
 async function loadProtectedImages() {
-  // I tag img non inviano il bearer: scarichiamo le immagini mediante fetch autenticato.
+  // Image tags cannot attach a bearer token, so fetch protected images with an authenticated request.
   for (const img of document.querySelectorAll(".view.active img[data-monster-image], dialog[open] img[data-monster-image]")) {
     const url = img.dataset.monsterImage;
     if (typeof url !== "string" || !img.isConnected || !url.startsWith(`${API_ROOT}/catalog/monsters/`)) continue;
@@ -44,6 +45,7 @@ let catalogFilter = "tutti";
 let collectionQuery = "";
 let catalogQuery = "";
 
+// Escape untrusted API values before inserting them into generated card markup.
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -57,6 +59,7 @@ function setGatewayStatus(message, state) {
   badge.innerHTML = `<i></i>${escapeHtml(message)}`;
 }
 
+// Attach the current bearer token to every protected Gateway call and normalize API errors.
 async function gatewayRequest(path, options = {}) {
   const response = await fetch(`${API_ROOT}${path}`, {
     ...options,
@@ -79,7 +82,7 @@ async function gatewayRequest(path, options = {}) {
   return payload;
 }
 
-// Nomi e club vengono dal Catalogo; i valori dello storico restano quelli dello snapshot.
+// Names and club details come from Catalog; encounter history keeps its original snapshot values.
 function catalogIdentity(monster) {
   return catalogMonsters.find(item => item.id === monster.id) || monster;
 }
@@ -102,7 +105,7 @@ function cardMarkup(monster, mode = "") {
   </article>`;
 }
 
-// Il dettaglio riusa dati già caricati: non introduce richieste o endpoint aggiuntivi.
+// Reuse already loaded data for details instead of adding requests or API endpoints.
 document.addEventListener("click", event => {
   const button = event.target.closest("[data-open-monster]");
   if (!button) return;
@@ -207,7 +210,7 @@ async function loadGameData() {
       gatewayRequest("/catalog/monsters")
     ]);
     playerMonsters = collection.items || [];
-    // L'ordine UEFA riguarda soltanto la vetrina, non il matchmaking.
+    // UEFA ordering affects only the display shelf and never the matchmaking logic.
     catalogMonsters = (catalog.items || []).slice().sort((a, b) => (a.club_rank ?? 999) - (b.club_rank ?? 999));
     await loadGameplay();
     renderAll();

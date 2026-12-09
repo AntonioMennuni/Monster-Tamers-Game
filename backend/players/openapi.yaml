@@ -3,7 +3,7 @@
   "info": {
     "title": "Monster Tamers players",
     "version": "2.0.0",
-    "description": "API HTTPS con verifica locale JWT RS256, ruoli, scope e controlli sugli input. Le operazioni sui progressi verificano la proprieta del giocatore; le API interne richiedono identita di servizio o amministrative."
+    "description": "HTTPS API with local JWT RS256 verification, roles, scopes, and input validation. Progress operations verify player ownership; internal APIs require service or administrative identities."
   },
   "servers": [
     {
@@ -17,7 +17,7 @@
         "operationId": "get__health",
         "responses": {
           "200": {
-            "description": "Servizio pronto",
+            "description": "Service ready",
             "content": {
               "application/json": {
                 "schema": {
@@ -167,7 +167,7 @@
             }
           },
           "401": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -192,12 +192,12 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "Challenge Bearer, oppure Basic per client_credentials non validi."
+                "description": "Bearer challenge, or Basic for invalid client_credentials."
               }
             }
           },
           "403": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -321,7 +321,7 @@
             }
           },
           "401": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -346,12 +346,12 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "Challenge Bearer, oppure Basic per client_credentials non validi."
+                "description": "Bearer challenge, or Basic for invalid client_credentials."
               }
             }
           },
           "403": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -389,7 +389,7 @@
       "post": {
         "summary": "Calculate and add encounter XP once from its outcome",
         "operationId": "post__internal_players_player_id_xp",
-        "description": "Incontri sends only the encounter ID and outcome. Players owns the outcome-to-XP mapping, stores the XP event idempotently and reports newly crossed reward thresholds. A retry with the same player and encounter ID returns the stored result without adding XP again.",
+        "description": "Encounters sends only the encounter ID and outcome. Players owns the outcome-to-XP mapping, stores the XP event idempotently, and reports newly crossed reward thresholds. A retry with the same player and encounter ID returns the stored result without adding XP again.",
         "responses": {
           "200": {
             "description": "Progress saved",
@@ -462,7 +462,7 @@
             }
           },
           "401": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -487,12 +487,12 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "Challenge Bearer, oppure Basic per client_credentials non validi."
+                "description": "Bearer challenge, or Basic for invalid client_credentials."
               }
             }
           },
           "403": {
-            "description": "Accesso rifiutato",
+            "description": "Request rejected",
             "content": {
               "application/json": {
                 "schema": {
@@ -715,7 +715,7 @@
           "outcome"
         ],
         "additionalProperties": false,
-        "description": "Incontri invia l?esito verificato; Giocatori calcola autonomamente gli XP corrispondenti."
+        "description": "The Encounters service sends the verified outcome; the Players service calculates the corresponding XP."
       },
       "RewardInput": {
         "type": "object",
@@ -868,7 +868,7 @@
           },
           "xp_earned": {
             "type": "integer",
-            "description": "Presente dopo che Giocatori ha registrato gli XP; assente mentre l?incontro ? pending prima di tale passaggio."
+            "description": "Present after the Players service records XP; absent while the encounter is pending before that step."
           },
           "xp_after": {
             "type": "integer"
@@ -933,7 +933,7 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT",
-        "description": "RS256, exp/iat/iss/aud verificati localmente; ruolo e proprieta controllati dal servizio."
+        "description": "RS256, exp/iat/iss/aud are verified locally; the service checks roles and ownership."
       },
       "oauth2": {
         "type": "oauth2",

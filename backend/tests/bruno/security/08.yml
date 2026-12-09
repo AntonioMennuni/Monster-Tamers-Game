@@ -1,5 +1,5 @@
-# Scopo: La firma valida non basta: uno scope di sola lettura non abilita il gioco.
-# Attesa: HTTP 403. Eseguire nell'ordine della cartella.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
 {
   "info": {
     "name": "Scope insufficiente",

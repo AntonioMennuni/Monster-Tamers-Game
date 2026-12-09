@@ -1,17 +1,17 @@
-# Scopo: Incontro pendente con Giocatori fermo.
-# Attesa HTTP 202.
-# Destinatario: Gateway reale, con servizi e database reali.
-# L'orchestratore osserva la lettura del profilo e ferma Giocatori prima dell'accredito: US-14 salva
-# l'esito e restituisce pending.
-# Eseguire nell'ordine numerico della fase indicata nella guida.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
+# Run in the numeric order of the phase listed in the guide.
 
-# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+# Name and position in the sequence: seq sets the request order.
 info:
   name: "Incontro pendente con Giocatori fermo"
   type: "http"
   seq: 3
 
-# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+# Request to send: {{...}} variables are replaced with values from the environment or sequence.
 http:
   method: "POST"
   url: "{{gatewayUrl}}/api/v1/players/integration-recovery/encounters"
@@ -27,7 +27,7 @@ http:
       name: "Authorization"
       value: "Bearer {{accessToken}}"
 
-# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+# Assertions and scripts run by Bruno. An HTTP error is expected when it matches the expectation.
 runtime:
   assertions:
     -
@@ -51,7 +51,7 @@ runtime:
         expect(ids).to.deep.equal(JSON.parse(bru.getVar("teamIds")));
         expect(result.opponent_team).to.have.length(ids.length);
         expect(new Set(result.opponent_team.map(m => m.id)).size).to.equal(ids.length);
-        // Ogni avversario deve provenire dal catalogo reale ed essere diverso dai mostri schierati.
+// This case behavior is covered by the request and its assertions.
         for (const enemy of result.opponent_team) {
           const original = catalog.find(m => m.id === enemy.id);
           expect(original).not.to.equal(undefined);
@@ -81,6 +81,6 @@ runtime:
         bru.setVar("encounterSnapshot", JSON.stringify(result));
         });
 
-# Codifica correttamente l'URL prima dell'invio.
+# Encode the URL correctly before sending.
 settings:
   encodeUrl: true

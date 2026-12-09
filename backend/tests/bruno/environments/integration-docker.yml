@@ -1,4 +1,4 @@
-# Tutte le richieste passano dal Gateway; non esiste stubUrl in questo ambiente.
+# All requests go through the Gateway; this environment has no stubUrl.
 name: "integration-docker"
 variables:
   -

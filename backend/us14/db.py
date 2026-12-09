@@ -1,6 +1,7 @@
+# Database access for player teams and encounter records owned by US-14.
+# US-14 owns team and encounter snapshots; it does not access other services' databases.
 from common import crypto
 from common.secrets import read_secret
-"""US-14 owns teams and encounter snapshots. No cross-service SQL access."""
 import hashlib
 import json
 import os
@@ -15,6 +16,7 @@ class Busy(Exception):
 
 
 def connect():
+    # Read credentials from mounted secrets and require verified TLS for database traffic.
     return mysql.connector.connect(
         host=os.environ.get("DB_HOST", "localhost"),
         port=int(os.environ.get("DB_PORT", "3306")),
@@ -32,6 +34,7 @@ def connect():
 def session(player_id=None):
     connection = connect()
     cursor = connection.cursor(dictionary=True)
+    # Hash the player identifier so the advisory-lock name stays within MySQL's length limit.
     lock = "encounter:" + hashlib.sha256(player_id.casefold().encode()).hexdigest()[:48] if player_id else None
     acquired = False
     try:
@@ -47,11 +50,13 @@ def session(player_id=None):
         if acquired:
             cursor.execute("SELECT RELEASE_LOCK(%s)", (lock,))
             cursor.fetchone()
+        # Always release local resources, including when a request fails or the lock is busy.
         cursor.close()
         connection.close()
 
 
 def save(cursor, encounter):
+    # Bind the encrypted payload to its encounter ID to prevent ciphertext from being swapped.
     cursor.execute("UPDATE encounters SET payload=%s,status=%s WHERE encounter_id=%s",
                    (crypto.seal_json(encounter, "encounter:" + encounter["encounter_id"]), encounter["status"], encounter["encounter_id"]))
 
@@ -60,21 +65,24 @@ def decode(row):
     if row is None:
         return None
     value = crypto.unseal_json(row["payload"], "encounter:" + row["encounter_id"])
-    # Cambiare solo la colonna player_id non deve spostare uno storico fra giocatori.
+    # Changing only the player_id column must not move history between players.
     if value.get("player_id") != row["player_id"] or value.get("encounter_id") != row["encounter_id"]:
         raise crypto.CorruptData("Encounter ownership metadata was changed")
     return value
 
 
 def pending(cursor, player_id):
+    # Return the oldest unfinished encounter so retries resume the same operation.
     cursor.execute("SELECT encounter_id,player_id,payload FROM encounters WHERE player_id=%s AND status='pending' ORDER BY created_at LIMIT 1", (player_id,))
     return decode(cursor.fetchone())
 
 
 def initialize():
+    # Database containers may become healthy after the application starts; retry briefly.
     for attempt in range(60):
         try:
             with session() as cursor:
+                # Keep team membership separate from encounter snapshots and index common lookups.
                 cursor.execute("""CREATE TABLE IF NOT EXISTS teams (
                     player_id VARCHAR(80) PRIMARY KEY, monster_ids JSON NOT NULL
                 ) ENGINE=InnoDB""")
@@ -85,7 +93,7 @@ def initialize():
                     UNIQUE KEY uq_player_request (player_id,request_id),
                     KEY ix_history (player_id,created_at), KEY ix_pending (player_id,status)
                 ) ENGINE=InnoDB""")
-                # Migrazione dei record esistenti: nessuna cancellazione dei progressi.
+                # Migrate existing records without deleting any progress.
                 cursor.execute("SELECT player_id,monster_ids FROM teams")
                 for row in cursor.fetchall():
                     value = json.loads(row["monster_ids"])

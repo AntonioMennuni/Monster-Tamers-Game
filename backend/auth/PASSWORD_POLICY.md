@@ -1,26 +1,25 @@
-# Policy delle password
+# Password policy
 
-La regola e applicata dal servizio Auth a registrazione, login e CLI:
-15-128 caratteri stampabili, spazi ammessi, nessun obbligo di maiuscole,
-numeri o simboli. La password non viene tagliata, modificata o registrata nei log.
+Auth applies the same rule during registration, login, and CLI account creation:
+passwords must contain 15-128 printable characters. Spaces are allowed; uppercase,
+numbers, and symbols are not required. Passwords are never truncated, modified,
+or written to logs.
 
-Il server rifiuta le password della lista locale SecLists, alcune scelte
-prevedibili relative al gioco, password uguali allo username e ripetizioni
-integrali di brevi sequenze. Il confronto della blocklist ignora maiuscole
-e spazi; questa normalizzazione serve solo al controllo, mai all'hashing.
-Il controllo locale non richiede servizi esterni e non garantisce il rilevamento
-di ogni password presente in una violazione di dati.
+The server rejects passwords in the local SecLists blocklist, predictable game-related
+choices, passwords identical to the username, and passwords made entirely of a short
+repeated sequence. Blocklist comparison ignores case and whitespace; this normalization
+is used only for checking and never for hashing. The local check requires no external
+service and cannot detect every password exposed in a data breach.
 
-Fonte della lista: https://raw.githubusercontent.com/danielmiessler/SecLists/master/Passwords/Common-Credentials/10k-most-common.txt
-SHA-256 del file: 68782d6a4a19a4768d5f15dd66bd534e7a33055cc755411e33f16d18c50fdcce
-Licenza originale: SECLISTS-LICENSE.txt.
+Blocklist source: https://raw.githubusercontent.com/danielmiessler/SecLists/master/Passwords/Common-Credentials/10k-most-common.txt
+File SHA-256: 68782d6a4a19a4768d5f15dd66bd534e7a33055cc755411e33f16d18c50fdcce
+Original license: SECLISTS-LICENSE.txt.
 
-Riferimento delle scelte: https://pages.nist.gov/800-63-4/sp800-63b.html
-La sola policy non equivale alla conformita completa allo standard.
+Policy reference: https://pages.nist.gov/800-63-4/sp800-63b.html
+This policy alone does not constitute full compliance with the standard.
 
-Hashing scrypt, salt casuale, HTTPS e limite ai tentativi di autenticazione
-restano presenti. Non e introdotta una scadenza periodica delle password.
-Gli errori specifici sono mostrati alla registrazione; il login non rivela
-se uno username esiste. La policy e coperta dagli unit test in
-backend/tests/unit/test_password_policy.py e dai casi Bruno 17-28 di sicurezza.
-Le credenziali casuali delle fixture amministrative e Locust restano compatibili.
+Scrypt hashing, random salts, HTTPS, and authentication attempt limits remain enabled.
+Passwords do not expire periodically. Registration shows specific validation errors;
+login does not reveal whether a username exists. The policy is covered by unit tests in
+backend/tests/unit/test_password_policy.py and Bruno security cases 17-28. Random
+credentials used by administrative fixtures and Locust remain compatible.

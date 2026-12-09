@@ -1,18 +1,18 @@
-"""Coordinamento di un incontro: checkpoint, premi e tentativi ripetuti senza servizi reali."""
+# Encounter coordination: checkpoints, rewards, and retries without real services.
 import copy
 import pytest
 
 
 @pytest.fixture
 def encounter():
-    """Esito gia calcolato: il test riguarda solo il completamento degli effetti."""
+    # The outcome is already calculated; this test covers only effect completion.
     return {"encounter_id":"enc-1", "player_id":"p", "request_id":"request-1", "status":"pending",
             "outcome":"win", "upgrades":[{"monster_id":"a", "amount":5}], "rewards":[]}
 
 
 @pytest.fixture
 def completion(services, monkeypatch):
-    """Sostituisce RPC e salvataggi con registri in memoria, conservando il loro ordine."""
+    # Replace RPCs and saves with in-memory logs while preserving their order.
     module = services["us14"].app
     events, saved = [], []
     catalog = [{"id":"a", "rarity":"comune"}, {"id":"prize", "rarity":"epico"}]
@@ -48,7 +48,7 @@ def completion(services, monkeypatch):
 
 
 def test_completed_encounter_has_no_more_effects(completion, encounter):
-    """Un risultato completato torna subito, senza nuove RPC o salvataggi."""
+    # A completed result returns immediately without new RPCs or saves.
     module, events, saved, settings, owned = completion
     encounter["status"] = "completed"
     assert module.finish(object(), encounter) is encounter
@@ -56,7 +56,7 @@ def test_completed_encounter_has_no_more_effects(completion, encounter):
 
 
 def test_reward_is_saved_before_delivery_and_uses_stable_ids(completion, encounter):
-    """La scelta del premio viene salvata prima della consegna, con ID ripetibili."""
+    # The reward choice is saved before delivery, using repeatable IDs.
     module, events, saved, settings, owned = completion
     result = module.finish(object(), encounter)
     assert result["status"] == "completed"
@@ -69,7 +69,7 @@ def test_reward_is_saved_before_delivery_and_uses_stable_ids(completion, encount
     assert xp[4] == {"encounter_id":"enc-1", "outcome":"win"}
     assert result["xp_earned"] == 50
     assert events[reward_index][4] == {"monster_id":"prize", "operation_id":"enc-1:threshold:150"}
-    # Se il processo termina subito dopo la consegna, questa scelta e gia persistita.
+    # If the process stops immediately after delivery, this choice has already been persisted.
     assert events[reward_index-1][0] == "save"
     assert events[reward_index-1][1]["status"] == "pending"
     assert events[reward_index-1][1]["rewards"] == result["rewards"]
@@ -78,7 +78,7 @@ def test_reward_is_saved_before_delivery_and_uses_stable_ids(completion, encount
 
 @pytest.mark.parametrize("failure", ["upgrade", "xp", "catalog", "reward"])
 def test_failure_at_each_downstream_stage_preserves_pending_result(completion, encounter, failure):
-    """Ogni guasto conserva lo stesso esito e registra un incontro ancora pendente."""
+    # Each failure preserves the same outcome and records the encounter as pending.
     module, events, saved, settings, owned = completion
     before = copy.deepcopy(encounter)
     settings["fail"] = failure
@@ -94,7 +94,7 @@ def test_failure_at_each_downstream_stage_preserves_pending_result(completion, e
 
 
 def test_retry_reuses_selected_reward_without_catalog_or_new_drawing(completion, encounter):
-    """Dopo una consegna fallita si ritenta lo stesso premio con lo stesso operation_id."""
+    # After a failed delivery, retry the same reward with the same operation_id.
     module, events, saved, settings, owned = completion
     settings["fail"] = "reward"
     module.finish(object(), encounter)
@@ -111,7 +111,7 @@ def test_retry_reuses_selected_reward_without_catalog_or_new_drawing(completion,
 
 
 def test_exhausted_catalog_is_saved_without_reward_delivery(completion, encounter):
-    """Un catalogo esaurito completa il premio senza chiedere aggiunte a Collezione."""
+    # An exhausted catalog completes the reward without requesting additions from Collection.
     module, events, saved, settings, owned = completion
     settings["exhausted"] = True
     result = module.finish(object(), encounter)
@@ -122,7 +122,7 @@ def test_exhausted_catalog_is_saved_without_reward_delivery(completion, encounte
 
 
 def test_no_new_threshold_means_no_catalog_or_prize_lookup(completion, encounter):
-    """Senza nuove soglie si completano gli effetti senza cercare premi."""
+    # With no new thresholds, complete effects without looking for rewards.
     module, events, saved, settings, owned = completion
     settings["thresholds"] = []
     result = module.finish(object(), encounter)
@@ -133,7 +133,7 @@ def test_no_new_threshold_means_no_catalog_or_prize_lookup(completion, encounter
 
 @pytest.mark.parametrize("created, state, expected", [(True,"completed",201), (False,"completed",200), (True,"pending",202), (False,"pending",202)])
 def test_response_status_distinguishes_creation_retry_and_pending(services, monkeypatch, created, state, expected):
-    """Controlla 201 alla creazione, 200 alla ripetizione e 202 per effetti pendenti."""
+    # Check 201 on creation, 200 on retry, and 202 for pending effects.
     module = services["us14"].app
     result = {"status":state, "encounter_id":"e"}
     monkeypatch.setattr(module, "finish", lambda cursor, encounter: result)

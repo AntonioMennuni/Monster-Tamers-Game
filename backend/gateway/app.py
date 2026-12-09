@@ -1,3 +1,4 @@
+# Exposes the public REST API, validates bearer tokens, and forwards requests to internal services.
 import os
 
 # Flask builds the HTTP API; jsonify creates JSON responses and request
@@ -198,7 +199,7 @@ AUTH_URL = os.environ.get("AUTH_URL", "https://auth:5000").rstrip("/")
 
 @app.post("/token")
 def login():
-    # Il password grant passa da questa sola porta; non registriamo il body.
+    # The password grant uses this single endpoint; do not log the body.
     try:
         upstream = requests.post(AUTH_URL + "/token", data=request.get_data(),
             headers={"Content-Type": request.content_type or "application/x-www-form-urlencoded",
@@ -233,6 +234,6 @@ def current_user():
 
 
 if __name__ == "__main__":
-    # Ascolto sulle interfacce interne del container; solo il Gateway pubblica la porta.
+    # Listen on the container's internal interfaces; only the Gateway publishes a port.
     app.run(host="0.0.0.0", port=8000, ssl_context=(TLS_CERT_FILE, TLS_KEY_FILE))  # nosec B104
 

@@ -1,4 +1,4 @@
-"""Fixture comuni: caricano le funzioni dei servizi e impediscono I/O esterno."""
+# Shared fixtures load service functions and prevent external I/O.
 import importlib.util
 from pathlib import Path
 import sys
@@ -13,7 +13,7 @@ sys.path.insert(0, str(BACKEND))
 
 
 def load(folder, name):
-    """Usa un nome univoco: ogni servizio ha il proprio db.py e il proprio rules.py."""
+    # Use a unique name: each service has its own db.py and rules.py.
     qualified = f"unit_backend_{folder}_{name}"
     spec = importlib.util.spec_from_file_location(qualified, BACKEND / folder / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
@@ -24,7 +24,7 @@ def load(folder, name):
 
 @pytest.fixture(scope="session")
 def security_material(tmp_path_factory):
-    """Chiavi effimere: nessun segreto del computer viene letto dagli unit test."""
+    # Use ephemeral keys; unit tests do not read any secrets from the host.
     import os, time, jwt
     from cryptography.fernet import Fernet
     from cryptography.hazmat.primitives import serialization
@@ -47,15 +47,15 @@ def security_material(tmp_path_factory):
 
 @pytest.fixture(scope="session")
 def services(security_material):
-    """Importa una volta i moduli; i blocchi __main__ non avviano servizi o database."""
+    # Import modules once; their __main__ blocks do not start services or databases.
     result = {}
     for folder, dependencies in {
         "players": ("db", "rules"), "us06": ("db", "rules", "effects"),
         "us10": ("db", "football_art", "catalog"), "us14": ("db", "rules"), "gateway": (), "auth": ("db", "passwords", "password_policy"),
     }.items():
         modules = {}
-        # Gli import locali come 'import db' vedono soltanto il modulo del
-        # servizio che stiamo caricando. Alla fine ripristiniamo tutti gli alias.
+        # Local imports such as 'import db' see only the module for the service
+        # being loaded. Restore all aliases at the end.
         with pytest.MonkeyPatch.context() as imports:
             for name in dependencies:
                 modules[name] = load(folder, name)
@@ -74,9 +74,9 @@ def services(security_material):
 
 @pytest.fixture(autouse=True)
 def forbid_external_io(monkeypatch):
-    """Una chiamata reale a rete o MySQL e un errore del test, non una dipendenza nascosta."""
+    # Any real network or MySQL call is a test failure, not a hidden dependency.
     def forbidden(*args, **kwargs):
-        raise AssertionError("Un unit test ha tentato una connessione reale HTTP/MySQL")
+        raise AssertionError("A unit test attempted a real HTTP/MySQL connection")
 
     from common import security
     monkeypatch.setattr(security, "service_headers", lambda: {})

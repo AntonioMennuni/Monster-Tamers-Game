@@ -1,3 +1,4 @@
+# Implements the catalog API, loads monster data, and serves the catalog's public image resources.
 import os
 import time
 
@@ -34,6 +35,7 @@ CREATE TABLE IF NOT EXISTS monster_catalog (
 
 
 def seed_catalog():
+    # Upsert makes startup safe to repeat and refreshes records when the source file changes.
     monsters = parse_catalog(CATALOG_FILE)
     connection = db.connect()
     try:
@@ -57,6 +59,7 @@ def seed_catalog():
 
 
 def public_record(row):
+    # Keep stored artwork out of JSON responses; clients receive it through the image route.
     record = {
         "id": row["id"],
         "name": row["name"],
@@ -69,7 +72,7 @@ def public_record(row):
         },
         "image_url": f"{PUBLIC_GATEWAY_URL}/api/v1/catalog/monsters/{row['id']}/image",
     }
-    # Metadati di presentazione: nessuna colonna o caratteristica di gioco aggiuntiva.
+    # Presentation metadata: no additional database columns or game characteristics.
     identity = CLUB_IDENTITIES.get(row["id"])
     if identity:
         record.update(club=identity["club"], club_rank=identity["rank"],
@@ -82,6 +85,7 @@ def get_monsters(rarity=None):
     try:
         cursor = connection.cursor(dictionary=True)
         if rarity:
+            # Bind the filter as a SQL parameter instead of interpolating request input.
             cursor.execute(
                 "SELECT id, name, rarity, forza, salute, velocita, resistenza "
                 "FROM monster_catalog WHERE rarity=%s ORDER BY name",
@@ -109,6 +113,7 @@ def health():
 @app.get("/monsters")
 def list_monsters():
     rarity = request.args.get("rarity")
+    # Validate against the supported enum before querying the database.
     if rarity and rarity not in {"comune", "raro", "epico"}:
         return jsonify(error="invalid_rarity", message="rarity must be comune, raro or epico"), 400
     try:
@@ -151,11 +156,12 @@ def get_monster_image(monster_id):
         cursor.close()
         if row is None:
             return jsonify(error="monster_not_found", message="Monster image does not exist"), 404
-        # Lo stesso endpoint protetto serve il ritratto ottimizzato, se disponibile.
-        # Il disegno SVG resta un fallback per cataloghi senza illustrazione raster.
+        # The same protected endpoint serves the optimized portrait, when available.
+        # The SVG drawing remains a fallback for catalogs without raster artwork.
         portrait = portrait_file(monster_id)
         if portrait:
             return send_file(portrait, mimetype="image/jpeg", conditional=True, max_age=3600)
+        # Older or incomplete catalogs can still serve their stored vector illustration.
         response = make_response(row[0], 200)
         response.headers["Content-Type"] = "image/svg+xml; charset=utf-8"
         response.headers["Cache-Control"] = "public, max-age=3600"
@@ -169,6 +175,7 @@ def get_monster_image(monster_id):
 
 if __name__ == "__main__":
     db.wait_for_database()
+    # Do not report healthy until the catalog has been loaded successfully.
     while True:
         try:
             seeded = seed_catalog()
@@ -178,5 +185,5 @@ if __name__ == "__main__":
         except mysql.connector.Error as exc:
             app.logger.warning("Waiting to seed catalog: %s", exc)
             time.sleep(2)
-    # Ascolto sulle interfacce interne del container; solo il Gateway pubblica la porta.
+    # Listen on the container's internal interfaces; only the Gateway publishes a port.
     app.run(host="0.0.0.0", port=5000, ssl_context=(TLS_CERT_FILE, TLS_KEY_FILE))  # nosec B104

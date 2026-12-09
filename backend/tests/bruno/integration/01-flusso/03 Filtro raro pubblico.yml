@@ -1,16 +1,16 @@
-# Scopo: Filtro raro pubblico.
-# Attesa HTTP 200.
-# Destinatario: Gateway reale, con servizi e database reali.
-# Stesse attese del test di componente, raggiunte attraverso il Gateway.
-# Eseguire nell'ordine numerico della fase indicata nella guida.
+# Purpose: Verify the behavior covered by this test case.
+# Expected HTTP 200.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
+# Run in the numeric order of the phase listed in the guide.
 
-# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+# Name and position in the sequence: seq sets the request order.
 info:
   name: "Filtro raro pubblico"
   type: "http"
   seq: 3
 
-# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+# Request to send: {{...}} variables are replaced with values from the environment or sequence.
 http:
   method: "GET"
   url: "{{catalogUrl}}/monsters?rarity=raro"
@@ -20,7 +20,7 @@ http:
       name: "Authorization"
       value: "Bearer {{accessToken}}"
 
-# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+# Assertions and scripts run by Bruno. An HTTP error is expected when it matches the expectation.
 runtime:
   assertions:
     -
@@ -35,6 +35,6 @@ runtime:
         expect(res.body.count).to.equal(12); expect(res.body.items.every(m => m.rarity === "raro")).to.equal(true);
         });
 
-# Codifica correttamente l'URL prima dell'invio.
+# Encode the URL correctly before sending.
 settings:
   encodeUrl: true

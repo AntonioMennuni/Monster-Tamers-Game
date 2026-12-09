@@ -1,4 +1,4 @@
-"""Auth possiede il proprio MySQL; nomi, hash e ruoli sono cifrati nel record."""
+# Auth owns its MySQL database; usernames, hashes, and roles are encrypted in each record.
 import hashlib
 import hmac
 import os
@@ -11,7 +11,8 @@ from common.secrets import read_secret
 
 
 def connect():
-    "Apre solo il database di Auth, con password da secret e verifica CA/hostname."
+    # Connect only to Auth's database using a secret password and verified TLS identity.
+    # The Auth service connects only to mysql-auth and verifies its TLS identity.
     return mysql.connector.connect(host=os.environ.get("DB_HOST", "mysql-auth"),
         database=os.environ.get("DB_NAME", "auth_db"), user=os.environ.get("DB_USER", "auth_app"),
         password=read_secret("DB_PASSWORD", "/run/secrets/db-password"), connection_timeout=5,
@@ -21,7 +22,8 @@ def connect():
 
 @contextmanager
 def transaction():
-    "Conferma insieme le modifiche; in caso di errore annulla e chiude le risorse."
+    """Commit related changes together, roll back on failure, and always release resources."""
+    # Keep related writes atomic and always release the database resources.
     connection = connect()
     cursor = connection.cursor(dictionary=True)
     try:
@@ -36,13 +38,14 @@ def transaction():
 
 
 def lookup_key(username):
-    # L'indice e deterministico per cercare il nome senza salvarlo in chiaro.
+    # Derive a stable lookup index without storing the username in plaintext.
     key = read_secret("LOOKUP_KEY", "/run/secrets/lookup-key").encode("ascii")
     return hmac.new(key, username.casefold().encode("utf-8"), hashlib.sha256).hexdigest()
 
 
 def get_user(username):
-    "Trova il nome tramite HMAC e decifra soltanto il record del proprietario atteso."
+    # Find the account by HMAC and decrypt only the expected owner's record.
+    # Resolve the encrypted account payload using a keyed, case-insensitive lookup.
     with transaction() as cursor:
         cursor.execute("SELECT player_id,payload FROM accounts WHERE username_key=%s", (lookup_key(username),))
         row = cursor.fetchone()
@@ -52,7 +55,8 @@ def get_user(username):
 
 
 def create_user(player_id, username, password_hash, roles, display_name):
-    "Cifra i dati prima dell'INSERT; il vincolo UNIQUE impedisce username duplicati."
+    # Encrypt account attributes before insertion; a UNIQUE constraint prevents duplicate usernames.
+    # Encrypt account attributes before insertion; the unique index rejects duplicates.
     payload = crypto.seal({"username": username, "password_hash": password_hash,
                            "roles": roles, "display_name": display_name}, "account:" + player_id)
     with transaction() as cursor:
@@ -61,7 +65,8 @@ def create_user(player_id, username, password_hash, roles, display_name):
 
 
 def initialize():
-    "Crea lo schema senza cancellare account e attende il MySQL durante l'avvio."
+    """Create the schema without deleting accounts and wait for MySQL during startup."""
+    # Create the table without deleting account data and retry while MySQL starts.
     for attempt in range(60):
         try:
             with transaction() as cursor:

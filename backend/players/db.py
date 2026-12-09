@@ -1,6 +1,7 @@
+# Database access for Players: profile and XP data stay in this service's dedicated MySQL instance.
 from common import crypto
 from common.secrets import read_secret
-"""Only the Players service connects to this dedicated MySQL database."""
+# Only the Players service connects to this dedicated MySQL database.
 import os
 import time
 from contextlib import contextmanager
@@ -24,6 +25,7 @@ def connect():
 
 @contextmanager
 def transaction():
+    # Commit only after the caller finishes; roll back every exception before closing resources.
     connection = connect()
     cursor = connection.cursor(dictionary=True)
     try:
@@ -38,6 +40,7 @@ def transaction():
 
 
 def initialize():
+    # Store event results separately so an encounter can be credited only once per player.
     statements = [
         """CREATE TABLE IF NOT EXISTS players (
             player_id VARCHAR(80) PRIMARY KEY, display_name TEXT NOT NULL,
@@ -50,6 +53,7 @@ def initialize():
             FOREIGN KEY (player_id) REFERENCES players(player_id)
         ) ENGINE=InnoDB""",
     ]
+    # Wait for MySQL readiness, then encrypt any legacy display names in place.
     for attempt in range(60):
         try:
             with transaction() as cursor:

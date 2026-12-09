@@ -1,18 +1,18 @@
-# Scopo: Vittoria 3v3 con statistiche aggiornate.
-# Attesa HTTP 201: il servizio restituisce la creazione o la ricevuta della stessa operazione.
-# Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.
-# I propri mostri valgono 110, 110 e 100: totale 320 contro 150. Il 10% di 170 vale 17 per ciascun
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
+# Target: the real microservice under test, reached directly without the Gateway.
+# This case behavior is covered by the request and its assertions.
 # comune.
-# Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
-# della stessa cartella.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
 
-# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+# Name and position in the sequence: seq sets the request order.
 info:
   name: "Vittoria 3v3 con statistiche aggiornate"
   type: "http"
   seq: 32
 
-# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+# Request to send: {{...}} variables are replaced with values from the environment or sequence.
 http:
   method: "POST"
   url: "{{baseUrl}}/players/{{playerId}}/encounters"
@@ -28,7 +28,7 @@ http:
       name: "Authorization"
       value: "Bearer {{accessToken}}"
 
-# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+# Assertions and scripts run by Bruno. An HTTP error is expected when it matches the expectation.
 runtime:
   assertions:
     -
@@ -40,12 +40,12 @@ runtime:
       type: "tests"
       code: |-
         test("Vittoria 3v3 con statistiche aggiornate", function () {
-        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
-        // Confronto completo del contenuto di liste o oggetti, compresi valori e ordine degli elementi.
-        // map estrae i campi utili dalla lista per confrontarli con i valori attesi.
+// This case behavior is covered by the request and its assertions.
+// This case behavior is covered by the request and its assertions.
+// This case behavior is covered by the request and its assertions.
         expect(res.body.player_score).to.equal(320); expect(res.body.opponent_score).to.equal(150); expect(res.body.upgrades.map(u=>u.amount)).to.deep.equal([17,17,17]);
         });
 
-# Codifica correttamente l'URL prima dell'invio.
+# Encode the URL correctly before sending.
 settings:
   encodeUrl: true

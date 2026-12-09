@@ -41,10 +41,10 @@ cleanup() {
         compose logs --tail 35 api-gateway us14-encounters players || true
     fi
     if ((status == 0 && KEEP_RUNNING == 1)); then
-        echo 'Ambiente mantenuto su https://localhost:5300; i dati contengono già gli incontri della suite.'
+        echo 'Environment kept at https://localhost:5300; it already contains the suite encounters.'
     else
         compose down || {
-            echo 'Pulizia dell’ambiente di integrazione non riuscita.' >&2
+            echo 'Failed to clean up the integration environment.' >&2
             if ((status == 0)); then status=1; fi
         }
     fi
@@ -64,9 +64,9 @@ profile_read_count() {
 }
 
 compose down
-echo 'Costruzione dei servizi reali, preparazione e runner...'
+echo 'Building real services, preparation tools, and runner...'
 compose --profile tests build
-echo 'Avvio dei container backend di integrazione...'
+echo 'Starting the integration backend containers...'
 compose up -d --wait --wait-timeout 240
 
 # The fixture password is sent through stdin, not process arguments.
@@ -97,11 +97,11 @@ done
 if ((profile_read_observed == 0)); then
     cat "$RUNNER_LOG"
     if wait "$RUNNER_PID"; then RUNNER_PID=''; else runner_status=$?; RUNNER_PID=''; exit "$runner_status"; fi
-    echo 'La lettura del profilo non è stata osservata: il guasto non è stato applicato.' >&2
+    echo 'The profile read was not observed; the failure was not injected.' >&2
     exit 1
 fi
 
-echo 'Profilo letto: arresto reale di Giocatori prima dell’accredito XP...'
+echo 'Profile read observed: stopping Players before XP is credited...'
 compose stop -t 1 players
 if wait "$RUNNER_PID"; then
     RUNNER_PID=''
@@ -114,7 +114,7 @@ else
 fi
 
 # Restart Players without recreating its temporary database; recovery needs
-# the same pending encounter and the already applied collection effect.
+# the same pending encounter and the collection effect already applied.
 compose up -d --no-deps --no-recreate --wait --wait-timeout 180 players
 run_bruno '03-recupero'
 
@@ -123,4 +123,4 @@ compose restart players us06-collection us14-encounters
 compose up -d --no-recreate --wait --wait-timeout 180
 run_bruno '04-persistenza'
 
-echo 'Tutte le fasi di integrazione sono superate.'
+echo 'All integration phases passed.'

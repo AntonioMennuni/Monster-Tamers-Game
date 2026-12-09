@@ -1,17 +1,17 @@
-# Scopo: Ripristina catalogo timeout.
-# Attesa HTTP 200: la richiesta viene gestita correttamente.
-# Destinatario: stub di prova. Questa richiesta prepara lo scenario o osserva le chiamate e gli
+# This case behavior is covered by the request and its assertions.
+# Expected HTTP 200: the request is handled successfully.
+# This case behavior is covered by the request and its assertions.
 # effetti simulati.
-# Il body sceglie risposte o guasti controllati; le richieste successive devono osservare questo
+# This case behavior is covered by the request and its assertions.
 # scenario.
 
-# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+# Name and position in the sequence: seq sets the request order.
 info:
   name: "Ripristina catalogo timeout"
   type: "http"
   seq: 37
 
-# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+# Request to send: {{...}} variables are replaced with values from the environment or sequence.
 http:
   method: "POST"
   url: "{{stubUrl}}/__configure"
@@ -27,7 +27,7 @@ http:
       name: "Authorization"
       value: "Bearer {{accessToken}}"
 
-# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+# Assertions and scripts run by Bruno. An HTTP error is expected when it matches the expectation.
 runtime:
   assertions:
     -
@@ -39,10 +39,10 @@ runtime:
       type: "tests"
       code: |-
         test("Ripristina catalogo timeout", function () {
-        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
+// This case behavior is covered by the request and its assertions.
         expect(res.body.configured).to.equal(true);
         });
 
-# Codifica correttamente l'URL prima dell'invio.
+# Encode the URL correctly before sending.
 settings:
   encodeUrl: true

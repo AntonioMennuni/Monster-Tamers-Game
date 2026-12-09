@@ -1,8 +1,8 @@
-# Ambiente di prova di Catalogo: servizio reale e database dedicato.
-# Il nome del progetto separa container e rete da quelli del backend normale.
+# Catalog component test environment: real service and dedicated database.
+# The project name separates these containers and networks from the regular backend.
 name: "monster-component-catalog"
 services:
-  # MySQL reale del componente; queste credenziali appartengono solo ai test.
+  # The component uses real MySQL; these credentials are for tests only.
   database:
     image: "monster-tamers-mysql:8.4.13"
     environment:
@@ -16,7 +16,7 @@ services:
       target: server.crt
     - source: mysql-component-key
       target: server.key
-    # I dati sono temporanei: fermare il container elimina questo filesystem in memoria.
+    # Data is temporary: stopping the container removes this in-memory filesystem.
     - source: component-db-password
       target: db-password
     - source: component-db-root-password
@@ -31,7 +31,7 @@ services:
       timeout: "3s"
       retries: 60
       start_period: "15s"
-  # Stessa implementazione applicativa del progetto, chiamata direttamente dai test.
+  # The same application implementation as the project, called directly by the tests.
     user: mysql
     build:
       context: ..
@@ -45,7 +45,7 @@ services:
       DB_NAME: "component_db"
       DB_USER: "component"
       CATALOG_FILE: "/app/monsters.txt"
-      # Gli URL delle immagini devono puntare a questa istanza di prova, senza Gateway.
+      # Image URLs must point to this test instance, without the Gateway.
       PUBLIC_GATEWAY_URL: "https://localhost:5101"
       TLS_CERT_FILE: "/run/secrets/server.crt"
       TLS_KEY_FILE: "/run/secrets/server.key"
@@ -62,14 +62,14 @@ services:
       target: ca-bundle.pem
     - source: mysql-component-cert
       target: mysql-ca.pem
-    # La porta del componente e disponibile soltanto sul computer locale.
+    # The component port is available only on the local machine.
     - source: component-jwt-public
       target: jwt-public.pem
     - source: component-db-password
       target: db-password
     ports:
     - "127.0.0.1:5101:5000"
-    # service_healthy attende che le risorse necessarie rispondano ai loro healthcheck.
+    # service_healthy waits for the required resources to pass their health checks.
     depends_on:
       database:
         condition: "service_healthy"
@@ -84,7 +84,7 @@ services:
       timeout: "3s"
       retries: 40
       start_period: "10s"
-  # Il profilo tests avvia Bruno solo quando richiesto esplicitamente nei comandi della guida.
+  # The tests profile starts Bruno only when explicitly requested by the guide commands.
   runner:
     profiles:
     - "tests"
@@ -101,8 +101,8 @@ services:
     secrets:
     - source: tls-ca-bundle
       target: ca-bundle.pem
-    # Esegue la cartella di questo componente con gli indirizzi interni Docker.
-    # --bail ferma la sequenza al primo fallimento, evitando controlli su dati non preparati.
+    # Run this component collection using the internal Docker addresses.
+    # --bail stops the sequence at the first failure, avoiding checks on unprepared data.
     - source: component-token
       target: component-token
     command:

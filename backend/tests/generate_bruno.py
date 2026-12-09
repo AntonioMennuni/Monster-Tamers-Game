@@ -1,24 +1,21 @@
-"""Definisce i casi di componente e genera le richieste Bruno e l'export Postman.
-
-Le attese derivano dalle regole di gioco, dai contratti API e dalle fixture dello
-stub. Questo file prepara i test, ma non invia richieste e non avvia container.
-Per eseguire i test si usano i file YAML generati, tramite Bruno GUI o CLI.
-
-Ogni caso dichiara preparazione, richiesta HTTP, stato atteso e controlli sui
-dati. I commenti vengono generati insieme ai file, per conservarli anche quando
-si aggiorna la collezione. I comandi sono descritti in COMANDI_COMPONENT_TESTS.md.
-"""
+# Define component cases and generate Bruno requests and the Postman export.
+# Expectations come from game rules, API contracts, and stub fixtures. This
+# file prepares the tests but sends no requests and starts no containers.
+# Run the tests from generated YAML files with Bruno GUI or CLI.
+# Each case declares setup, HTTP request, expected status, and data checks.
+# Comments are generated with the files so they remain when the collection is
+# updated. Commands are documented in COMANDI_COMPONENT_TESTS.md.
 import json
 from pathlib import Path
 
-# Percorsi relativi a questo file: funzionano anche cambiando cartella nel terminale.
+# Paths relative to this file also work when the terminal's current directory changes.
 ROOT = Path(__file__).resolve().parents[2]
 COLLECTION = Path(__file__).parent / "bruno"
-CASES = {}  # Casi raggruppati per servizio, nell'ordine in cui Bruno deve eseguirli.
+CASES = {}  # Cases grouped by service in Bruno's execution order.
 
 
 def yaml(value, indent=0):
-    """Scrive i dizionari come YAML leggibile, compresi i blocchi di codice su piu righe."""
+    # Write dictionaries as readable YAML, including multiline code blocks.
     pad = " " * indent
     if isinstance(value, dict):
         if "method" in value and "url" in value:
@@ -31,7 +28,7 @@ def yaml(value, indent=0):
             if isinstance(item, (dict, list)) and item:
                 lines.append(pad + key + ":\n" + yaml(item, indent + 2))
             elif isinstance(item, str) and "\n" in item:
-                # |- mantiene le righe di JavaScript e JSON come testo, non come chiavi YAML.
+                # |- keeps JavaScript and JSON lines as text instead of YAML keys.
                 lines.append(pad + key + ": |-\n" + "\n".join(" " * (indent + 2) + line for line in item.rstrip().split("\n")))
             else:
                 lines.append(pad + key + ": " + json.dumps(item, ensure_ascii=False))
@@ -41,45 +38,43 @@ def yaml(value, indent=0):
 
 
 def add(group, name, method, path, status=200, body=None, checks="", before="", stub=False):
-    """Registra un caso senza eseguirlo.
+    # Register a case without running it.
 
-    group/name identificano cartella e richiesta; method/path/body descrivono
-    la chiamata. status e checks sono le attese. before prepara le variabili
-    prima dell'invio. stub=True indirizza la richiesta allo stub di controllo,
-    altrimenti il destinatario e il microservizio reale sotto prova.
-    """
+    # group/name identify the folder and request; method/path/body describe the call.
+    # status and checks define expectations. before prepares variables before sending.
+    # stub=True sends the request to the control stub; otherwise it targets the real service.
     CASES.setdefault(group, []).append(dict(name=name, method=method, path=path, status=status,
                                           body=body, checks=checks, before=before, stub=stub))
 
 
 def start(group):
-    """Prepara un ID nuovo per la suite e controlla il percorso health del servizio."""
-    # L'ID cambia a ogni esecuzione, quindi i dati del precedente tentativo non interferiscono.
+    # Create a new suite ID and check the service health endpoint.
+    # The ID changes on each run, so data from the previous attempt cannot interfere.
     add(group, "Servizio pronto", "GET", "/health", checks='expect(res.body.status).to.equal("ok");',
         before='bru.setVar("playerId", "component-" + Date.now() + "-" + Math.random().toString(16).slice(2, 9));')
-    # health ammette GET: qui POST deve essere rifiutato con 405, non accettato con 200.
+    # health allows GET: POST must be rejected with 405 here, not accepted with 200.
     add(group, "Metodo health non supportato", "POST", "/health", 405)
 
 
 def config(group, name, **settings):
-    """Aggiunge un comando che cambia soltanto lo scenario o il guasto dello stub."""
+    # Add a command that changes only the stub scenario or failure.
     add(group, name, "POST", "/__configure", body=settings, stub=True,
         checks='expect(res.body.configured).to.equal(true);')
 
 
 def reset(group, name="Azzera chiamate e stato dello stub", fresh=False):
-    """Azzera lo stub; fresh=True cambia anche giocatore per iniziare uno scenario indipendente."""
+    # Reset the stub; fresh=True also changes the player for an independent scenario.
     add(group, name, "POST", "/__reset", stub=True, checks='expect(res.body.calls).to.equal(0);',
         before='bru.setVar("playerId", "component-" + Date.now() + "-" + Math.random().toString(16).slice(2, 9));' if fresh else "")
 
 
 def error(group, name, method, path, code, status=400, body=None):
-    """Un errore previsto e un test superato: controlliamo sia HTTP sia il codice JSON dell'errore."""
+    # An expected error means the test passed; check both HTTP status and JSON error code.
     add(group, name, method, path, status, body, f'expect(res.body.error).to.equal({json.dumps(code)});')
 
 
 def catalog_cases():
-    """Verifica l'unica API del catalogo condivisa da utenti e servizi autorizzati."""
+    # Check the canonical catalog API shared by users and authorized services.
     g = "catalog"
     start(g)
     add(g, "Catalogo pubblico", "GET", "/monsters", checks='''expect(res.body.count).to.equal(40);
@@ -87,7 +82,7 @@ expect(res.body.items).to.have.length(40);
 expect(res.body.items.filter(m => m.rarity === "comune")).to.have.length(22);
 expect(res.body.items.filter(m => m.rarity === "raro")).to.have.length(12);
 expect(res.body.items.filter(m => m.rarity === "epico")).to.have.length(6);
-// I metadati sono di presentazione; i 40 ID e la distribuzione restano quelli del gioco.
+// These are presentation metadata; the 40 IDs and distribution remain part of the game data.
 expect(new Set(res.body.items.map(m => m.id)).size).to.equal(40);
 expect(res.body.items.map(m => m.club_rank).sort((a,b) => a-b)).to.deep.equal(Array.from({length:40}, (_,i) => i+1));
 for (const monster of res.body.items) {
@@ -107,7 +102,7 @@ expect(res.body.club_rank).to.equal(24);
 expect(res.body.stats).to.deep.equal({forza:95, salute:170, velocita:70, resistenza:260});
 expect(res.body.image_url).to.include("braciacoda/image");''')
     error(g, "Mostro assente pubblico", "GET", "/monsters/non-esiste", "monster_not_found", 404)
-    # Verifichiamo il formato binario con gli header: un JPEG non va letto come JSON o SVG.
+    # Check the binary format using the headers: a JPEG must not be read as JSON or SVG.
     jpeg_checks = 'expect(res.headers["content-type"]).to.include("image/jpeg"); expect(Number(res.headers["content-length"])).to.be.greaterThan(1000);'
     for monster_id, rarity in (("braciacoda", "comune"), ("leviatano-cremisi", "epico"), ("frostalto", "raro")):
         add(g, f"Immagine JPEG {rarity} pubblico", "GET", f"/monsters/{monster_id}/image", checks=jpeg_checks)
@@ -115,7 +110,7 @@ expect(res.body.image_url).to.include("braciacoda/image");''')
 
 
 def players_cases():
-    """Verifica profili, XP cumulativi e soglie attraversate nel database dedicato di prova."""
+    # Check profiles, cumulative XP, and crossed thresholds in the dedicated test database.
     g, p = "players", "/internal/players/{{playerId}}"
     start(g)
     add(g, "Crea profilo di prova", "POST", "/internal/players", body={"player_id": "{{playerId}}", "display_name": "Component Player"}, checks='expect(res.body.player_id).to.equal(bru.getVar("playerId"));')
@@ -123,14 +118,14 @@ def players_cases():
     add(g, "Profilo iniziale", "GET", "/players/{{playerId}}", checks='expect(res.body.xp).to.equal(0); expect(res.body.next_reward_at).to.equal(150);')
     error(g, "Profilo assente", "GET", "/players/nonexistent-component-player", "player_not_found", 404)
     error(g, "ID giocatore non valido", "GET", "/players/bad!id", "invalid_player_id")
-    # Ogni tupla contiene: ID incontro, esito e totale atteso dopo il calcolo XP di Giocatori.
-    # Gli ID restano uguali nei tentativi ripetuti per controllare il riconoscimento dei duplicati.
+    # Each tuple contains the encounter ID, outcome, and expected total after Players calculates XP.
+    # IDs stay the same on retries to verify duplicate detection.
     events = [("win-1", "win", 50, 50), ("draw-1", "draw", 25, 75), ("loss-1", "loss", 0, 75),
               ("win-2", "win", 50, 125), ("win-3", "win", 50, 175)]
     for identifier, outcome, earned, total in events:
         checks = f'expect(res.body.xp_earned).to.equal({earned}); expect(res.body.xp_after).to.equal({total});'
         if total == 175:
-            # Da 125 a 175 viene attraversata la soglia 150, anche senza fermarsi esattamente a 150.
+            # Going from 125 to 175 crosses the 150 threshold without landing exactly on it.
             checks += ' expect(res.body.reward_thresholds).to.deep.equal([150]);'
         else:
             checks += ' expect(res.body.reward_thresholds).to.deep.equal([]);'
@@ -140,7 +135,7 @@ def players_cases():
     error(g, "Esito non valido", "POST", p + "/xp", "invalid_outcome", body={"encounter_id": "bad", "outcome": "unknown"})
     error(g, "Il chiamante non puo imporre gli XP", "POST", p + "/xp", "invalid_request", body={"encounter_id": "bad", "outcome": "win", "xp_earned": 999})
     error(g, "Accredito senza giocatore", "POST", "/internal/players/nonexistent-component-player/xp", "player_not_found", 404, {"encounter_id": "bad", "outcome": "win"})
-    # La seconda soglia viene raggiunta con un pareggio: il diritto dipende dagli XP totali.
+    # The second threshold is reached with a draw: eligibility depends on total XP.
     for identifier, outcome, earned, total in [("win-4", "win", 50, 225), ("win-5", "win", 50, 275), ("draw-2", "draw", 25, 300)]:
         checks = f'expect(res.body.xp_after).to.equal({total});'
         if total == 300:
@@ -149,21 +144,21 @@ def players_cases():
             checks += ' expect(res.body.reward_thresholds).to.deep.equal([]);'
         add(g, "Avanzamento a " + str(total), "POST", p + "/xp", body={"encounter_id": identifier, "outcome": outcome}, checks=checks)
     add(g, "Totale cumulativo conservato", "GET", "/players/{{playerId}}", checks='expect(res.body.xp).to.equal(300); expect(res.body.next_reward_at).to.equal(450);')
-    # Un vecchio evento restituisce il suo totale e le sue soglie originali,
-    # anche se nel frattempo altri incontri hanno fatto avanzare il giocatore.
+    # An old event returns its original total and thresholds, even if later encounters
+    # have since advanced the player's total.
     add(g, "Ripeti evento passato dopo altri accrediti", "POST", p + "/xp", body={"encounter_id": "win-3", "outcome": "win"}, checks='expect(res.body.xp_after).to.equal(175); expect(res.body.reward_thresholds).to.deep.equal([150]);')
     add(g, "Il vecchio evento non modifica il profilo", "GET", "/players/{{playerId}}", checks='expect(res.body.xp).to.equal(300); expect(res.body.next_reward_at).to.equal(450); expect(res.body).not.to.have.property("pending_rewards");')
 
 
 def collection_cases():
-    """Prova Collezione con il suo MySQL reale e un Catalogo fittizio controllabile."""
-    # p e il percorso della collezione; upgrade e reward sono le API interne degli effetti.
+    # Test Collection with its real MySQL database and a controllable mock Catalog.
+    # p is the collection path; upgrade and reward are the internal effects APIs.
     g, p = "collection", "/players/{{playerId}}/collection"
     upgrade = "/internal/players/{{playerId}}/monsters/{{ownedId}}/upgrade"
     reward = "/internal/players/{{playerId}}/rewards"
     start(g)
     reset(g)
-    # Lo stub offre esattamente tre comuni a 100: l'ordine puo variare, l'insieme deve essere quello.
+    # The stub offers exactly three common monsters at 100: order can vary, but the set must match.
     add(g, "Tre comuni iniziali", "POST", p + "/initialize", 201, checks='''expect(res.body.initialized).to.equal(true); expect(res.body.items).to.have.length(3);
 expect(new Set(res.body.items.map(m=>m.id)).size).to.equal(3);
 expect(res.body.items.every(m=>m.rarity === "comune")).to.equal(true);
@@ -179,7 +174,7 @@ bru.setVar("ownedId",res.body.items[0].id); bru.setVar("starters",JSON.stringify
     error(g, "Premio gia posseduto", "POST", reward, "monster_already_owned", 409, {"operation_id": "reward-2", "monster_id": "rare-prize"})
     error(g, "Premio senza operation ID", "POST", reward, "invalid_request", body={"monster_id": "epic-prize"})
     error(g, "ID mostro premio invalido", "POST", reward, "invalid_monster_id", body={"operation_id": "bad", "monster_id": "bad!id"})
-    # 100 + 10 = 110. Ripetere lo stesso operation_id deve lasciare 110, non arrivare a 120.
+    # 100 + 10 = 110. Repeating the same operation_id must leave 110, not reach 120.
     add(g, "Incremento di dieci", "POST", upgrade, body={"operation_id": "upgrade-1", "amount": 10}, checks='expect(res.body.stats).to.deep.equal({forza:110,salute:110,velocita:110,resistenza:110}); bru.setVar("upgradeSnapshot",JSON.stringify(res.body));')
     add(g, "Incremento ripetuto senza raddoppio", "POST", upgrade, body={"operation_id": "upgrade-1", "amount": 10}, checks='expect(res.body).to.deep.equal(JSON.parse(bru.getVar("upgradeSnapshot")));')
     error(g, "Operation ID con dati diversi", "POST", upgrade, "operation_conflict", 409, {"operation_id": "upgrade-1", "amount": 11})
@@ -201,8 +196,8 @@ bru.setVar("ownedId",res.body.items[0].id); bru.setVar("starters",JSON.stringify
     ]})
     add(g, "Applica massimali del comune", "POST", upgrade, body={"operation_id": "cap", "amount": 10000}, checks='expect(res.body.stats).to.deep.equal({forza:200,salute:300,velocita:150,resistenza:500}); expect(res.body.maxed).to.equal(true);')
     add(g, "Incremento zero al massimale", "POST", upgrade, body={"operation_id": "zero", "amount": 0}, checks='expect(res.body.stats).to.deep.equal({forza:200,salute:300,velocita:150,resistenza:500});')
-    # Ogni guasto viene attivato, osservato e poi disattivato. La nuova inizializzazione
-    # deve ancora essere possibile: un tentativo fallito non deve aver lasciato dati parziali.
+    # Each failure is activated, observed, and then disabled. Initialization must still
+    # be possible: a failed attempt must not leave partial data behind.
     for mode in ("error", "invalid_json", "timeout"):
         config(g, "Catalogo controllato " + mode, fault={"target": "catalog", "mode": mode})
         error(g, "Dipendenza " + mode, "POST", "/players/{{playerId}}-" + mode + "/collection/initialize", "catalog_unavailable", 502)
@@ -211,7 +206,7 @@ bru.setVar("ownedId",res.body.items[0].id); bru.setVar("starters",JSON.stringify
 
 
 def encounters_cases():
-    """Prova Incontri e il suo MySQL, sostituendo le tre dipendenze HTTP con lo stub."""
+    # Test Encounters and its MySQL database, replacing its three HTTP dependencies with the stub.
     g, p = "encounters", "/players/{{playerId}}"
     start(g)
     reset(g)
@@ -223,14 +218,14 @@ def encounters_cases():
     add(g, "Salva due mostri", "PUT", p + "/team", body={"monster_ids": ["common-a", "common-b"]}, checks='expect(res.body.valid).to.equal(true); expect(res.body.items).to.have.length(2);')
     add(g, "Leggi squadra salvata", "GET", p + "/team", checks='expect(res.body.monster_ids).to.deep.equal(["common-a","common-b"]);')
     error(g, "Esito non accettato dal client", "POST", p + "/encounters", "invalid_request", body={"request_id": "bad", "outcome": "win"})
-    # Due mostri a 100 contro due a 50: 200 contro 100, +50 XP, +10 per ogni proprio comune.
+    # Two owned monsters at 100 against two at 50: 200 vs. 100, +50 XP, and +10 per common monster.
     add(g, "Vittoria 2v2 punteggio e XP", "POST", p + "/encounters", 201, {"request_id": "win"}, '''expect(res.body.status).to.equal("completed"); expect(res.body.outcome).to.equal("win");
 expect(res.body.player_score).to.equal(200); expect(res.body.opponent_score).to.equal(100); expect(res.body.xp_earned).to.equal(50);
 expect(res.body.upgrades.map(u=>u.amount)).to.deep.equal([10,10]);
 expect(res.body.opponent_team).to.have.length(2); expect(new Set(res.body.opponent_team.map(m=>m.id)).size).to.equal(2);
 expect(res.body.opponent_team.every(m=>!['common-a','common-b'].includes(m.id))).to.equal(true);
 bru.setVar("encounterId",res.body.encounter_id); bru.setVar("encounterSnapshot",JSON.stringify(res.body));''')
-    # Il registro dello stub verifica la collaborazione: non basta che Incontri dichiari successo.
+    # The stub's log verifies collaboration: Encounters reporting success is not enough.
     add(g, "Controlla chiamate XP e potenziamenti", "GET", "/__calls", stub=True, checks='''const events=res.body.filter(c=>c.path.endsWith("/xp")); expect(events).to.have.length(1); expect(events[0].body.outcome).to.equal("win"); expect(events[0].body).not.to.have.property("xp_earned");
 expect(events[0].body.encounter_id).to.equal(bru.getVar("encounterId"));
 const upgrades=res.body.filter(c=>c.path.endsWith("/upgrades")); expect(upgrades).to.have.length(1); expect(upgrades[0].body.items).to.have.length(2); expect(upgrades[0].body.items.every(i=>i.amount===10)).to.equal(true);
@@ -252,14 +247,14 @@ bru.setVar("callCount",res.body.length);''')
     add(g, "Sconfitta 1v1", "POST", p + "/encounters", 201, {"request_id": "loss"}, 'expect(res.body.outcome).to.equal("loss"); expect(res.body.xp_earned).to.equal(0); expect(res.body.upgrades).to.have.length(0);')
     add(g, "Salva tre mostri", "PUT", p + "/team", body={"monster_ids": ["common-a", "common-b", "common-c"]}, checks='expect(res.body.items).to.have.length(3);')
     config(g, "Avversari per 3v3", outcome="win")
-    # I primi due mostri valgono ora 110, il terzo 100: 320 contro 150; differenza 170, 10% = 17.
+    # The first two monsters are now worth 110 and the third 100: 320 vs. 150; difference 170, 10% = 17.
     add(g, "Vittoria 3v3 con statistiche aggiornate", "POST", p + "/encounters", 201, {"request_id": "three"}, 'expect(res.body.player_score).to.equal(320); expect(res.body.opponent_score).to.equal(150); expect(res.body.upgrades.map(u=>u.amount)).to.deep.equal([17,17,17]);')
     for mode, code, status in [("error", "stub_failure", 502), ("invalid_json", "upstream_unavailable", 502), ("timeout", "upstream_timeout", 504)]:
         config(g, "Catalogo controllato " + mode, fault={"target": "catalog", "mode": mode})
         error(g, "Catalogo " + mode, "POST", p + "/encounters", code, status, {"request_id": "bad-" + mode})
         config(g, "Ripristina dopo " + mode, fault=None)
-    # Il mostro viene consegnato, ma lo stub ritarda la risposta oltre il timeout.
-    # Il recupero deve confermare lo stesso premio, non estrarne uno nuovo o applicare due incrementi.
+    # The monster is delivered, but the stub delays its response beyond the timeout.
+    # Recovery must confirm the same reward, not draw a new one or apply upgrades twice.
     reset(g, "Nuovo giocatore per premio e risposta persa", fresh=True)
     config(g, "Premio epico e perdita risposta consegna", outcome="reward", initial_xp=100, fault={"target": "reward", "mode": "lost_reply"})
     add(g, "Squadra per prova recupero", "PUT", p + "/team", body={"monster_ids": ["common-a"]}, checks='expect(res.body.valid).to.equal(true);')
@@ -270,7 +265,7 @@ bru.setVar("encounterId",res.body.encounter_id); bru.setVar("rewardSnapshot",JSO
     error(g, "Squadra bloccata durante recupero", "PUT", p + "/team", "encounter_pending", 409, {"monster_ids": []})
     add(g, "Riprendi stesso risultato", "POST", p + "/encounters/{{encounterId}}/resolve", body={}, checks='expect(res.body.status).to.equal("completed"); expect(res.body.xp_after).to.equal(150); expect(res.body.rewards).to.deep.equal(JSON.parse(bru.getVar("rewardSnapshot")));')
     add(g, "Nessun effetto duplicato nello stub", "GET", "/__state", stub=True, checks='expect(res.body.xp).to.equal(150); expect(res.body.xp_event_count).to.equal(1); expect(res.body.effect_count).to.equal(2); expect(res.body.owned).to.have.length(4); expect(res.body.owned.find(m=>m.id==="common-a").stats.forza).to.equal(105);')
-    # Un altro scenario indipendente: 125 + 25 = 150 XP, ma non esistono mostri da aggiungere.
+    # Another independent scenario: 125 + 25 = 150 XP, but there are no monsters to add.
     reset(g, "Nuovo giocatore con catalogo completo", fresh=True)
     config(g, "Tutti i mostri gia posseduti", catalog_owned=True, initial_xp=125)
     add(g, "Squadra a catalogo completo", "PUT", p + "/team", body={"monster_ids": ["common-a"]})
@@ -279,101 +274,101 @@ bru.setVar("encounterId",res.body.encounter_id); bru.setVar("rewardSnapshot",JSO
 
 
 def explain_case(case):
-    """Descrive scopo e attesa del caso senza cambiare richiesta o asserzioni."""
+    # Describe the case purpose and expectation without changing the request or assertions.
     status_notes = {
-        200: "Attesa HTTP 200: la richiesta viene gestita correttamente.",
-        201: "Attesa HTTP 201: il servizio restituisce la creazione o la ricevuta della stessa operazione.",
-        202: "Attesa HTTP 202: il risultato e salvato, ma gli effetti vanno ancora completati.",
-        400: "Attesa HTTP 400: il servizio deve rifiutare dati che violano il contratto o le regole.",
-        404: "Attesa HTTP 404: la risorsa richiesta non esiste per il giocatore o nel catalogo.",
-        405: "Attesa HTTP 405: health consente GET, quindi il POST di questo caso deve essere rifiutato.",
-        409: "Attesa HTTP 409: la richiesta entra in conflitto con un'operazione o uno stato gia registrato.",
-        502: "Attesa HTTP 502: una dipendenza fallisce o restituisce una risposta che il servizio non puo usare.",
-        504: "Attesa HTTP 504: la dipendenza non risponde entro il timeout del servizio.",
+        200: "Expected HTTP 200: the request is handled successfully.",
+        201: "Expected HTTP 201: the service created a resource or returned the receipt for this operation.",
+        202: "Expected HTTP 202: the result is saved, but its effects still need to be completed.",
+        400: "Expected HTTP 400: the service rejects input that violates its contract or rules.",
+        404: "Expected HTTP 404: the requested player resource or catalog item does not exist.",
+        405: "Expected HTTP 405: health allows GET, so this POST must be rejected.",
+        409: "Expected HTTP 409: the request conflicts with an operation or state already recorded.",
+        502: "Expected HTTP 502: a dependency failed or returned a response the service cannot use.",
+        504: "Expected HTTP 504: the dependency did not respond before the service timeout.",
     }
     details = {
-        "Vittoria 2v2 punteggio e XP": "Fixture: due propri mostri a 100 contro due avversari a 50. Totali 200 e 100, 50 XP e incrementi 10/10.",
-        "Vittoria 3v3 con statistiche aggiornate": "I propri mostri valgono 110, 110 e 100: totale 320 contro 150. Il 10% di 170 vale 17 per ciascun comune.",
-        "Pareggio 1v1": "Il mostro common-c e l'avversario valgono entrambi 100: pareggio, 25 XP e nessun incremento.",
-        "Sconfitta 1v1": "Il proprio mostro vale 100 contro 150: sconfitta, zero XP e nessun incremento.",
-        "Risposta persa dopo consegna": "Lo stub aggiunge il premio ma la risposta va in timeout. US-14 conserva la scelta e ritenta la consegna con lo stesso operation_id.",
-        "Riprendi stesso risultato": "Usiamo l'ID dell'incontro pendente. Esito e premio devono restare gli stessi mentre si completano gli effetti mancanti.",
-        "Nessun effetto duplicato nello stub": "Attese: 150 XP, un solo accredito, un incremento e una consegna; nessuna conferma a Giocatori, quattro mostri posseduti e forza 105 per common-a.",
-        "Premio esaurito dopo pareggio": "125 + 25 raggiunge 150 XP. Il catalogo e gia tutto posseduto: si chiude il diritto senza aggiungere mostri.",
-        "Nessuna consegna a catalogo completo": "Nel registro non deve esserci POST /rewards: US-14 registra localmente il catalogo esaurito.",
-        "Ripetizione non chiama dipendenze": "Il risultato completato e gia nel database di Incontri: il numero di chiamate allo stub deve restare invariato.",
-        "Controlla chiamate XP e potenziamenti": "Interroghiamo il registro dello stub: il successo richiede anche invii corretti, non soltanto una risposta positiva al client.",
-        "Storico e snapshot originali": "Lo storico deve conservare le statistiche usate per combattere, anche dopo il potenziamento dei mostri posseduti.",
-        "Tre comuni iniziali": "Lo stub offre esattamente tre comuni distinti, tutti a 100. Salviamo un ID e la collezione iniziale per i casi successivi.",
-        "Una sola richiesta al catalogo": "La prima inizializzazione consulta lo stub, la seconda riconosce i dati gia creati e non lo richiama.",
-        "Incremento di dieci": "Tutte le statistiche partono da 100: dopo +10 devono essere 110. Conserviamo la risposta per confrontarla con il tentativo ripetuto.",
-        "Incremento ripetuto senza raddoppio": "Stesso operation_id e stessi dati devono restituire la ricevuta precedente: i valori restano 110, non 120.",
-        "Applica massimali del comune": "Un incremento molto grande deve fermarsi ai limiti: forza 200, salute 300, velocita 150, resistenza 500.",
-        "win-3 totale 175 XP": "Da 125 a 175 viene attraversata la soglia 150: Giocatori restituisce [150] anche se 175 non e un multiplo di 150.",
-        "Ripetizione XP senza duplicati": "Rimandiamo lo stesso incontro: totale 175 e la stessa soglia [150], senza un nuovo accredito.",
-        "Avanzamento a 300": "Il pareggio porta da 275 a 300: Giocatori restituisce la nuova soglia [300].",
-        "Totale cumulativo conservato": "Dopo gli accrediti gli XP restano 300 e la prossima soglia e 450; Giocatori non traccia lo stato di consegna dei premi.",
+        "Vittoria 2v2 punteggio e XP": "Fixture: two owned monsters at 100 face two opponents at 50. Scores are 200 and 100, awarding 50 XP and +10 upgrades.",
+        "Vittoria 3v3 con statistiche aggiornate": "Owned monsters score 110, 110, and 100: 320 total against 150. Ten percent of the 170-point difference is 17 per common monster.",
+        "Pareggio 1v1": "The common-c monster and opponent both score 100: a draw, 25 XP, and no upgrades.",
+        "Sconfitta 1v1": "The owned monster scores 100 against 150: a loss, zero XP, and no upgrades.",
+        "Risposta persa dopo consegna": "The stub adds the reward, then times out the response. US-14 keeps the choice and retries delivery with the same operation_id.",
+        "Riprendi stesso risultato": "Reuse the pending encounter ID. The outcome and reward must remain unchanged while missing effects are completed.",
+        "Nessun effetto duplicato nello stub": "Expected: 150 XP, one credit, one upgrade, and one delivery; no second Players credit, four owned monsters, and common-a strength 105.",
+        "Premio esaurito dopo pareggio": "125 + 25 reaches 150 XP. All catalog monsters are already owned, so the reward is marked exhausted without adding a monster.",
+        "Nessuna consegna a catalogo completo": "The log must contain no POST /rewards; US-14 records the exhausted catalog locally.",
+        "Ripetizione non chiama dipendenze": "The completed result is already in the Encounters database, so the number of stub calls must remain unchanged.",
+        "Controlla chiamate XP e potenziamenti": "Inspect the stub log: success requires correct downstream calls, not only a positive client response.",
+        "Storico e snapshot originali": "History must preserve the stats used in battle, even after owned monsters are upgraded.",
+        "Tre comuni iniziali": "The stub offers exactly three distinct common monsters at 100. Save an ID and the initial collection for later cases.",
+        "Una sola richiesta al catalogo": "The first initialization queries the stub; the second recognizes the created data and does not query again.",
+        "Incremento di dieci": "All stats start at 100 and must be 110 after +10. Save the response to compare with the retry.",
+        "Incremento ripetuto senza raddoppio": "The same operation_id and data must return the earlier receipt: values stay at 110 instead of reaching 120.",
+        "Applica massimali del comune": "A very large upgrade must stop at the caps: strength 200, health 300, speed 150, stamina 500.",
+        "win-3 totale 175 XP": "Going from 125 to 175 crosses the 150 threshold: Players returns [150], although 175 is not a multiple of 150.",
+        "Ripetizione XP senza duplicati": "Retry the same encounter: total remains 175 with threshold [150], without another credit.",
+        "Avanzamento a 300": "The draw takes the total from 275 to 300; Players returns the new threshold [300].",
+        "Totale cumulativo conservato": "XP remains 300 after credits and the next threshold is 450; Players does not track reward-delivery status.",
     }
-    notes = ["Scopo: " + case["name"] + ".", status_notes[case["status"]]]
+    notes = ["Purpose: verify the behavior covered by this test case.", status_notes[case["status"]]]
     if case["stub"]:
-        notes.append("Destinatario: stub di prova. Questa richiesta prepara lo scenario o osserva le chiamate e gli effetti simulati.")
+        notes.append("Target: test stub. This request configures the scenario or inspects simulated calls and effects.")
     else:
-        notes.append("Destinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.")
+        notes.append("Target: the real microservice under test, reached directly without the Gateway.")
     if case["name"] in details:
         notes.append(details[case["name"]])
     if case["path"] == "/__reset":
-        notes.append("Si azzera soltanto la memoria dello stub; il database del componente rimane separato e non viene cancellato.")
+        notes.append("Only stub memory is reset; the component database remains separate and is not deleted.")
     if case["path"] == "/__configure":
-        notes.append("Il body sceglie risposte o guasti controllati; le richieste successive devono osservare questo scenario.")
+        notes.append("The body selects controlled responses or failures; subsequent requests should observe this scenario.")
     if case["name"].startswith("Riprova inizializzazione"):
-        notes.append("Dopo il ripristino il servizio deve poter inizializzare davvero: il tentativo fallito non deve aver lasciato una collezione parziale.")
+        notes.append("After recovery, the service must initialize successfully; the failed attempt must not leave a partial collection.")
     if case["before"]:
-        notes.append("Preparazione: viene generato un playerId nuovo in memoria, riutilizzato dalle richieste successive della sequenza.")
+        notes.append("Setup: generate a new playerId in memory and reuse it in later requests in the sequence.")
     if "bru.getVar" in case["checks"] or "{{playerId}}" in case["path"]:
-        notes.append("Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti della stessa cartella.")
+        notes.append("Run cases in numeric order: IDs and snapshots come from earlier requests in this folder.")
     return "\n".join(notes)
 
 
 def comment_script(code, preparation=False):
-    """Aggiunge solo commenti JavaScript; ogni istruzione originale resta identica."""
-    lines = ["// Preparazione delle variabili prima dell'invio della richiesta." if preparation
-             else "// Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso."]
+    # Add JavaScript comments only; leave every original statement unchanged.
+    lines = ["// Prepare variables before sending the request." if preparation
+             else "// Check the response: expect compares received data with the case expectations."]
     for line in code.splitlines():
         if "bru.setVar(" in line:
-            lines.append("// Conserviamo valori in memoria per le richieste successive, senza modificare gli ambienti sul disco.")
+            lines.append("// Keep values in memory for later requests without changing the environment files on disk.")
         if "JSON.stringify(" in line:
-            lines.append("// Serializziamo una copia del risultato: le risposte future saranno confrontate con questo snapshot.")
+            lines.append("// Serialize a copy of the result so later responses can be compared with this snapshot.")
         if "JSON.parse(" in line:
-            lines.append("// Ricostruiamo lo snapshot salvato; deep.equal confronta i dati interni, non l'identita dell'oggetto.")
+            lines.append("// Rebuild the saved snapshot; deep.equal compares contents, not object identity.")
         elif ".deep.equal(" in line:
-            lines.append("// Confronto completo del contenuto di liste o oggetti, compresi valori e ordine degli elementi.")
+            lines.append("// Compare the full contents of lists or objects, including values and element order.")
         if ".filter(" in line:
-            lines.append("// filter seleziona soltanto i mostri o le chiamate che soddisfano la condizione indicata.")
+            lines.append("// filter selects only monsters or calls that match the specified condition.")
         if ".find(" in line:
-            lines.append("// find recupera l'elemento specifico da controllare nel risultato o nel registro dello stub.")
+            lines.append("// find retrieves the specific item to check in the result or stub log.")
         if "new Set(" in line:
-            lines.append("// Set elimina i duplicati: la sua dimensione permette di verificare che gli ID siano distinti.")
+            lines.append("// Set removes duplicates; its size verifies that the IDs are distinct.")
         if ".every(" in line:
-            lines.append("// every deve risultare true: la condizione deve valere per tutti gli elementi della lista.")
+            lines.append("// every must return true: the condition must hold for every list item.")
         if ".map(" in line:
-            lines.append("// map estrae i campi utili dalla lista per confrontarli con i valori attesi.")
+            lines.append("// map extracts relevant fields from the list for comparison with expected values.")
         if ".to.have.length(" in line:
-            lines.append("// Controlliamo anche quante risorse o chiamate sono presenti, non soltanto un singolo valore.")
+            lines.append("// Check the number of resources or calls as well as individual values.")
         lines.append(line)
     return "\n".join(lines)
 
 
 def request_yaml(document, explanation):
-    """Inserisce spiegazioni come commenti YAML, senza aggiungere campi eseguiti da Bruno."""
+    # Add explanations as YAML comments without adding fields executed by Bruno.
     import textwrap
     lines = []
     for paragraph in explanation.splitlines():
         lines.extend("# " + line for line in textwrap.wrap(paragraph, width=100))
     sections = {
-        "info:": "Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.",
-        "http:": "Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.",
-        "runtime:": "Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.",
-        "settings:": "Codifica correttamente l'URL prima dell'invio.",
+        "info:": "Request name and sequence position: seq sets the request order.",
+        "http:": "Request to send: {{...}} variables are replaced with values from the environment or sequence.",
+        "runtime:": "Assertions and scripts run by Bruno. An HTTP error is expected when it matches the expectation.",
+        "settings:": "Encode the URL correctly before sending.",
     }
     for line in yaml(document).splitlines():
         if line in sections:
@@ -383,10 +378,10 @@ def request_yaml(document, explanation):
 
 
 def generate():
-    """Produce file leggibili per Bruno GUI/CLI e descrizioni equivalenti per Postman."""
-    # mkdir(exist_ok=True) consente di aggiornare una collezione gia generata.
+    # Produce files for Bruno GUI/CLI and equivalent descriptions for Postman.
+    # mkdir(exist_ok=True) allows an already generated collection to be updated.
     COLLECTION.mkdir(parents=True, exist_ok=True)
-    (COLLECTION / "opencollection.yml").write_text("# Metadati della collezione: le richieste sono nei file YAML delle singole cartelle.\n" + yaml({"opencollection": "1.0.0", "info": {"name": "Monster Tamers - test API", "version": "1"}, "bundled": False}) + "\n", encoding="utf-8")
+    (COLLECTION / "opencollection.yml").write_text("# Collection metadata; requests are in the YAML files in each folder.\n" + yaml({"opencollection": "1.0.0", "info": {"name": "Monster Tamers - test API", "version": "1"}, "bundled": False}) + "\n", encoding="utf-8")
     environments = COLLECTION / "environments"
     environments.mkdir(exist_ok=True)
     postman_folders = []
@@ -394,33 +389,33 @@ def generate():
     for group, cases in CASES.items():
         folder = COLLECTION / group
         folder.mkdir(exist_ok=True)
-        # Queste cartelle contengono i file prodotti dalle definizioni qui sopra.
-        # Quando un caso viene rinominato o rimosso, eliminiamo il vecchio YAML:
-        # lasciarlo attivo farebbe eseguire a Bruno una richiesta ormai superata.
+        # These folders contain files generated from the definitions above.
+        # Remove stale YAML files when a case is renamed or deleted; otherwise
+        # Bruno would run an outdated request.
         expected_names = {f"{index:02d} {case['name']}.yml" for index, case in enumerate(cases, 1)}
         for previous in folder.glob("*.yml"):
             if previous.name not in expected_names:
                 previous.unlink()
         port, stubport = ports[group]
-        # La GUI gira sull'host e usa localhost. Il runner gira nella rete Compose
-        # e raggiunge i container tramite i nomi service e dependencies.
+        # The GUI runs on the host and uses localhost. The runner is on the
+        # Compose network and reaches containers by their service names.
         for suffix in ("component", "docker"):
             variables = [{"name": "baseUrl", "value": f"https://localhost:{port}" if suffix == "component" else "https://service:5000"}]
             if stubport:
                 variables.append({"name": "stubUrl", "value": f"https://localhost:{stubport}" if suffix == "component" else "https://dependencies:5000"})
-            # La GUI riceve il token offline; il runner lo legge dal secret.
+            # The GUI receives the offline token; the runner reads it from the secret.
             variables.append({"name": "accessToken", "value": ""})
-            environment_note = "# Ambiente per Bruno GUI sul computer: usa le porte pubblicate soltanto dal progetto di prova.\n" if suffix == "component" else "# Ambiente del runner Docker: usa i nomi dei container nella rete isolata del componente.\n"
-            (environments / f"{group}-{suffix}.yml").write_text(environment_note + "# baseUrl indica il servizio reale; stubUrl, se presente, indica il suo sostituto HTTP controllabile.\n" + yaml({"name": group + "-" + suffix, "variables": variables}) + "\n", encoding="utf-8")
+            environment_note = "# Bruno GUI environment on the host; use ports published by the test project only.\n" if suffix == "component" else "# Docker runner environment; use container names on the isolated component network.\n"
+            (environments / f"{group}-{suffix}.yml").write_text(environment_note + "# baseUrl points to the real service; stubUrl, when present, points to its controllable HTTP substitute.\n" + yaml({"name": group + "-" + suffix, "variables": variables}) + "\n", encoding="utf-8")
         exported = []
         for index, case in enumerate(cases, 1):
-            # La stessa descrizione compare nei commenti YAML e nell'export Postman.
+            # The same description appears in the YAML comments and Postman export.
             explanation = explain_case(case)
             url = ("{{stubUrl}}" if case["stub"] else "{{baseUrl}}") + case["path"]
             http = {"method": case["method"], "url": url, "auth": "inherit"}
             if case["body"] is not None:
                 http["body"] = {"type": "json", "data": json.dumps(case["body"], indent=2)}
-            # Ogni caso verifica lo stato HTTP. Gli script aggiungono i confronti sui dati.
+            # Each case checks the HTTP status. Scripts add comparisons for response data.
             runtime = {"assertions": [{"expression": "res.status", "operator": "eq", "value": str(case["status"])}]}
             scripts = []
             if case["before"]:
@@ -430,36 +425,36 @@ def generate():
             if scripts:
                 runtime["scripts"] = scripts
             document = {"info": {"name": case["name"], "type": "http", "seq": index}, "http": http, "runtime": runtime, "settings": {"encodeUrl": True}}
-            # Il prefisso numerico rende visibile l'ordine anche nell'elenco dei file.
+            # The numeric prefix makes the order visible in the file list.
             (folder / f"{index:02d} {case['name']}.yml").write_text(request_yaml(document, explanation), encoding="utf-8")
             def convert(code):
-                """Traduce solo le API del client: i confronti e i valori attesi restano uguali."""
+    # Translate only the client APIs; keep assertions and expected values unchanged.
                 return code.replace('res.headers["content-type"]', 'pm.response.headers.get("Content-Type")').replace('res.headers["content-length"]', 'pm.response.headers.get("Content-Length")').replace("bru.setVar(", "pm.collectionVariables.set(").replace("bru.getVar(", "pm.collectionVariables.get(").replace("res.body", "pm.response.json()").replace("expect(", "pm.expect(")
-            # JSON non ammette commenti liberi: usiamo description e commenti negli script.
+            # JSON does not allow free-standing comments: use descriptions and script comments.
             req = {"method": case["method"], "url": url, "description": explanation, "header": [{"key": "Content-Type", "value": "application/json"}]}
             if case["body"] is not None:
                 req["body"] = {"mode": "raw", "raw": json.dumps(case["body"])}
-            tests = '// Lo stato atteso appartiene a questo caso: anche 400 o 202 possono indicare un test superato.\n' + f'pm.test("HTTP {case["status"]}", function() {{ pm.response.to.have.status({case["status"]}); }});'
+            tests = '// This case expects the listed status; 400 or 202 can also mean the test passed.\n' + f'pm.test("HTTP {case["status"]}", function() {{ pm.response.to.have.status({case["status"]}); }});'
             if case["checks"]:
-                # Gli header del JPEG si leggono senza provare a decodificare il corpo come JSON.
+                # Read JPEG headers without trying to decode the body as JSON.
                 checks = convert(comment_script(case["checks"])).replace("String(pm.response.json())", "pm.response.text()")
                 tests += '\npm.test(' + json.dumps(case["name"]) + ', function(){\n' + checks + '\n});'
             events = [{"listen": "test", "script": {"type": "text/javascript", "exec": tests.splitlines()}}]
             if case["before"]:
                 events.insert(0, {"listen": "prerequest", "script": {"type": "text/javascript", "exec": convert(comment_script(case["before"], preparation=True)).splitlines()}})
             exported.append({"name": f"{index:02d} {case['name']}", "request": req, "event": events})
-        # Nell'export ogni cartella imposta le porte del proprio componente prima dell'invio.
+        # In the export, each folder sets its component's ports before sending requests.
         set_urls = f'pm.variables.set("baseUrl", "https://localhost:{port}");' + (f' pm.variables.set("stubUrl", "https://localhost:{stubport}");' if stubport else "")
         postman_folders.append({"name": group, "event": [{"listen": "prerequest", "script": {"type": "text/javascript", "exec": [set_urls]}}], "item": exported})
     destination = ROOT / "docs" / "tests"
     destination.mkdir(parents=True, exist_ok=True)
-    export = {"info": {"name": "Monster Tamers - test di componente", "description": "Test dei singoli servizi con database dedicati e dipendenze HTTP sostituite da stub dove necessarie. Le descrizioni delle richieste spiegano preparazione e risultati attesi.", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"}, "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{accessToken}}", "type": "string"}]}, "variable": [{"key": "accessToken", "value": ""}], "item": postman_folders}
+    export = {"info": {"name": "Monster Tamers - component tests", "description": "Tests individual services with dedicated databases and HTTP dependencies replaced by stubs where needed. Request descriptions explain setup and expected results.", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"}, "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{accessToken}}", "type": "string"}]}, "variable": [{"key": "accessToken", "value": ""}], "item": postman_folders}
     (destination / "component.postman_collection.json").write_text(json.dumps(export, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps({group: len(cases) for group, cases in CASES.items()}))
 
 
 if __name__ == "__main__":
-    # Prima registriamo i casi, poi scriviamo i file: nessun test viene eseguito qui.
+    # Register cases before writing files; no tests are run here.
     catalog_cases()
     players_cases()
     collection_cases()

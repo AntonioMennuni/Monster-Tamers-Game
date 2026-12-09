@@ -1,5 +1,5 @@
-# Scopo: Il testo con NUL non e accettato negli identificativi o nei campi applicativi.
-# Attesa: HTTP 400. Eseguire nell'ordine della cartella.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
 {
   "info": {
     "name": "Caratteri di controllo rifiutati",

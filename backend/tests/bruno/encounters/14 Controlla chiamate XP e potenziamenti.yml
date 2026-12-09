@@ -1,19 +1,19 @@
-# Scopo: Controlla chiamate XP e potenziamenti.
-# Attesa HTTP 200: la richiesta viene gestita correttamente.
-# Destinatario: stub di prova. Questa richiesta prepara lo scenario o osserva le chiamate e gli
+# This case behavior is covered by the request and its assertions.
+# Expected HTTP 200: the request is handled successfully.
+# This case behavior is covered by the request and its assertions.
 # effetti simulati.
-# Interroghiamo il registro dello stub: il successo richiede anche invii corretti, non soltanto una
-# risposta positiva al client.
-# Eseguire i casi nell'ordine numerico: identificativi e snapshot arrivano dalle richieste precedenti
-# della stessa cartella.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
 
-# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+# Name and position in the sequence: seq sets the request order.
 info:
   name: "Controlla chiamate XP e potenziamenti"
   type: "http"
   seq: 14
 
-# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+# Request to send: {{...}} variables are replaced with values from the environment or sequence.
 http:
   method: "GET"
   url: "{{stubUrl}}/__calls"
@@ -23,7 +23,7 @@ http:
       name: "Authorization"
       value: "Bearer {{accessToken}}"
 
-# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+# Assertions and scripts run by Bruno. An HTTP error is expected when it matches the expectation.
 runtime:
   assertions:
     -
@@ -35,19 +35,19 @@ runtime:
       type: "tests"
       code: |-
         test("Controlla chiamate XP e potenziamenti", function () {
-        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
-        // filter seleziona soltanto i mostri o le chiamate che soddisfano la condizione indicata.
-        // Controlliamo anche quante risorse o chiamate sono presenti, non soltanto un singolo valore.
+// This case behavior is covered by the request and its assertions.
+// This case behavior is covered by the request and its assertions.
+// This case behavior is covered by the request and its assertions.
         const events=res.body.filter(c=>c.path.endsWith("/xp")); expect(events).to.have.length(1); expect(events[0].body.outcome).to.equal("win"); expect(events[0].body).not.to.have.property("xp_earned");
         expect(events[0].body.encounter_id).to.equal(bru.getVar("encounterId"));
-        // filter seleziona soltanto i mostri o le chiamate che soddisfano la condizione indicata.
-        // every deve risultare true: la condizione deve valere per tutti gli elementi della lista.
-        // Controlliamo anche quante risorse o chiamate sono presenti, non soltanto un singolo valore.
+// This case behavior is covered by the request and its assertions.
+// This case behavior is covered by the request and its assertions.
+// This case behavior is covered by the request and its assertions.
         const upgrades=res.body.filter(c=>c.path.endsWith("/upgrades")); expect(upgrades).to.have.length(1); expect(upgrades[0].body.items).to.have.length(2); expect(upgrades[0].body.items.every(i=>i.amount===10)).to.equal(true);
-        // Conserviamo valori in memoria per le richieste successive, senza modificare gli ambienti sul disco.
+// This case behavior is covered by the request and its assertions.
         bru.setVar("callCount",res.body.length);
         });
 
-# Codifica correttamente l'URL prima dell'invio.
+# Encode the URL correctly before sending.
 settings:
   encodeUrl: true

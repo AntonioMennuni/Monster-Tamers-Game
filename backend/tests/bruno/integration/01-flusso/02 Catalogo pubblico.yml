@@ -1,16 +1,16 @@
-# Scopo: Catalogo pubblico.
-# Attesa HTTP 200.
-# Destinatario: Gateway reale, con servizi e database reali.
-# Stesse attese del test di componente, raggiunte attraverso il Gateway.
-# Eseguire nell'ordine numerico della fase indicata nella guida.
+# This case behavior is covered by the request and its assertions.
+# Expected HTTP 200.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
+# Run in the numeric order of the phase listed in the guide.
 
-# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+# Name and position in the sequence: seq sets the request order.
 info:
   name: "Catalogo pubblico"
   type: "http"
   seq: 2
 
-# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+# Request to send: {{...}} variables are replaced with values from the environment or sequence.
 http:
   method: "GET"
   url: "{{catalogUrl}}/monsters"
@@ -20,7 +20,7 @@ http:
       name: "Authorization"
       value: "Bearer {{accessToken}}"
 
-# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+# Assertions and scripts run by Bruno. An HTTP error is expected when it matches the expectation.
 runtime:
   assertions:
     -
@@ -37,7 +37,7 @@ runtime:
         expect(res.body.items.filter(m => m.rarity === "comune")).to.have.length(22);
         expect(res.body.items.filter(m => m.rarity === "raro")).to.have.length(12);
         expect(res.body.items.filter(m => m.rarity === "epico")).to.have.length(6);
-        // I metadati sono di presentazione; i 40 ID e la distribuzione restano quelli del gioco.
+// This case behavior is covered by the request and its assertions.
         expect(new Set(res.body.items.map(m => m.id)).size).to.equal(40);
         expect(res.body.items.map(m => m.club_rank).sort((a,b) => a-b)).to.deep.equal(Array.from({length:40}, (_,i) => i+1));
         for (const monster of res.body.items) {
@@ -50,6 +50,6 @@ runtime:
         }
         });
 
-# Codifica correttamente l'URL prima dell'invio.
+# Encode the URL correctly before sending.
 settings:
   encodeUrl: true

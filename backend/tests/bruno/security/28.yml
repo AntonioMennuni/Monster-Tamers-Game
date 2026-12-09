@@ -1,13 +1,13 @@
-# Scopo: La stessa immagine deve arrivare attraverso il Gateway con un bearer valido.
-# Attesa: HTTP 200. Eseguire tutta la cartella security in ordine.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
 
-# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+# Name and position in the sequence: seq sets the request order.
 info:
   name: "JPEG con token valido"
   type: "http"
   seq: 28
 
-# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+# Request to send: {{...}} variables are replaced with values from the environment or sequence.
 http:
   method: "GET"
   url: "{{gatewayUrl}}/api/v1/catalog/monsters/braciacoda/image"
@@ -16,7 +16,7 @@ http:
       name: "Authorization"
       value: "Bearer {{phraseToken}}"
 
-# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+# Assertions and scripts run by Bruno. An HTTP error is expected when it matches the expectation.
 runtime:
   assertions:
     -

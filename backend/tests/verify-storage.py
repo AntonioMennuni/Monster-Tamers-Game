@@ -1,11 +1,12 @@
-"""Verifica UID, TLS MySQL e ciphertext senza stampare password o record."""
+# Verify UIDs, MySQL TLS, and ciphertext without printing passwords or records.
 import argparse
 import json
 import subprocess
 
 
 def query(container, database, sql, password=True, tls=True):
-    """Il testo SQL e un argomento separato: non viene inserito nel codice della shell."""
+    # SQL text is a separate argument; it is not inserted into shell code.
+    # Toggle TLS or password auth only for the negative checks in main().
     options = "--ssl-mode=VERIFY_IDENTITY --ssl-ca=/run/secrets/server.crt" if tls else "--ssl-mode=DISABLED"
     options += "" if password else " --skip-password"
     command = ('MYSQL_PWD="$(cat /run/secrets/db-password)" ' if password else "")
@@ -14,15 +15,15 @@ def query(container, database, sql, password=True, tls=True):
 
 
 def verify_container(project, service, networks, database=False):
-    """Controlla il processo principale e la configurazione di rete del container avviato."""
+    # Check the main process and network configuration of the running container.
     container = f"{project}-{service}-1"
     status = subprocess.check_output(["docker", "exec", container, "cat", "/proc/1/status"], text=True)
-    # La riga Uid contiene UID reale, effettivo, salvato e filesystem.
+    # The Uid line contains the real, effective, saved, and filesystem UIDs.
     uid = next(line.split()[2] for line in status.splitlines() if line.startswith("Uid:"))
     if int(uid) == 0:
         raise RuntimeError(f"{service}: PID 1 runs as root")
 
-    # Leggiamo solo i dati di rete, senza esportare l'ambiente o i secret.
+    # Read only network data; do not export the environment or secrets.
     settings = json.loads(subprocess.check_output(
         ["docker", "inspect", "--format", "{{json .NetworkSettings}}", container], text=True))
     expected = {f"{project}_{network}" for network in networks}
@@ -41,6 +42,7 @@ def main():
     if not args.project or any(c not in "abcdefghijklmnopqrstuvwxyz0123456789_-" for c in args.project):
         parser.error("Invalid Docker project name")
     checks = {
+        # Compare total rows with rows whose sensitive fields carry the ciphertext marker.
         "auth": ["SELECT COUNT(*),COALESCE(SUM(payload LIKE 'enc:v1:%'),0) FROM accounts"],
         "players": ["SELECT COUNT(*),COALESCE(SUM(display_name LIKE 'enc:v1:%'),0) FROM players"],
         "us14": ["SELECT COUNT(*),COALESCE(SUM(JSON_UNQUOTE(payload) LIKE 'enc:v1:%'),0) FROM encounters",
@@ -62,6 +64,7 @@ def main():
         if notls.returncode == 0: raise RuntimeError("Unencrypted TCP connection was accepted")
         no_password = query(container, name, "SELECT 1", password=False)
         if no_password.returncode == 0: raise RuntimeError("Connection without password was accepted")
+        # Verify every stored private record is encrypted, without printing its contents.
         for index, sql in enumerate(checks.get(name, [])):
             result = query(container, name, sql)
             if result.returncode:raise RuntimeError("Cannot inspect encrypted fields")

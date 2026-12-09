@@ -1,5 +1,5 @@
-# Scopo: Chiavi duplicate renderebbero ambiguo il body: il parser deve rifiutarle.
-# Attesa: HTTP 400. Eseguire nell'ordine della cartella.
+# Purpose: Verify the behavior covered by this test case.
+# This case behavior is covered by the request and its assertions.
 {
   "info": {
     "name": "Chiavi JSON duplicate rifiutate",

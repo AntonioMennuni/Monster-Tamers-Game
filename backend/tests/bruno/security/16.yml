@@ -1,5 +1,5 @@
-# Scopo: I privilegi sono assegnati dal server: roles nel body pubblico viene rifiutato.
-# Attesa: HTTP 400. Eseguire nell'ordine della cartella.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
 {
   "info": {
     "name": "Ruolo non assegnabile dal client",

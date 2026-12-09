@@ -1,3 +1,4 @@
+# Database connection and query helpers for US-06's private collection database.
 from common import crypto
 from common.secrets import read_secret
 # Read database configuration from the environment and provide retry delays.

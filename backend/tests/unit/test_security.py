@@ -1,4 +1,4 @@
-"""Prove dei confini di sicurezza: un controllo rimosso deve far fallire il test."""
+# Security-boundary checks: removing a control must cause a test failure.
 import json
 import logging
 import time
@@ -11,7 +11,7 @@ from unit_support import Cursor, Connection
 
 
 def signed(material, subject="alice", roles=None, **changes):
-    """Firma un token di prova con chiavi effimere, modificando solo il claim attaccato."""
+    # Sign a test token with ephemeral keys, changing only the targeted claim.
     now = int(time.time())
     claims = {"iss":security.ISSUER,"aud":security.AUDIENCE,"sub":subject,"roles":roles or ["player"],
               "scope":"catalog:read game:play","iat":now,"exp":now+300}
@@ -25,7 +25,7 @@ BOUNDARIES = [("gateway","/api/v1/players/alice"), ("players","/players/alice"),
 
 @pytest.mark.parametrize("folder,path", BOUNDARIES)
 def test_every_service_rejects_missing_token(services, folder, path):
-    """Anche chiamando direttamente il servizio, la sola rete interna non concede accesso."""
+    # Calling the service directly does not grant access just because of the internal network.
     response = services[folder].app.app.test_client().get(path, headers={"Authorization":""})
     assert response.status_code == 401
     assert response.headers["WWW-Authenticate"].startswith("Bearer")
@@ -34,14 +34,14 @@ def test_every_service_rejects_missing_token(services, folder, path):
 @pytest.mark.parametrize("change", [{"exp":1},{"aud":"another-api"},{"iss":"another-issuer"},
                                      {"iat":int(time.time())+3600},{"roles":"admin"},{"sub":"bad/id"}])
 def test_invalid_claims_are_rejected(security_material, change):
-    """Una firma corretta non basta: issuer, destinatario, tempo e tipi sono obbligatori."""
+    # A valid signature is not enough: issuer, audience, timestamps, and claim types are required.
     with pytest.raises((jwt.InvalidTokenError, ValueError)):
         security.decode_token(signed(security_material, **change))
 
 
 @pytest.mark.parametrize("missing", ["exp","aud","iss","sub","iat","roles","scope"])
 def test_required_claim_cannot_be_omitted(security_material, missing):
-    """Un token senza scadenza o permessi espliciti non puo aprire il servizio."""
+    # A token without an expiration or explicit permissions cannot access the service.
     now = int(time.time())
     claims={"exp":now+300,"iat":now,"aud":security.AUDIENCE,"iss":security.ISSUER,"sub":"alice","roles":["player"],"scope":"game:play"}
     claims.pop(missing)
@@ -49,7 +49,7 @@ def test_required_claim_cannot_be_omitted(security_material, missing):
 
 
 def test_payload_changed_after_signing_is_rejected(security_material):
-    """I due token di prova sono validi; la firma del primo non autentica il secondo payload."""
+    # Both test tokens are valid; the first token's signature does not authenticate the second payload.
     alice = signed(security_material)
     bob = signed(security_material, subject="bob")
     assert security.decode_token(alice)["sub"] == "alice"
@@ -62,7 +62,7 @@ def test_payload_changed_after_signing_is_rejected(security_material):
 
 
 def test_unsigned_and_foreign_signed_tokens_fail(security_material):
-    """Il server fissa RS256 e la propria chiave, senza fidarsi dell'algoritmo nell'header."""
+    # The server fixes RS256 and its own key instead of trusting the header algorithm.
     now=int(time.time());claims={"iss":security.ISSUER,"aud":security.AUDIENCE,"sub":"alice","iat":now,"exp":now+300,"roles":["admin"],"scope":"game:play"}
     other=rsa.generate_private_key(public_exponent=65537,key_size=2048)
     for token in [jwt.encode(claims,"",algorithm="none"),jwt.encode(claims,other,algorithm="RS256"),jwt.encode(claims,"attacker-secret-with-32-bytes-or-more",algorithm="HS256")]:
@@ -71,7 +71,7 @@ def test_unsigned_and_foreign_signed_tokens_fail(security_material):
 
 @pytest.mark.parametrize("folder,path", BOUNDARIES[:-1])
 def test_player_cannot_read_another_players_data(services,security_material,folder,path):
-    """Il token di Bob non autorizza a cambiare l'ID nel percorso e leggere Alice."""
+    # Bob's token does not allow changing the path ID to read Alice's data.
     response=services[folder].app.app.test_client().get(path,headers={"Authorization":"Bearer "+signed(security_material,"bob")})
     assert response.status_code==403
 
@@ -82,7 +82,7 @@ def test_player_cannot_read_another_players_data(services,security_material,fold
     ("us06","/internal/players/alice/monsters/a/upgrade",{"operation_id":"o","amount":10}),
     ("us06","/internal/players/alice/upgrades",{"items":[{"operation_id":"o:a","monster_id":"a","amount":10}]})])
 def test_user_token_cannot_assign_progress(services,security_material,folder,path,body):
-    """Gli effetti del gioco sono riservati al servizio Incontri, non al browser."""
+    # Game effects are reserved for the Encounters service, not the browser.
     response=services[folder].app.app.test_client().post(path,json=body,headers={"Authorization":"Bearer "+signed(security_material)})
     assert response.status_code==403
 
@@ -95,7 +95,7 @@ def test_user_token_cannot_assign_progress(services,security_material,folder,pat
 ])
 def test_shared_catalog_endpoints_accept_user_and_catalog_service_roles(
         services, security_material, monkeypatch, roles, path, endpoint):
-    """Le route canoniche Catalogo sono comuni a Gateway, US-06 e US-14."""
+    # Canonical Catalog routes are shared by the Gateway, US-06, and US-14.
     app = services["us10"].app.app
     if endpoint == "list_monsters":
         monkeypatch.setitem(app.view_functions, endpoint, lambda: {"ok": True})
@@ -111,7 +111,7 @@ def test_shared_catalog_endpoints_accept_user_and_catalog_service_roles(
 ])
 def test_shared_catalog_endpoints_reject_unrelated_service_roles(
         services, security_material, path):
-    """Il token service:auth non autorizza la lettura diretta del catalogo US-10."""
+    # The service:auth token does not authorize direct reads from the US-10 catalog.
     response = services["us10"].app.app.test_client().get(
         path, headers={"Authorization": "Bearer " + signed(security_material, roles=["service:auth"])})
     assert response.status_code == 403
@@ -121,7 +121,7 @@ def test_shared_catalog_endpoints_reject_unrelated_service_roles(
     (["service:auth"], 204), (["player"], 403), (["service:us06"], 403),
 ])
 def test_collection_initialization_is_reserved_for_auth(services, security_material, monkeypatch, roles, expected):
-    """Il provisioning iniziale usa service:auth; ruoli ordinari e US-06 sono negati."""
+    # Initial provisioning uses service:auth; regular roles and US-06 are denied.
     from flask import Response
     app = services["us06"].app.app
     monkeypatch.setitem(app.view_functions, "initialize_collection",
@@ -141,7 +141,7 @@ def test_collection_initialization_is_reserved_for_auth(services, security_mater
 ])
 def test_player_progress_routes_exclude_auth_and_allow_their_consumers(
         services, security_material, monkeypatch, service, path, endpoint, roles, expected):
-    """Collezione e profilo sono per il player e US-14; Auth non li legge."""
+    # Collection and profile are accessible to the player and US-14; Auth cannot read them.
     from flask import Response
     app = services[service].app.app
     monkeypatch.setitem(app.view_functions, endpoint, lambda **kwargs: Response(status=204))
@@ -151,7 +151,7 @@ def test_player_progress_routes_exclude_auth_and_allow_their_consumers(
 
 
 def test_scope_can_limit_an_otherwise_valid_player(services,security_material):
-    """Un giocatore che ha chiesto solo catalog:read non puo usare le API di gioco."""
+    # A player with only catalog:read cannot use game APIs.
     response=services["gateway"].app.app.test_client().get("/api/v1/players/alice",headers={"Authorization":"Bearer "+signed(security_material,scope="catalog:read")})
     assert response.status_code==403
 
@@ -163,26 +163,26 @@ def test_scope_can_limit_an_otherwise_valid_player(services,security_material):
     json.dumps({"monster_ids":[10**100]})])
 @pytest.mark.parametrize("folder,path", [("gateway","/api/v1/players/alice/team"),("us14","/players/alice/team")])
 def test_hostile_json_is_rejected_at_each_boundary(services,security_material,folder,path,payload):
-    """JSON non finito, ambiguo, enorme o con controlli termina prima del database."""
+    # Non-finite, ambiguous, oversized, or control-character JSON is rejected before database access.
     response=services[folder].app.app.test_client().put(path,data=payload,content_type="application/json",headers={"Authorization":"Bearer "+signed(security_material)})
     assert response.status_code==400
 
 
 def test_body_size_limit_is_enforced(services,security_material):
-    """Il limite si applica ai byte ricevuti, prima di costruire una struttura JSON enorme."""
+    # The limit applies to received bytes before building an oversized JSON structure.
     response=services["us14"].app.app.test_client().put("/players/alice/team",data='{"monster_ids":["'+'x'*20000+'"]}',content_type="application/json",headers={"Authorization":"Bearer "+signed(security_material)})
     assert response.status_code==413
 
 
 @pytest.mark.parametrize("folder,path", BOUNDARIES)
 def test_query_parameters_are_allowlisted(services,folder,path):
-    """Parametri sconosciuti non vengono inoltrati o ignorati silenziosamente."""
+    # Unknown parameters are neither forwarded nor silently ignored.
     response=services[folder].app.app.test_client().get(path+"?unexpected=x")
     assert response.status_code==400
 
 
 def test_ciphertext_hides_data_and_detects_tampering(security_material):
-    """Cifratura reversibile solo con chiave e contesto corretti; due scritture sono diverse."""
+    # Decryption requires the correct key and context; encrypting twice produces different values.
     value={"display_name":"Private Tamer","history":[1,2,3]}
     first=crypto.seal(value,"player:alice")
     assert "Private Tamer" not in first
@@ -193,7 +193,7 @@ def test_ciphertext_hides_data_and_detects_tampering(security_material):
 
 
 def test_encrypted_profile_is_decrypted_only_for_api(services,monkeypatch):
-    """Il nome rimane cifrato nelle righe SQL ma la risposta autorizzata e leggibile."""
+    # The name remains encrypted in SQL rows while the authorized response is readable.
     module=services["players"].app
     cursor=Cursor([{"player_id":"alice","display_name":crypto.seal("Private Tamer","display:alice"),"xp":150}])
     monkeypatch.setattr(module.db,"connect",lambda:Connection(cursor))
@@ -202,7 +202,7 @@ def test_encrypted_profile_is_decrypted_only_for_api(services,monkeypatch):
 
 
 def test_passwords_use_salt_and_verify_in_constant_time(services):
-    """Stessa password, salt diversi; una password sbagliata non e accettata."""
+    # The same password gets different salts; an incorrect password is rejected.
     passwords=services["auth"].passwords
     first=passwords.hash_password("a-long-unit-password")
     second=passwords.hash_password("a-long-unit-password")
@@ -214,7 +214,7 @@ def test_passwords_use_salt_and_verify_in_constant_time(services):
 
 @pytest.mark.parametrize("exists",[False,True])
 def test_wrong_login_does_not_disclose_account_or_password(services,monkeypatch,caplog,exists):
-    """Utente ignoto e password errata hanno lo stesso errore; il log non contiene segreti."""
+    # Unknown users and incorrect passwords get the same error; logs contain no secrets.
     auth=services["auth"].app;auth._attempts.clear()
     stored=services["auth"].passwords.hash_password("a-correct-unit-password")
     monkeypatch.setattr(auth.db,"get_user",lambda username:{"password_hash":stored} if exists else None)
@@ -227,7 +227,7 @@ def test_wrong_login_does_not_disclose_account_or_password(services,monkeypatch,
 
 
 def test_gateway_audit_identifies_denied_operation_without_secrets(services,security_material,caplog):
-    """Il log usa l'utente verificato e la route, senza JWT, body o query string."""
+    # Logs include the verified user and route, but no JWT, body, or query string.
     caplog.set_level(logging.INFO,logger="audit")
     token=signed(security_material,"alice",roles=["viewer"])
     response=services["gateway"].app.app.test_client().get("/api/v1/players/alice",headers={"Authorization":"Bearer "+token})
@@ -238,7 +238,7 @@ def test_gateway_audit_identifies_denied_operation_without_secrets(services,secu
 
 
 def test_audit_cannot_be_split_by_control_characters(caplog):
-    """Un valore ostile deve restare un solo evento JSON e non aggiungere righe false."""
+    # A hostile value must remain one JSON event and must not add forged log lines.
     from common.audit import audit
     caplog.set_level(logging.INFO,logger="audit")
     audit("request","denied",user='alice\n{"user":"root"}',password="never-log-this")
@@ -247,7 +247,7 @@ def test_audit_cannot_be_split_by_control_characters(caplog):
 
 
 def test_authentication_rate_limit_returns_retry_after(services, monkeypatch):
-    """Un piccolo limite controllato rende verificabile il 429, senza un attacco reale."""
+    # A small controlled limit makes 429 behavior testable without a real attack.
     auth = services["auth"].app
     auth._attempts.clear()
     monkeypatch.setenv("AUTH_RATE_LIMIT", "2")
@@ -265,7 +265,7 @@ def test_authentication_rate_limit_returns_retry_after(services, monkeypatch):
     {"username":"bad/name", "password":"a-long-test-password"},
 ])
 def test_registration_rejects_unprovisionable_or_privileged_fields(services, body):
-    """I dati rifiutati da Giocatori o un ruolo scelto dal client non creano account."""
+    # Data rejected by Players, or a client-selected role, must not create an account.
     auth = services["auth"].app
     auth._attempts.clear()
     response = auth.app.test_client().post("/register", json=body)
@@ -274,7 +274,7 @@ def test_registration_rejects_unprovisionable_or_privileged_fields(services, bod
 
 @pytest.mark.parametrize("scope", [True, [], 42])
 def test_oauth_scope_has_a_checked_type(services, monkeypatch, scope):
-    """Anche un JSON con tipo sbagliato per scope deve produrre 400 e non 500."""
+    # JSON with an invalid scope type must return 400, not 500.
     auth = services["auth"].app
     auth._attempts.clear()
     monkeypatch.setattr(auth.db, "get_user", lambda name: {"password_hash":services["auth"].passwords.hash_password("a-long-test-password"), "roles":["player"]})
@@ -283,7 +283,7 @@ def test_oauth_scope_has_a_checked_type(services, monkeypatch, scope):
 
 
 def test_audit_is_emitted_without_pytest_handlers():
-    """Un processo nuovo deve produrre una riga anche senza l'handler aggiunto da caplog."""
+    # A new process must produce a log line even without the handler added by caplog.
     import os, subprocess, sys
     from pathlib import Path
     backend = Path(__file__).resolve().parents[2]
@@ -295,14 +295,14 @@ def test_audit_is_emitted_without_pytest_handlers():
 
 
 def test_ciphertext_cannot_be_reassigned_by_changing_owner_column(services):
-    """Uno snapshot valido di Alice non puo diventare di Bob cambiando il solo indice SQL."""
+    # Changing only the SQL index must not make Alice's valid snapshot belong to Bob.
     value = {"encounter_id":"e", "player_id":"alice", "status":"completed"}
     row = {"encounter_id":"e", "player_id":"bob", "payload":crypto.seal_json(value,"encounter:e")}
     with pytest.raises(crypto.CorruptData):services["us14"].db.decode(row)
 
 
 def test_invalid_service_client_gets_the_basic_challenge(services):
-    """Un utente o un client ignoto non ottiene un'identita interna di servizio."""
+    # An unknown user or client does not receive an internal service identity.
     import base64
     auth = services["auth"].app
     auth._attempts.clear()

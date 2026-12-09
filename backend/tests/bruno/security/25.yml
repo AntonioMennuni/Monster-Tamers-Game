@@ -1,13 +1,13 @@
-# Scopo: Il form OAuth2 deve conservare gli spazi e consentire il login dell'account appena creato.
-# Attesa: HTTP 200. Eseguire tutta la cartella security in ordine.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
 
-# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+# Name and position in the sequence: seq sets the request order.
 info:
   name: "Login con frase e spazi"
   type: "http"
   seq: 25
 
-# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+# Request to send: {{...}} variables are replaced with values from the environment or sequence.
 http:
   method: "POST"
   url: "{{gatewayUrl}}/token"
@@ -22,7 +22,7 @@ http:
     type: "text"
     data: "grant_type=password&username=phrase_{{runId}}&password=luna%20prato%20neve"
 
-# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+# Assertions and scripts run by Bruno. An HTTP error is expected when it matches the expectation.
 runtime:
   assertions:
     -

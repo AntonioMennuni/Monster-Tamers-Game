@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="it">
 <head>
+  <!-- Login and registration page; auth.js sends credentials to the Gateway over HTTPS. -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1524">
@@ -11,6 +12,7 @@
 </head>
 <body class="auth-page">
   <main class="auth-shell">
+    <!-- The showcase is static presentation; it does not expose player or catalog data. -->
     <section class="login-showcase" aria-labelledby="login-title">
       <a class="login-brand" href="index.html" aria-label="Monster Tamer"><span class="login-brand-mark" aria-hidden="true">✦</span> monster<span>tamer</span></a>
       <div class="login-copy">
@@ -18,7 +20,7 @@
         <h1 id="login-title">Il tuo club.<br>La tua <em>leggenda.</em></h1>
         <p>Colleziona creature straordinarie, costruisci la tua formazione e conquista il prossimo incontro.</p>
       </div>
-      <!-- Illustrazione decorativa: nessuna chiamata al catalogo prima del login. -->
+      <!-- Decorative artwork only; the catalog is not requested before login. -->
       <div class="login-card-stage" aria-hidden="true">
         <div class="login-pitch-mark"></div>
         <div class="login-art-card login-art-left"><img src="assets/login/dragon.jpg" alt=""><span>IL TALENTO</span></div>
@@ -27,6 +29,7 @@
       </div>
       <div class="login-features"><div><b>40</b><span>creature da scoprire</span></div><div><b>3</b><span>livelli di rarità</span></div><div><b>1v1 · 2v2 · 3v3</b><span>la tua sfida</span></div></div>
     </section>
+    <!-- The form switches between sign-in and account creation through auth.js. -->
     <section class="auth-card" aria-labelledby="auth-heading">
       <div class="login-form-icon" aria-hidden="true">✦</div>
       <p id="auth-eyebrow">IL CAMPO TI ASPETTA</p>

@@ -19,7 +19,7 @@ def run(command, report=None):
     if report:
         (REPORTS / report).write_text(result.stdout, encoding="utf-8")
     if result.returncode:
-        # I comandi di questo script non contengono credenziali o bearer token.
+        # Commands in this script contain no credentials or bearer tokens.
         print(result.stderr[-4000:], file=sys.stderr)
         if not report: print(result.stdout[-4000:], file=sys.stderr)
         raise RuntimeError("Security check failed: " + " ".join(str(p) for p in command[:4]))
@@ -44,12 +44,12 @@ def code():
         run([sys.executable, "-m", "pip_audit", "-r", requirement, "--format", "json", "--progress-spinner", "off", "-o", REPORTS / f"pip-audit-{index}.json"])
     run(["docker", "build", "-f", "frontend/Dockerfile.analysis", "-t", "monster-tamers-js-analysis", "frontend"])
     run(["docker", "run", "--rm", "monster-tamers-js-analysis"], "eslint.txt")
-    # Analizziamo anche il coordinatore Node; il file e montato in sola lettura.
+    # Also analyze the Node runner; the file is mounted read-only.
     runner_mount = "type=bind,source=" + str(ROOT / "backend/tests/bruno-runner/run-bruno.cjs") + ",target=/analysis/run-bruno.cjs,readonly"
     run(["docker", "run", "--rm", "--mount", runner_mount, "monster-tamers-js-analysis", "node", "node_modules/eslint/bin/eslint.js", "run-bruno.cjs"], "eslint-runner.txt")
     # npm audit runs during image build; npm is then removed from the final image.
     run(["docker", "run", "--rm", "monster-tamers-js-analysis", "cat", "/analysis/npm-audit.json"], "npm-audit.json")
-    # Il runner ha un proprio lockfile: controlliamo anche le sue dipendenze npm.
+    # The runner has its own lockfile, so check its npm dependencies too.
     run(["docker", "build", "-f", "backend/tests/bruno-runner/Dockerfile", "-t", "monster-tamers-bruno:4.3.0", "."])
     run(["docker", "run", "--rm", "--entrypoint", "cat", "--workdir", "/opt/bruno", "monster-tamers-bruno:4.3.0", "npm-audit.json"], "npm-audit-bruno.json")
     skips = ["--skip-dirs", "/source/backend/secrets", "--skip-dirs", "/source/.venv", "--skip-dirs", "/source/.venv-tests",
@@ -79,7 +79,7 @@ def images():
         images_to_scan.append(image)
     results = []
     for index, image in enumerate(images_to_scan):
-        # Anche i rilievi senza fix disponibile fanno fallire il controllo.
+        # Findings without an available fix also fail the check.
         output = trivy(["image", "--quiet", "--scanners", "vuln", "--severity", "HIGH,CRITICAL", "--exit-code", "1", "--format", "json", image], f"image-{index}.json")
         info = json.loads(output)
         results.append({"image":image, "id":info.get("Metadata", {}).get("ImageID"), "high_critical":0})

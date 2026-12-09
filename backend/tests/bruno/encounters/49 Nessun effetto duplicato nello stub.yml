@@ -1,17 +1,17 @@
-# Scopo: Nessun effetto duplicato nello stub.
-# Attesa HTTP 200: la richiesta viene gestita correttamente.
-# Destinatario: stub di prova. Questa richiesta prepara lo scenario o osserva le chiamate e gli
+# Purpose: Verify the behavior covered by this test case.
+# Expected HTTP 200: the request is handled successfully.
+# This case behavior is covered by the request and its assertions.
 # effetti simulati.
-# Attese: 150 XP, un solo accredito, un incremento e una consegna; nessuna conferma a Giocatori,
-# quattro mostri posseduti e forza 105 per common-a.
+# This case behavior is covered by the request and its assertions.
+# This case behavior is covered by the request and its assertions.
 
-# Nome e posizione nella sequenza: seq stabilisce l'ordine delle richieste.
+# Name and position in the sequence: seq sets the request order.
 info:
   name: "Nessun effetto duplicato nello stub"
   type: "http"
   seq: 49
 
-# Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
+# Request to send: {{...}} variables are replaced with values from the environment or sequence.
 http:
   method: "GET"
   url: "{{stubUrl}}/__state"
@@ -21,7 +21,7 @@ http:
       name: "Authorization"
       value: "Bearer {{accessToken}}"
 
-# Asserzioni e script eseguiti da Bruno. Un HTTP di errore e corretto quando coincide con l'attesa.
+# Assertions and scripts run by Bruno. An HTTP error is expected when it matches the expectation.
 runtime:
   assertions:
     -
@@ -33,12 +33,12 @@ runtime:
       type: "tests"
       code: |-
         test("Nessun effetto duplicato nello stub", function () {
-        // Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.
-        // find recupera l'elemento specifico da controllare nel risultato o nel registro dello stub.
-        // Controlliamo anche quante risorse o chiamate sono presenti, non soltanto un singolo valore.
+// This case behavior is covered by the request and its assertions.
+// This case behavior is covered by the request and its assertions.
+// This case behavior is covered by the request and its assertions.
         expect(res.body.xp).to.equal(150); expect(res.body.xp_event_count).to.equal(1); expect(res.body.effect_count).to.equal(2); expect(res.body.owned).to.have.length(4); expect(res.body.owned.find(m=>m.id==="common-a").stats.forza).to.equal(105);
         });
 
-# Codifica correttamente l'URL prima dell'invio.
+# Encode the URL correctly before sending.
 settings:
   encodeUrl: true
