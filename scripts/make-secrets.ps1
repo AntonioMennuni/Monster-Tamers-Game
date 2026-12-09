@@ -1,15 +1,16 @@
+# Generate missing local secrets; -Force rotates TLS certificates only.
 param([switch]$Force)
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $outputDir = Join-Path $projectRoot 'backend\secrets'
 New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
-# Preferiamo Python gia disponibile, senza installare pacchetti nel sistema.
+# Prefer an available Python installation and avoid installing packages on the host.
 $candidates = @('python')
 foreach ($candidate in $candidates) {
     if (Get-Command $candidate -ErrorAction SilentlyContinue) {
-        # In Windows PowerShell 5.1 lo stderr di Python puo diventare un errore
-        # terminante anche con 2>$null. Durante questo solo controllo lasciamo
-        # proseguire lo script: se il pacchetto manca, usiamo Docker piu sotto.
+        # In Windows PowerShell 5.1, Python stderr can become a terminating error
+        # even when redirected. Suppress that behavior for this dependency probe;
+        # if the module is unavailable, the Docker fallback below is used.
         $previousErrorAction = $ErrorActionPreference
         $pythonReady = $false
         try {
@@ -28,14 +29,15 @@ foreach ($candidate in $candidates) {
         }
     }
 }
-# Passiamo da una cartella temporanea locale: Drive espone anche desktop.ini
-# virtuali che Docker non riesce a riscrivere. Copiamo solo veri secret file.
+# Use a temporary local directory because cloud-drive desktop.ini placeholders can
+# interfere with Docker file copies. Transfer only actual secret files.
 $transferRoot = Join-Path ([IO.Path]::GetTempPath()) ("MonsterTamers-secrets-" + [Guid]::NewGuid().ToString('N'))
 $seedDir = Join-Path $transferRoot 'seed'
 $generatedDir = Join-Path $transferRoot 'generated'
 New-Item -ItemType Directory -Force -Path $seedDir, $generatedDir | Out-Null
 $containerId = $null
 
+# Copy secret files recursively while omitting Windows Explorer metadata files.
 function Copy-SecretFiles {
     param([string]$Source, [string]$Destination)
     Get-ChildItem -LiteralPath $Source -Recurse -File -Force | Where-Object {
@@ -48,6 +50,7 @@ function Copy-SecretFiles {
     }
 }
 
+# Preserve existing keys as seed data, generate in the helper container, and copy results back.
 try {
     Copy-SecretFiles -Source $outputDir -Destination $seedDir
     docker build -t monster-tamers-secrets -f (Join-Path $PSScriptRoot 'Dockerfile.secrets') $projectRoot
@@ -65,7 +68,7 @@ try {
     Copy-SecretFiles -Source $generatedDir -Destination $outputDir
 } finally {
     if ($containerId) { docker rm $containerId | Out-Null }
-    # Rimuoviamo soltanto la directory GUID appena creata dentro il Temp locale.
+    # Remove only the uniquely named temporary directory created by this invocation.
     $resolvedTransfer = (Resolve-Path -LiteralPath $transferRoot).Path
     $tempPrefix = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\'
     if (-not $resolvedTransfer.StartsWith($tempPrefix, [StringComparison]::OrdinalIgnoreCase) -or

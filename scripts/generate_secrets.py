@@ -1,4 +1,4 @@
-"""Genera segreti locali senza sovrascrivere chiavi di cifratura gia utilizzate."""
+# Generate local secrets without replacing encryption keys already used by stored data.
 import argparse
 import json
 import os
@@ -16,6 +16,7 @@ from cryptography.x509.oid import NameOID
 import base64
 import ipaddress
 
+# Certificate names become Subject Alternative Names for local service-to-service TLS.
 SERVICES = {
     "apache": ["localhost"], "gateway": ["api-gateway", "localhost"],
     "us06": ["us06-collection", "service", "localhost"],
@@ -29,11 +30,12 @@ SERVICES = {
 
 
 def private_bytes(key):
+    # Serialize a private key in unencrypted PKCS#8 PEM format for local secret files.
     return key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
 
 
 def key_pair(out, name):
-    "Riusa la chiave privata esistente, per non invalidare i dati o token senza motivo."
+    # Reuse an existing private key so data and tokens are not invalidated unnecessarily.
     private, public = out / (name + "-private.pem"), out / (name + "-public.pem")
     if private.exists():
         key = serialization.load_pem_private_key(private.read_bytes(), password=None)
@@ -45,12 +47,14 @@ def key_pair(out, name):
 
 
 def b64(value):
+    # Encode JWT segments with URL-safe Base64 and omit padding as required by JWT.
     return base64.urlsafe_b64encode(value).rstrip(b"=")
 
 
 def generate(out, rotate_tls=False):
-    "Genera solo i segreti mancanti; la rotazione esplicita riguarda i certificati TLS."
+    # Create missing credentials and keys; explicit rotation applies only to TLS certificates.
     out.mkdir(parents=True, exist_ok=True)
+    # Issue a self-signed certificate for each service name used in its Docker networks.
     for service, names in SERVICES.items():
         directory = out / service
         directory.mkdir(exist_ok=True)
@@ -67,20 +71,23 @@ def generate(out, rotate_tls=False):
                 .sign(key, hashes.SHA256()))
             (directory / "server.key").write_bytes(private_bytes(key))
             (directory / "server.crt").write_bytes(certificate.public_bytes(serialization.Encoding.PEM))
+        # Give each MySQL instance separate application and root credentials.
         if service.startswith("mysql-"):
             for name in ["password", "root-password"]:
                 path = directory / name
                 if not path.exists():path.write_text(secrets.token_hex(32) + "\n", encoding="ascii", newline="\n")
+    # Generate independent at-rest encryption keys for services that own encrypted data.
     for name in ["auth", "players", "us06", "us14"]:
         path = out / (name + "-data-key")
         if not path.exists():path.write_bytes(Fernet.generate_key() + b"\n")
     for name in ["auth-lookup-key", "client-us06", "client-us14", "test-admin-password", "load-password-key"]:
         path = out / name
         if not path.exists():path.write_text(secrets.token_hex(32) + "\n", encoding="ascii", newline="\n")
+    # Keep production signing keys separate from the key used by isolated component tests.
     production = key_pair(out, "jwt")
     component = key_pair(out, "component-jwt")
     now = int(time.time())
-    # Solo i componenti isolati usano questa coppia RSA; la produzione non la accetta.
+    # Only isolated component environments use this RSA pair; production rejects its tokens.
     claims = {"iss": "monster-tamers-auth", "aud": "monster-tamers-api", "sub": "component-admin",
               "iat": now, "exp": now + 7200, "roles": ["admin"], "scope": "catalog:read game:play"}
     data = b64(json.dumps({"alg": "RS256", "typ": "JWT"}).encode()) + b"." + b64(json.dumps(claims).encode())
@@ -91,8 +98,8 @@ def generate(out, rotate_tls=False):
     expired_signature = production.sign(expired_data, padding.PKCS1v15(), hashes.SHA256())
     (out / "expired-token").write_bytes(expired_data + b"." + b64(expired_signature) + b"\n")
     (out / "ca-bundle.pem").write_bytes(b"".join((out / name / "server.crt").read_bytes() for name in SERVICES))
-    # In questo ambiente locale i secret file devono essere leggibili dai diversi UID.
-    # Non sono inseriti nelle immagini o in Git; sul PC vanno protetti con ACL/cartella privata.
+    # Local containers run with different UIDs, so mounted secret files need readable permissions.
+    # Secrets are excluded from images and Git; protect their host directory with private ACLs.
     for path in out.rglob("*"):
         if path.is_file() and path.name.lower() != "desktop.ini":os.chmod(path, 0o644)
     print("Certificates, encryption keys and credentials ready; existing data keys preserved")
