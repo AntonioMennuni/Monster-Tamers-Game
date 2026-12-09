@@ -142,9 +142,9 @@ def monster_details(monster_id):
 def monster_image(monster_id):
     return forward("GET", f"{US10_URL}/monsters/{monster_id}/image")
 
-# Read the collection associated with player_id and forward the GET to US-06.
-# This route also currently uses the ID received from the client in the path;
-# player login, sessions, and authorization are not implemented here yet.
+# Read the collection for the player ID in the route and forward the request to US-06.
+# Shared security middleware verifies the bearer token and ensures players can use
+# only the identity associated with their verified token.
 @app.get("/api/v1/players/<player_id>/collection")
 def get_collection(player_id):
     return forward("GET", f"{US06_URL}/players/{player_id}/collection")
@@ -198,7 +198,7 @@ AUTH_URL = os.environ.get("AUTH_URL", "https://auth:5000").rstrip("/")
 
 @app.post("/token")
 def login():
-    # Il password grant passa da questa sola porta; non registriamo il body.
+    # Route OAuth password grants through this endpoint without logging the credential body.
     try:
         upstream = requests.post(AUTH_URL + "/token", data=request.get_data(),
             headers={"Content-Type": request.content_type or "application/x-www-form-urlencoded",
@@ -233,6 +233,6 @@ def current_user():
 
 
 if __name__ == "__main__":
-    # Ascolto sulle interfacce interne del container; solo il Gateway pubblica la porta.
+    # Listen on the container network; only the Gateway port is published on the host.
     app.run(host="0.0.0.0", port=8000, ssl_context=(TLS_CERT_FILE, TLS_KEY_FILE))  # nosec B104
 

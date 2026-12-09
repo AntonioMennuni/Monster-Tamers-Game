@@ -1,9 +1,8 @@
-"""Aggiunge alla suite sicurezza i casi della nuova policy e delle immagini protette.
-
-I primi 16 casi restano quelli esistenti. Questo generatore gestisce soltanto
-le richieste successive: si esegue prima di aprire la collezione in Bruno.
-Non contiene password reali e non invia richieste durante la generazione.
-"""
+# Add cases for the new password policy and protected images to the security suite.
+#
+# The first 16 cases remain unchanged. This generator handles only later requests
+# and must be run before opening the collection in Bruno.
+# It contains no real passwords and sends no requests while generating files.
 import json
 from pathlib import Path
 
@@ -13,7 +12,7 @@ DESTINATION = Path(__file__).parent / "bruno/security"
 
 
 def write_case(index, name, method, path, status, note, body=None, checks="", before="", headers=None, form=False):
-    """Scrive richiesta e commenti; gli assert distinguono rifiuti attesi da guasti."""
+    # Write the request and comments; assertions distinguish expected rejections from failures.
     http = {"method":method, "url":"{{gatewayUrl}}" + path,
             "headers":headers if headers is not None else [{"name":"Authorization", "value":""}]}
     if body is not None:
@@ -31,7 +30,7 @@ def write_case(index, name, method, path, status, note, body=None, checks="", be
 
 
 def generate():
-    """I casi negativi non creano account; quelli positivi usano un nome nuovo."""
+    # Negative cases do not create accounts; positive cases use a new username.
     DESTINATION.mkdir(parents=True, exist_ok=True)
     invalid = [
         ("Password sotto 15 caratteri", "luna prato nev", "Il minimo deve essere applicato da Auth anche senza il frontend."),

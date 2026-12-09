@@ -1,3 +1,4 @@
+# US-06 owns each player's monster collection, starter assignment, rewards, and upgrades.
 import os
 import time
 
@@ -35,9 +36,8 @@ INITIAL_COMMON_MONSTERS = int(os.environ.get("INITIAL_COMMON_MONSTERS", "3"))
 # Restrict player IDs accepted in URL paths to a safe, simple format.
 PLAYER_ID_PATTERN = rules.PLAYER_ID_PATTERN
 
-# Maximum values for monsters characteristics, by rarity. 
-# An upgrade adds the same integer amount to every characteristic, 
-# while each characteristic is tight to its rarity-specific maximum.
+# Maximum monster statistics by rarity.
+# Each upgrade adds the same integer amount to every characteristic, capped by rarity.
 MAX_STATS = rules.CAPS
 
 # Set to True after the database schema is ready.
@@ -167,8 +167,7 @@ def initialize_collection(player_id):
         # Make initialization idempotent: repeated calls return the existing
         # collection without assigning another set of starter monsters.
 
-        #if the player already has a collection, 
-        # return it without creating a new one.
+        # If a collection already exists, return it without assigning another starter set.
         if player_has_collection(player_id):
             return jsonify(
                 player_id=player_id,
@@ -176,13 +175,11 @@ def initialize_collection(player_id):
                 items=get_collection(player_id),
             ), 200
 
-        #if the player does not have a collection,
-        # first fo all fetch the full catalog through US-10's internal REST endpoint 
+        # For a new collection, first fetch the full catalog through US-10's internal REST API.
         catalog, failure = catalog_request("/monsters")
         if failure:
             return failure
-        # La selezione e separata dalla persistenza: possiamo verificare da sola
-        # la regola dei comuni e dei cataloghi troppo piccoli.
+            # Keep starter selection separate from persistence so its rules can be tested independently.
         try:
             selected = rules.select_starters(catalog.get("items"), INITIAL_COMMON_MONSTERS)
         except ValueError as exc:
@@ -275,5 +272,5 @@ if __name__ == "__main__":
             app.logger.warning("Waiting to initialize collection schema: %s", exc)
             time.sleep(2)
 
-    # Ascolto sulle interfacce interne del container; solo il Gateway pubblica la porta.
+    # Listen on the container network; only the Gateway port is published on the host.
     app.run(host="0.0.0.0", port=5000, ssl_context=(TLS_CERT_FILE, TLS_KEY_FILE))  # nosec B104

@@ -1,11 +1,11 @@
-"""Identita dei club e ritratti SVG: sola presentazione, senza regole di gioco."""
+# Stable club identities and SVG portraits; this module handles presentation, not game rules.
 import json
 import math
 from html import escape
 from pathlib import Path
 
 
-# La mappa e fissa: rinominare un personaggio non cambia l'ID gia posseduto.
+# The mapping is stable: renaming a character does not change an ID already owned by a player.
 _source = Path(__file__).with_name("club-identities.json")
 CLUB_IDENTITIES = json.loads(_source.read_text(encoding="utf-8"))["monsters"]
 
@@ -24,7 +24,7 @@ SKINS = {
 
 
 def portrait_file(monster_id):
-    """Accetta solo gli ID del catalogo: nessun percorso arriva dal client."""
+    # Accept catalog IDs only; filesystem paths are never supplied by a client.
     if monster_id not in CLUB_IDENTITIES:
         return None
     path = _source.parent / "portraits" / (monster_id + ".jpg")
@@ -32,7 +32,7 @@ def portrait_file(monster_id):
 
 
 def club_portrait(monster_id, name, rarity):
-    """Disegna una creatura con anatomia e divisa proprie, senza immagini remote."""
+    # Render a creature with its own anatomy and kit, without fetching remote images.
     identity = CLUB_IDENTITIES.get(monster_id)
     if identity is None:
         return None
@@ -43,7 +43,7 @@ def club_portrait(monster_id, name, rarity):
     tint = {"comune": "#e6efe5", "raro": "#e5edf8", "epico": "#eee7f3"}[rarity]
     safe_name = escape(name, quote=True)
     monogram = escape(identity["monogram"])
-    # La cornice della card e HTML/CSS; il ritratto rimane riusabile da ogni client.
+    # The card frame belongs to HTML/CSS; this portrait can be reused by any client.
     head = []
     if family == "lion":
         points = []

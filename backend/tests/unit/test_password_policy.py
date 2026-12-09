@@ -1,4 +1,4 @@
-"""Policy delle password e collegamento ad Auth, senza database o rete reali."""
+# Password policy and Auth integration without a real database or network.
 import pytest
 
 
@@ -12,7 +12,7 @@ import pytest
     "luna " + "x" * 123,           # Il limite massimo di 128 caratteri e incluso.
 ])
 def test_policy_accepts_long_passwords_without_composition_rules(services, password):
-    """Lunghezza e prevedibilita contano; maiuscole, cifre e simboli sono facoltativi."""
+    # Length and predictability matter; uppercase letters, digits, and symbols are optional.
     assert services["auth"].password_policy.password_policy_error(password, "alice") is None
 
 
@@ -26,18 +26,18 @@ def test_policy_accepts_long_passwords_without_composition_rules(services, passw
     "monster tamers 123!",                            # La blocklist ignora spazi e maiuscole.
 ])
 def test_policy_rejects_short_common_repetitive_or_invalid_passwords(services, password):
-    """Ogni valore rifiutato deve avere una spiegazione, senza effettuare I/O."""
+    # Every rejected value must have a reason, without performing I/O.
     assert services["auth"].password_policy.password_policy_error(password, "alice")
 
 
 def test_password_cannot_be_the_username(services):
-    """Avere 15 caratteri non rende sicuro riutilizzare il proprio nome utente."""
+    # Reusing a username is not safe even when the value has 15 characters.
     assert services["auth"].password_policy.password_policy_error("QUESTO_E_UN_NOME", "questo_e_un_nome")
 
 
 @pytest.mark.parametrize("password", ["troppo-corta", "passwordpassword", "qwertyuiopasdfgh"])
 def test_registration_rejects_policy_before_saving_an_account(services, monkeypatch, password):
-    """Il rifiuto deve precedere l'INSERT: nessun account parziale viene creato."""
+    # Reject the password before INSERT so no partial account is created.
     auth = services["auth"].app
     auth._attempts.clear()
     writes = []
@@ -50,7 +50,7 @@ def test_registration_rejects_policy_before_saving_an_account(services, monkeypa
 
 
 def test_registration_accepts_a_passphrase_and_saves_only_its_hash(services, monkeypatch, caplog):
-    """Una frase valida arriva a scrypt identica all'originale, anche con spazi ai bordi."""
+    # Pass a valid passphrase unchanged to scrypt, including leading and trailing spaces.
     auth = services["auth"].app
     auth._attempts.clear()
     writes = []
@@ -67,12 +67,12 @@ def test_registration_accepts_a_passphrase_and_saves_only_its_hash(services, mon
 
 @pytest.mark.parametrize("password", ["troppo-corta", "passwordpassword"])
 def test_login_and_cli_share_the_new_policy(services, monkeypatch, password):
-    """Anche il login rifiuta il vecchio formato prima di cercare l'account."""
+    # Login also rejects the old format before looking up the account.
     auth = services["auth"].app
     auth._attempts.clear()
     reads = []
     monkeypatch.setattr(auth.db, "get_user", lambda name: reads.append(name))
     response = auth.app.test_client().post("/token", data={"grant_type":"password", "username":"alice", "password":password})
     assert response.status_code == 400 and reads == []
-    # manage.py richiama questa stessa funzione per gli account tecnici di prova.
+    # manage.py calls this same validation function for technical test accounts.
     assert not auth.valid_credentials("alice", password)

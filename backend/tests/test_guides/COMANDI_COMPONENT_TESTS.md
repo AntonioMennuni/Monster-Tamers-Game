@@ -1,64 +1,66 @@
-﻿# Comandi e procedura dei test di componente
+# Component test commands and procedure
 
-Eseguire i comandi dalla cartella principale `lab_project`; la guida include le procedure PowerShell per Windows e Bash per Linux.
+Run the commands from the `lab_project` root directory. This guide includes PowerShell procedures for Windows and Bash procedures for Linux.
 
-Questa guida descrive i test di componente eseguiti con Bruno. Per gli unit test
-consultare [COMANDI_UNIT_TESTS.md](COMANDI_UNIT_TESTS.md); per i test di integrazione dei
-servizi reali tramite Gateway consultare [COMANDI_INTEGRATION_TESTS.md](COMANDI_INTEGRATION_TESTS.md).
+This guide describes the component tests run with Bruno. For unit tests, see
+[COMANDI_UNIT_TESTS.md](COMANDI_UNIT_TESTS.md); for integration tests involving real
+services through the Gateway, see [COMANDI_INTEGRATION_TESTS.md](COMANDI_INTEGRATION_TESTS.md).
 
-## Esecuzione completa
+## Full test run
 
-Eseguire i comandi dalla root di `lab_project`.
-Richiesto Docker Desktop avviato.
+Run the commands from the `lab_project` root directory.
+Docker Desktop must be running.
 
-Su windows:
+On Windows:
 
-Generare i secrets al primo avvio e avviare il runner PowerShell:
+Generate the secrets on the first run, then start the PowerShell runner:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\make-secrets.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\backend\tests\run_component_tests.ps1
 ```
 
-Su linux:
+On Linux:
 
-Generare i secrets al primo avvio e avviare il runner Bash:
+Generate the secrets on the first run, then start the Bash runner:
 
 ```bash
 bash scripts/make-secrets.sh
 bash backend/tests/run_component_tests.sh
 ```
 
-I runner eseguono gli stessi quattro componenti e usano gli stessi ambienti Docker.
-Leggono automaticamente il token offline dai secrets. Il token è firmato con una
-chiave di prova distinta: i servizi di produzione non lo accettano. Auth non viene
-avviato; ogni componente verifica localmente la firma, come in produzione. Il token
-scade dopo due ore: per rigenerarlo, rieseguire lo script dei secrets relativo al
-proprio sistema operativo.
+Both runners test the same four components and use the same Docker environments.
+They automatically read the offline token from the secrets. The token is signed
+with a separate test key and is not accepted by production services. Auth is not
+started; each component verifies the signature locally, as it does in production.
+The token expires after two hours. To renew it, rerun the secrets script for your
+operating system.
 
 
-## Uso della GUI Bruno
+## Using the Bruno GUI
 
-Nella GUI Bruno impostare la variabile **accessToken** dell'ambiente selezionato con il contenuto di `backend/secrets/component-token` (una sola riga).
-Non aggiungere `Bearer` al valore: le richieste lo aggiungono già. Tenere il token solo nell'ambiente locale, senza salvarlo nel repository o negli screenshot.
-Importare in Bruno il bundle `backend/secrets/ca-bundle.pem` come CA attendibile nelle impostazioni, mantenendo attiva la verifica TLS.
+In the Bruno GUI, set the **accessToken** variable in the selected environment to
+the contents of `backend/secrets/component-token` (a single line). Do not add
+`Bearer` to the value; requests add it automatically. Keep the token only in your
+local environment; do not save it in the repository or screenshots. Import
+`backend/secrets/ca-bundle.pem` into Bruno as a trusted CA and keep TLS
+verification enabled.
 
 
-## 1. Preparazione dei componenti
+## 1. Preparing the components
 
-Avviare Docker Desktop con motore Linux. Verificare:
+Start Docker Desktop with the Linux engine. Verify it is available:
 
 ```powershell
 docker version
 ```
 
-Devono comparire Client e Server. Il backend normale e il frontend non sono
-necessari per questi test e possono restare avviati: progetti, nomi, porte e
-database dei componenti sono separati. Nessun comando qui modifica i dati del
-backend normale.
+Both Client and Server should be listed. The regular backend and frontend are
+not required and may remain running: component test projects, names, ports, and
+databases are separate. None of the commands here modifies regular backend data.
 
-Prima del primo test, generare i certificati dal root del progetto e fidarsi
-dei certificati self-signed necessari alle richieste manuali PowerShell:
+Before the first test, generate the certificates from the project root and trust
+the self-signed certificates required by manual PowerShell requests:
 
 ```powershell
 .\scripts\make-secrets.ps1
@@ -67,38 +69,39 @@ Get-ChildItem .\backend\secrets -Filter server.crt -Recurse | ForEach-Object {
 }
 ```
 
-La generazione si esegue una sola volta. La seconda istruzione importa i
-certificati pubblici nel profilo Windows corrente; Bruno CLI nel container
-usa direttamente il bundle CA montato da Compose.
+Certificate generation is a one-time step. The second command imports the
+public certificates into the current Windows user profile. Bruno CLI in the
+container uses the CA bundle mounted by Compose directly.
 
-| Componente | File Compose | Servizio reale | Stub controllabile |
+| Component | Compose file | Real service | Controllable stub |
 |---|---|---|---|
-| Catalogo | `backend/compose.catalog.yaml` | `https://localhost:5101` | Nessuno |
-| Giocatori | `backend/compose.players.yaml` | `https://localhost:5103` | Nessuno |
-| Collezione | `backend/compose.collection.yaml` | `https://localhost:5102` | `https://localhost:5202` |
-| Incontri | `backend/compose.encounters.yaml` | `https://localhost:5104` | `https://localhost:5204` |
+| Catalog | `backend/compose.catalog.yaml` | `https://localhost:5101` | None |
+| Players | `backend/compose.players.yaml` | `https://localhost:5103` | None |
+| Collection | `backend/compose.collection.yaml` | `https://localhost:5102` | `https://localhost:5202` |
+| Encounters | `backend/compose.encounters.yaml` | `https://localhost:5104` | `https://localhost:5204` |
 
-Ogni ambiente avvia il solo microservizio da provare e il suo MySQL di prova.
-Per Collezione lo stub sostituisce Catalogo; per Incontri sostituisce Catalogo,
-Collezione e Giocatori. Il database proprio Ã¨ considerato parte del componente:
-Ã¨ reale, dedicato e temporaneo (`tmpfs`), senza volumi del backend normale.
-Non vengono avviati Gateway o altri microservizi applicativi reali.
+Each environment starts only the microservice under test and its test MySQL
+database. For Collection, the stub replaces Catalog; for Encounters, it replaces
+Catalog, Collection, and Players. The component's own database is real, dedicated,
+and temporary (`tmpfs`), with no regular backend volumes. The Gateway and other
+real application microservices are not started.
 
 
-## 2. Costruzione del runner Bruno (una volta)
+## 2. Building the Bruno runner (once)
 
-Il runner contiene Bruno CLI 4.3.0, i certificati CA di sistema e le stesse richieste YAML apribili nella GUI.
-Non Ã¨ necessario installare Node o Bruno CLI sul computer per questa modalitÃ .
+The runner image contains Bruno CLI 4.3.0, system CA certificates, and the same
+YAML requests that can be opened in the GUI. Node and Bruno CLI do not need to be
+installed on the host for this method.
 
 ```powershell
 docker compose -f backend/compose.catalog.yaml --profile tests build runner
 ```
 
-Le richieste sono incluse nell'immagine, senza bind mount della cartella Google
-Drive. Dopo una modifica ai file della collezione, ripetere questa build.
+The requests are included in the image; no bind mount of the Google Drive folder
+is used. Rebuild the image after changing collection files.
 
 
-## 3. Catalogo
+## 3. Catalog
 
 ```powershell
 docker compose -f backend/compose.catalog.yaml up --build -d --wait --wait-timeout 180
@@ -108,21 +111,22 @@ docker compose -f backend/compose.catalog.yaml --profile tests run --rm runner
 $LASTEXITCODE
 ```
 
-Attese: servizio e database `healthy`, health `status: ok`, 11 richieste Bruno
-con esito positivo e codice finale `0`. Si verificano 40 mostri (22/12/6), filtro
-rarità, nomi e metadati dei club, JPEG di tutte e tre le rarità ed errori 400/404. Le richieste usano le route canoniche
+Expected: the service and database are `healthy`, health returns `status: ok`,
+all 11 Bruno requests pass, and the exit code is `0`. The suite checks 40
+monsters (22/12/6), rarity filtering, club names and metadata, JPEGs for all
+three rarities, and 400/404 errors. Requests use the canonical routes
 `/monsters`, `/monsters/{monster_id}` e `/monsters/{monster_id}/image`.
-La matrice di ruoli per utenti, US-06 e US-14 è verificata dagli unit test di
-sicurezza in `backend/tests/unit/test_security.py`.
+The role matrix for players, US-06, and US-14 is checked by the security unit
+tests in `backend/tests/unit/test_security.py`.
 
-Arresto del solo ambiente Catalogo:
+Stop only the Catalog environment:
 
 ```powershell
 docker compose -f backend/compose.catalog.yaml down
 ```
 
 
-## 4. Giocatori
+## 4. Players
 
 ```powershell
 docker compose -f backend/compose.players.yaml up --build -d --wait --wait-timeout 180
@@ -132,16 +136,16 @@ $LASTEXITCODE
 docker compose -f backend/compose.players.yaml down
 ```
 
-Attese: 23 richieste positive, codice finale `0`. Si crea un giocatore di prova
-con ID nuovo a ogni esecuzione; si verificano 50/25/0 XP, ripetizioni e conflitti,
-attraversamento 125 -> 175 XP, seconda soglia a 300 e totale XP non consumato.
-Il servizio restituisce le soglie attraversate e non conserva stato di consegna
-del premio. Input e risorse non validi producono 400/404/409.
-Si ripete anche un evento passato dopo altri accrediti: la risposta conserva
-175 XP e la soglia `[150]`, mentre il profilo attuale rimane a 300 XP.
+Expected: 23 requests pass and the exit code is `0`. A test player with a new ID
+is created on each run. The suite checks 50/25/0 XP, retries and conflicts, the
+125 -> 175 XP transition, the next threshold at 300, and cumulative XP that is
+not consumed. The service returns crossed thresholds and does not store reward
+delivery state. Invalid input and resources produce 400/404/409. A past event
+is also replayed after later credits: its response still contains 175 XP and
+threshold `[150]`, while the current profile remains at 300 XP.
 
 
-## 5. Collezione con Catalogo stub
+## 5. Collection with a Catalog stub
 
 ```powershell
 docker compose -f backend/compose.collection.yaml up --build -d --wait --wait-timeout 180
@@ -152,19 +156,19 @@ $LASTEXITCODE
 docker compose -f backend/compose.collection.yaml down
 ```
 
-Attese: 38 richieste positive, codice finale `0`. La suite controlla anche che
-due upgrade siano applicati con una sola richiesta e che un retry non li duplichi.
-Lo stub contiene esattamente
-tre comuni con tutte le statistiche a 100: l'assegnazione iniziale deve dare
-quei tre mostri distinti. Si verificano idempotenza, chiamate effettive al
-catalogo, premio senza duplicati, incremento +10, ripetizione senza raddoppio,
-massimali, input invalidi, errori/dati non JSON/timeout del catalogo.
+Expected: all 38 requests pass and the exit code is `0`. The suite also checks
+that two upgrades are applied in a single request and are not duplicated on
+retry. The stub contains exactly three common monsters, each with all stats at
+100; initial assignment must return those three distinct monsters. The suite
+checks idempotency, actual Catalog calls, rewards without duplicates, a +10
+upgrade, retries without double increments, maximum values, invalid input, and
+Catalog errors, non-JSON responses, and timeouts.
 
-Il contratto attuale di Collezione converte anche il timeout di Catalogo in
-`502 catalog_unavailable`; non si attende 504 per questo specifico servizio.
+The current Collection contract also maps a Catalog timeout to
+`502 catalog_unavailable`; a 504 is not expected for this service.
 
 
-## 6. Incontri con dipendenze stub
+## 6. Encounters with stubbed dependencies
 
 ```powershell
 docker compose -f backend/compose.encounters.yaml up --build -d --wait --wait-timeout 180
@@ -175,50 +179,52 @@ $LASTEXITCODE
 docker compose -f backend/compose.encounters.yaml down
 ```
 
-Attese: 54 richieste positive, codice finale `0`. Gli avversari controllati
-rendono verificabili vittoria, pareggio e sconfitta senza dipendere dal caso.
-Si controllano squadra, proprietÃ , punteggi, XP e comandi di potenziamento,
-storico/snapshot, ripetizioni, premi e catalogo completo. Lo stub registra quali
-chiamate riceve e permette di asserire anche contenuto e numero delle chiamate.
+Expected: all 54 requests pass and the exit code is `0`. Controlled opponents
+make wins, draws, and losses reproducible. The suite checks teams, ownership,
+scores, XP and upgrade commands, history/snapshots, retries, rewards, and a full
+catalog. The stub records incoming calls, allowing assertions on their contents
+and count.
 
-Per il recupero viene persa la risposta DOPO una consegna simulata. L'incontro
-deve risultare `202 pending`; un altro incontro e modifiche alla squadra devono
-essere rifiutati con 409. `/resolve` deve completare lo stesso risultato senza
-nuova scelta del premio o doppio effetto e senza inviare una conferma a Giocatori.
-I timeout preliminari producono 504; gli errori della dipendenza producono 502.
+For recovery, the response is lost AFTER a simulated delivery. The encounter
+must be `202 pending`; another encounter and team changes must be rejected with
+409. `/resolve` must complete the same result without choosing another reward,
+duplicating an effect, or sending a confirmation to Players. Initial timeouts
+produce 504; dependency errors produce 502.
 
 
-## 7. Come eseguire gli stessi casi nella GUI Bruno 4
+## 7. Running the same cases in the Bruno 4 GUI
 
-1. Aprire la collezione esistente nella cartella `backend/tests/bruno`.
-2. Avviare il Compose del componente interessato con il comando `up` precedente.
-3. Selezionare l'ambiente `catalog-component`, `players-component`,
+1. Open the existing collection in `backend/tests/bruno`.
+2. Start the Compose environment for the component using the `up` command above.
+3. Select the `catalog-component`, `players-component`,
    `collection-component` oppure `encounters-component`.
-4. Impostare `accessToken` come indicato sopra; eseguire l'intera cartella omonima nel Runner, nell'ordine numerico dei file.
-5. Tutte le richieste e asserzioni devono risultare verdi.
-6. Arrestare il Compose del componente con il relativo comando `down`.
+4. Set `accessToken` as described above; run the entire matching folder in the
+   Runner, in numeric file order.
+5. All requests and assertions should pass.
+6. Stop the component's Compose environment with its corresponding `down` command.
 
-I file sono tutti YAML OpenCollection, come nelle slide; non sono mescolati con
-`.bru`. Gli ambienti `*-docker` sono riservati al runner nel container e usano
-nomi DNS interni; quelli `*-component` usano localhost per la GUI sul computer.
+All request files use OpenCollection YAML, as in the slides; they are not mixed
+with `.bru` files. The `*-docker` environments are for the containerized runner
+and use internal DNS names; the `*-component` environments use localhost for the
+host GUI.
 
-La prima richiesta inizializza le variabili runtime del nuovo giocatore.
-Per ripetere una singola richiesta che usa `playerId`, `ownedId` o `encounterId`,
-eseguire prima le richieste di preparazione che valorizzano quelle variabili.
-Le richieste di guasto e ripristino dello stub sono parte della sequenza.
+The first request initializes the new player's runtime variables. To rerun a
+single request that uses `playerId`, `ownedId`, or `encounterId`, first run the
+setup requests that populate those variables. Stub fault and recovery requests
+are part of the sequence.
 
 
-## 8. Controllare lo stub manualmente
+## 8. Inspecting the stub manually
 
-Con il Compose Incontri avviato:
+With the Encounters Compose environment running:
 
 ```powershell
 Invoke-RestMethod https://localhost:5204/__calls | ConvertTo-Json -Depth 12
 Invoke-RestMethod https://localhost:5204/__state | ConvertTo-Json -Depth 12
 ```
 
-`/__calls` mostra metodo, percorso e body ricevuti dal servizio; `__state`
-mostra gli effetti simulati. Per azzerare e impostare un errore deliberato:
+`/__calls` displays the method, path, and body received by the service; `__state`
+shows simulated effects. To reset the stub and configure a deliberate error:
 
 ```powershell
 Invoke-RestMethod https://localhost:5204/__reset -Method Post
@@ -226,64 +232,64 @@ $faultBody = @{fault = @{target = 'catalog'; mode = 'error'}} | ConvertTo-Json -
 Invoke-RestMethod https://localhost:5204/__configure -Method Post -ContentType application/json -Body $faultBody
 ```
 
-Per ripristinare le risposte normali:
+To restore normal responses:
 
 ```powershell
 Invoke-RestMethod https://localhost:5204/__configure -Method Post -ContentType application/json -Body '{"fault":null}'
 ```
 
-Per Collezione usare la porta 5202. Non azzerare lo stub durante una sequenza
-giÃ  in corso; per ripartire in modo coerente rieseguire la cartella dall'inizio.
+Use port 5202 for Collection. Do not reset the stub during a sequence already
+in progress; rerun the folder from the beginning to restart consistently.
 
 
-## 9. Se una richiesta Ã¨ rossa
+## 9. If a request is marked red
 
-Leggere il nome del caso e il confronto atteso/ottenuto. Gli HTTP 400/404/409,
-502/504 e 202 deliberati sono successi quando sono quelli previsti dal caso.
-`$LASTEXITCODE` deve essere 0; un valore diverso segnala un errore della suite.
+Read the case name and compare the expected and actual results. Deliberate HTTP
+400/404/409, 502/504, and 202 responses count as successes when that is what the
+case expects. `$LASTEXITCODE` must be 0; any other value indicates a suite error.
 
-Esempio per leggere i log di Incontri e del suo stub:
+Example: read the Encounters and stub logs:
 
 ```powershell
 docker compose -f backend/compose.encounters.yaml logs --tail 100 service dependencies database
 ```
 
-Per Catalogo o Giocatori omettere `dependencies`. Se una porta Ã¨ occupata,
-controllare `docker ps` prima di avviare un secondo ambiente sulla stessa porta.
-I database di prova vengono eliminati arrestando/rimuovendo il progetto di test:
-non sono necessari `down -v` o reset dei volumi del backend normale.
+For Catalog or Players, omit `dependencies`. If a port is already in use, check
+`docker ps` before starting another environment on that port. Test databases are
+removed when the test project is stopped and removed; `down -v` and resetting the
+regular backend volumes are not required.
 
 
-## Esportazione e manutenzione
+## Export and maintenance
 
-`docs/tests/component.postman_collection.json` Ã¨ l'export compatibile Postman
-delle stesse richieste e attese; le esecuzioni di riferimento avvengono in Bruno.
-`backend/tests/generate_bruno.py` mantiene YAML ed export allineati: non Ã¨
-necessario eseguirlo per usare la collezione.
+`docs/tests/component.postman_collection.json` is the Postman-compatible export
+of the same requests and expectations; Bruno is used for the reference runs.
+`backend/tests/generate_bruno.py` keeps the YAML and export aligned. It does not
+need to be run to use the collection.
 
-I commenti negli unit test spiegano dati iniziali, regola verificata e risultato
-atteso. Nei file YAML ogni richiesta indica lo scopo, il destinatario (servizio
-reale o stub) e lo stato HTTP previsto; i commenti JavaScript spiegano i confronti
-e le variabili salvate per i casi successivi. Nell'export Postman le stesse
-spiegazioni si trovano nella descrizione della richiesta e negli script.
-Il generatore conserva queste annotazioni anche quando si rigenerano i file.
+Comments in unit tests explain the initial data, the rule being checked, and the
+expected result. Each YAML request states its purpose, recipient (real service
+or stub), and expected HTTP status. JavaScript comments explain assertions and
+variables saved for later cases. The Postman export contains the same information
+in request descriptions and scripts. The generator preserves these annotations
+when it regenerates the files.
 
 ```powershell
-# Solo se si modificano le definizioni dei casi nel generatore:
+# Only if case definitions in the generator have changed:
 python -B backend/tests/generate_bruno.py
 docker compose -f backend/compose.catalog.yaml --profile tests build runner
 ```
 
-L'esito effettivamente osservato viene registrato in `docs/tests/ESITI_Bruno_CLI.md`.
+The actually observed result is recorded in `docs/tests/ESITI_Bruno_CLI.md`.
 
-Per verificare TLS esplicitamente mentre un componente Ã¨ avviato, eseguire
-questo controllo dal root del progetto, scegliendo l'URL del servizio attivo:
+To explicitly verify TLS while a component is running, run this check from the
+project root and choose the URL of the active service:
 
 ```powershell
 python backend/tests/tls_probe.py https://localhost:5101/health --ca backend/secrets/ca-bundle.pem
 ```
 
-Il controllo verifica che il certificato fidato funzioni, poi si aspetta il
-rifiuto con CA assente e con nome host non corrispondente. Per gli altri
-componenti usare la porta `5102`, `5103` o `5104`.
+The check confirms that the trusted certificate works, then expects rejection
+when the CA is missing or the hostname does not match. For the other components,
+use port `5102`, `5103`, or `5104`.
 

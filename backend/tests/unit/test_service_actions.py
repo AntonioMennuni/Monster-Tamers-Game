@@ -1,4 +1,4 @@
-"""Validazioni e decisioni delle funzioni applicative, con cursori e chiamate locali controllati."""
+# Application validation and decisions with controlled cursors and local calls.
 from contextlib import contextmanager
 import json
 import pytest
@@ -11,7 +11,7 @@ from common import crypto
     ({"outcome":"win","xp_earned":50,"xp_after":175},175,[150],0),
 ])
 def test_award_xp_writes_only_new_events(services, monkeypatch, previous, expected_total, expected_thresholds, writes):
-    """Controlla il collegamento fra regole e transazione: un replay non esegue UPDATE o INSERT."""
+    # Check rule-to-transaction behavior: replay must not execute UPDATE or INSERT.
     module = services["players"].app
     cursor = Cursor([{"xp":125 if previous is None else 300}, previous])
     connection = Connection(cursor)
@@ -25,7 +25,7 @@ def test_award_xp_writes_only_new_events(services, monkeypatch, previous, expect
 
 
 def test_award_xp_conflict_rolls_back_without_writes(services, monkeypatch):
-    """Il conflitto annulla la transazione senza UPDATE o INSERT degli XP."""
+    # A conflict rolls back the transaction without updating or inserting XP.
     module = services["players"].app
     cursor = Cursor([{"xp":300}, {"outcome":"win","xp_earned":50,"xp_after":175}])
     connection = Connection(cursor)
@@ -39,13 +39,13 @@ def test_award_xp_conflict_rolls_back_without_writes(services, monkeypatch):
 
 
 def action_without_receipts(module, monkeypatch, cursor):
-    """La ricevuta ha test propri: qui isoliamo soltanto l'azione reward o upgrade."""
+    # Receipt behavior has dedicated tests; isolate only the reward or upgrade action here.
     monkeypatch.setattr(module, "apply", lambda player, body, kind, fields, action: action(cursor))
 
 
 @pytest.mark.parametrize("amount", [-1, True, 1000001])
 def test_upgrade_rejects_bad_amount_before_reading_the_monster(services, monkeypatch, amount):
-    """Un aumento non valido viene rifiutato prima della lettura del mostro."""
+    # Reject an invalid upgrade amount before reading the monster.
     module = services["us06"].effects
     cursor = Cursor()
     action_without_receipts(module, monkeypatch, cursor)
@@ -55,7 +55,7 @@ def test_upgrade_rejects_bad_amount_before_reading_the_monster(services, monkeyp
 
 
 def test_upgrade_does_not_update_an_unowned_monster(services, monkeypatch):
-    """Se il mostro non appartiene al giocatore, termina con 404 senza UPDATE."""
+    # If the monster is not owned by the player, return 404 without an UPDATE.
     module = services["us06"].effects
     cursor = Cursor([None])
     action_without_receipts(module, monkeypatch, cursor)
@@ -65,7 +65,7 @@ def test_upgrade_does_not_update_an_unowned_monster(services, monkeypatch):
 
 
 def test_upgrade_persists_capped_values_for_the_right_player_and_monster(services, monkeypatch):
-    """Controlla valori limitati, stato maxed e identita della riga aggiornata."""
+    # Check capped values, maxed state, and the identity of the updated row.
     module = services["us06"].effects
     cursor = Cursor([{"rarity":"comune", "forza":195,"salute":295,"velocita":145,"resistenza":495}])
     action_without_receipts(module, monkeypatch, cursor)
@@ -77,7 +77,7 @@ def test_upgrade_persists_capped_values_for_the_right_player_and_monster(service
 
 @pytest.mark.parametrize("already_owned", [False, True])
 def test_reward_inserts_only_monsters_not_already_owned(services, monkeypatch, already_owned):
-    """Una consegna valida inserisce il premio; un mostro posseduto produce conflitto."""
+    # A valid delivery inserts the reward; an already-owned monster causes a conflict.
     module = services["us06"].effects
     cursor = Cursor([{"monster_id":"prize"} if already_owned else None])
     action_without_receipts(module, monkeypatch, cursor)
@@ -97,7 +97,7 @@ def test_reward_inserts_only_monsters_not_already_owned(services, monkeypatch, a
 
 
 def test_reward_propagates_catalog_failure_without_inserting(services, monkeypatch):
-    """Un errore del Catalogo interrompe la consegna senza aggiungere il mostro."""
+    # A Catalog error stops delivery without adding the monster.
     module = services["us06"].effects
     cursor = Cursor()
     action_without_receipts(module, monkeypatch, cursor)
@@ -110,7 +110,7 @@ def test_reward_propagates_catalog_failure_without_inserting(services, monkeypat
 
 
 def test_reward_validates_monster_id_before_catalog_lookup(services, monkeypatch):
-    """Un ID malformato termina prima di consultare il Catalogo."""
+    # A malformed ID is rejected before querying the Catalog.
     module = services["us06"].effects
     cursor = Cursor()
     action_without_receipts(module, monkeypatch, cursor)
@@ -122,7 +122,7 @@ def test_reward_validates_monster_id_before_catalog_lookup(services, monkeypatch
 
 @pytest.mark.parametrize("query", ["limit=0", "limit=101", "limit=x", "offset=-1", "offset=x"])
 def test_invalid_history_pagination_is_rejected_before_database(services, monkeypatch, query):
-    """Limiti fuori intervallo e offset invalidi vengono rifiutati prima delle query."""
+    # Reject out-of-range limits and invalid offsets before issuing queries.
     module = services["us14"].app
     monkeypatch.setattr(module, "remote", lambda *a, **kw: {})
     monkeypatch.setattr(module.db, "session", lambda *a: pytest.fail("Non deve essere aperta una sessione"))
@@ -134,7 +134,7 @@ def test_invalid_history_pagination_is_rejected_before_database(services, monkey
 
 @pytest.mark.parametrize("query, limit, offset", [("",20,0), ("limit=1&offset=0",1,0), ("limit=100&offset=2",100,2)])
 def test_history_accepts_default_and_boundary_pagination(services, monkeypatch, query, limit, offset):
-    """Verifica valori predefiniti ed estremi 1 e 100, oltre all'offset richiesto."""
+    # Check default values, the 1 and 100 limits, and the requested offset.
     module = services["us14"].app
     cursor = Cursor([{"count":0}])
     @contextmanager
@@ -151,7 +151,7 @@ def test_history_accepts_default_and_boundary_pagination(services, monkeypatch, 
 
 @pytest.mark.parametrize("request_id", [None, True, "", "x" * 81, "bad:id"])
 def test_new_encounter_rejects_bad_request_id_before_database(services, request_id):
-    """Un request_id non valido non deve aprire una sessione del database."""
+    # An invalid request_id must not open a database session.
     module = services["us14"].app
     with module.app.test_request_context("/", method="POST", json={"request_id":request_id}):
         with pytest.raises(module.Problem) as caught:
@@ -160,7 +160,7 @@ def test_new_encounter_rejects_bad_request_id_before_database(services, request_
 
 
 def test_starting_same_request_uses_saved_encounter_without_reroll(services, monkeypatch):
-    """Un request_id ripetuto restituisce il risultato salvato senza attese o nuove chiamate."""
+    # A repeated request_id returns the stored result without delay or new calls.
     module = services["us14"].app
     saved = {"encounter_id":"e", "player_id":"p", "status":"completed"}
     cursor = Cursor([{"encounter_id":"e", "player_id":"p", "payload":crypto.seal_json(saved, "encounter:e")}])
@@ -179,7 +179,7 @@ def test_starting_same_request_uses_saved_encounter_without_reroll(services, mon
 @pytest.mark.parametrize("folder", ["players", "us06", "us10", "us14"])
 @pytest.mark.parametrize("ready, expected_status, expected_state", [(False,503,"starting"), (True,200,"ok")])
 def test_readiness_only_reports_ok_after_initialization(services, monkeypatch, folder, ready, expected_status, expected_state):
-    """La funzione health riflette il flag di avvio senza interrogare database o rete."""
+    # The health function reflects the startup flag without querying a database or network.
     module = services[folder].app
     monkeypatch.setattr(module, "READY", ready)
     with module.app.app_context():

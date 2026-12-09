@@ -1,10 +1,9 @@
-"""Genera prove di integrazione leggibili sia da Bruno GUI sia dalla CLI.
-
-Le richieste di verifica passano tutte dal Gateway e coinvolgono servizi e
-database reali. La preparazione iniziale e gli arresti/riavvii vengono eseguiti
-dall'esterno: il test HTTP non contiene comandi Docker o accessi SQL.
-I quattro gruppi corrispondono alle fasi spiegate in COMANDI_INTEGRATION_TESTS.md.
-"""
+# Generate integration tests readable by both Bruno GUI and CLI.
+#
+# Requests pass through the real Gateway and use real services and databases.
+# Initial preparation and service stop/restart operations run externally; HTTP tests
+# do not contain Docker commands or direct SQL access.
+# The four groups correspond to the phases in COMANDI_INTEGRATION_TESTS.md.
 import json
 from pathlib import Path
 
@@ -16,16 +15,16 @@ GROUPS = {}
 
 
 def add(group, name, method, path, status=200, body=None, checks="", note="", before="", url=None):
-    """Registra richiesta, attese e spiegazione; non invia ancora traffico HTTP."""
+    # Register a request, expectations, and explanation; do not send HTTP traffic yet.
     GROUPS.setdefault(group, []).append(dict(name=name, method=method,
         url=url or "{{gatewayUrl}}" + path, status=status, body=body,
         checks=checks, before=before, note=note))
 
 
 def profile(group, player, expected):
-    """Controlla gli XP nel servizio Giocatori, poi li conserva per il prossimo incontro."""
+    # Check XP in Players, then save them for the next encounter.
     add(group, f"Profilo {player} a {expected} XP", "GET", f"/api/v1/players/{player}", checks=f'''
-// Il totale viene letto da Giocatori passando dal Gateway, dopo gli effetti di Incontri.
+// Read the total from Players through the Gateway after Encounters has applied its effects.
 expect(res.body.player_id).to.equal("{player}");
 expect(res.body.xp).to.equal({expected});
 expect(res.body.next_reward_at).to.equal({(expected // 150 + 1) * 150});
@@ -35,16 +34,16 @@ bru.setVar("xpBefore", res.body.xp);
 
 
 def read_owned(group, player, prepare_team=False):
-    """Conserva una fotografia della collezione per rilevare modifiche e duplicati."""
+    # Save a collection snapshot to detect changes and duplicates.
     checks = '''
-// Questa copia rappresenta i mostri posseduti prima dell'azione successiva.
+// This snapshot represents the monsters owned before the next action.
 expect(res.body.count).to.equal(res.body.items.length);
 expect(new Set(res.body.items.map(m => m.id)).size).to.equal(res.body.count);
 bru.setVar("ownedBefore", JSON.stringify(res.body.items));
 '''
     if prepare_team:
         checks += '''
-// La fixture ha potenziato gli epici in ordine di ID: usiamo lo stesso ordine.
+// The fixture upgraded epic monsters in ID order; use the same order here.
 const epics = res.body.items.filter(m => m.rarity === "epico").sort((a,b) => a.id.localeCompare(b.id));
 expect(epics.length).to.be.at.least(1);
 bru.setVar("epicA", epics[0].id);
@@ -55,7 +54,7 @@ if (epics.length >= 3) { bru.setVar("epicB", epics[1].id); bru.setVar("epicC", e
 
 
 def team(group, player, ids, label):
-    """Salva una squadra reale; il test richiede che Incontri riconosca i mostri posseduti."""
+    # Save a real team; the test requires Encounters to recognize the owned monsters.
     add(group, label, "PUT", f"/api/v1/players/{player}/team", body={"monster_ids": ids}, checks='''
 expect(res.body.valid).to.equal(true);
 expect(res.body.monster_ids).to.deep.equal(res.body.items.map(m => m.id));
@@ -63,8 +62,8 @@ bru.setVar("teamIds", JSON.stringify(res.body.monster_ids));
 ''', note="Incontri verifica il profilo in Giocatori e la proprieta dei mostri in Collezione.")
 
 
-# L'oracolo usa la formula dei requisiti, non importa rules.py e non pretende
-# un'estrazione casuale specifica. Ricalcola il risultato dagli snapshot ricevuti.
+# The oracle follows the requirements without importing rules.py or assuming a
+# particular random draw. It recalculates expected values from returned snapshots.
 ENCOUNTER_CHECKS = '''
 const result = res.body;
 const catalog = JSON.parse(bru.getVar("catalogSnapshot"));
@@ -75,7 +74,7 @@ const ids = result.player_team.map(m => m.id);
 expect(ids).to.deep.equal(JSON.parse(bru.getVar("teamIds")));
 expect(result.opponent_team).to.have.length(ids.length);
 expect(new Set(result.opponent_team.map(m => m.id)).size).to.equal(ids.length);
-// Ogni avversario deve provenire dal catalogo reale ed essere diverso dai mostri schierati.
+// Each opponent must come from the real catalog and differ from the monsters in the player's team.
 for (const enemy of result.opponent_team) {
   const original = catalog.find(m => m.id === enemy.id);
   expect(original).not.to.equal(undefined);
@@ -104,7 +103,7 @@ expect(result.status).to.equal("completed");
 expect(result.xp_earned).to.equal({win:50, draw:25, loss:0}[result.outcome]);
 const beforeXP = Number(bru.getVar("xpBefore"));
 expect(result.xp_after).to.equal(beforeXP + result.xp_earned);
-// Verifichiamo l'attraversamento delle soglie, anche quando il totale supera 150.
+// Verify threshold crossings, including cases where the total passes 150.
 const thresholds = [];
 for (let step = Math.floor(beforeXP/150)+1; step <= Math.floor(result.xp_after/150); step++) thresholds.push(step*150);
 expect(result.rewards.map(r => r.threshold_xp)).to.deep.equal(thresholds);
@@ -132,7 +131,7 @@ const caps = {
   raro:{forza:400,salute:500,velocita:320,resistenza:750},
   epico:{forza:600,salute:750,velocita:500,resistenza:1000}
 };
-// Partiamo dagli snapshot PRIMA dell'incontro: anche dopo un recupero l'incremento deve comparire una sola volta.
+// Use snapshots from before the encounter; after recovery, each upgrade must still appear only once.
 for (const previous of before) {
   const actual = res.body.items.find(m => m.id === previous.id);
   const upgrade = encounter.upgrades.find(u => u.monster_id === previous.id);
@@ -149,13 +148,13 @@ bru.setVar("collectionAfter", JSON.stringify(res.body.items));
 
 
 def collection_after(group, player):
-    """Legge gli effetti da Collezione, invece di fidarsi solo della risposta di Incontri."""
+    # Read effects from Collection instead of trusting only the Encounters response.
     add(group, f"Controlla effetti in Collezione {player}", "GET", f"/api/v1/players/{player}/collection",
         checks=COLLECTION_CHECKS, note="Verifica incrementi, massimali, nuovi premi e assenza di duplicati nel database di Collezione.")
 
 
 def replay(group, player, request_id):
-    """Ritenta una richiesta completata e legge nuovamente gli effetti persistiti."""
+    # Retry a completed request and read the persisted effects again.
     add(group, f"Ripeti {request_id}", "POST", f"/api/v1/players/{player}/encounters", body={"request_id": request_id},
         checks='expect(res.body).to.deep.equal(JSON.parse(bru.getVar("encounterSnapshot")));',
         note="Stesso request_id: devono tornare lo stesso incontro, avversari e premio, con HTTP 200.")
@@ -165,7 +164,7 @@ def replay(group, player, request_id):
 
 
 def catalog_snapshot(group):
-    """Ogni fase carica da sola le variabili: i runner separati non condividono memoria."""
+    # Each phase loads its own variables; separate runners do not share memory.
     add(group, "Snapshot del catalogo reale", "GET", "/api/v1/catalog/monsters", checks='''
 expect(res.body.count).to.equal(40);
 bru.setVar("catalogSnapshot", JSON.stringify(res.body.items));
@@ -173,13 +172,13 @@ bru.setVar("catalogSnapshot", JSON.stringify(res.body.items));
 
 
 def normal_cases():
-    """Prova le collaborazioni normali, gli errori propagati e due soglie premio."""
+    # Test normal service collaboration, propagated errors, and two reward thresholds.
     group = "01-flusso"
     add(group, "Gateway pronto", "GET", "/health", checks='expect(res.body.status).to.equal("ok");')
-    # Riusiamo metodo, body, stato e confronti dei casi pubblici del Catalogo.
-    # Nel Gateway il prefisso e /api/v1/catalog: cambia soltanto la base dell'URL.
-    # Se il modulo ha gia registrato i casi dei componenti, riusiamo quelli:
-    # importarli insieme per ispezionarli non deve duplicare le richieste.
+    # Reuse the public Catalog method, body, status, and assertions. The Gateway
+    # adds the /api/v1/catalog prefix, so only the URL base changes.
+    # Reuse cases already registered by the component generator; importing both
+    # modules must not duplicate requests.
     if "catalog" not in component.CASES:
         component.catalog_cases()
     for case in component.CASES["catalog"]:
@@ -223,8 +222,8 @@ expect(res.body.xp).to.equal(JSON.parse(bru.getVar("encounterSnapshot")).xp_afte
     replay(group, "integration-player", "base-1")
     add(group, "Storico base contiene un solo incontro", "GET", base + "/encounters", checks='expect(res.body.count).to.equal(1); expect(res.body.items[0]).to.deep.equal(JSON.parse(bru.getVar("encounterSnapshot")));')
 
-    # La preparazione garantisce vittorie con il catalogo originale: possiamo
-    # verificare totali e premi precisi senza sostituire la casualita del server.
+    # Fixture preparation guarantees wins with the original catalog. This lets
+    # the suite assert exact totals and rewards without replacing server randomness.
     read_owned(group, "integration-winner", prepare_team=True)
     profile(group, "integration-winner", 125)
     for index, size in enumerate((1, 2, 3, 1), 1):
@@ -263,13 +262,13 @@ bru.setVar("historySnapshot", JSON.stringify(res.body.items));
     collection_after(group, "integration-full")
     replay(group, "integration-full", "full-1")
     profile(group, "integration-full", 175)
-    # L'ultima squadra e pronta per la fase in cui fermeremo davvero Giocatori.
+    # The final team is prepared for the phase that stops the real Players service.
     read_owned(group, "integration-recovery", prepare_team=True)
     team(group, "integration-recovery", ["{{epicA}}"], "Prepara squadra per recupero reale")
 
 
 def fault_cases():
-    """L'orchestratore ferma Giocatori durante l'intervallo del nuovo incontro."""
+    # The orchestrator stops Players during the interval before the new encounter.
     group = "02-guasto"
     catalog_snapshot(group)
     read_owned(group, "integration-recovery", prepare_team=True)
@@ -288,7 +287,7 @@ bru.setVar("encounterSnapshot", JSON.stringify(result));
 
 
 def recovery_cases():
-    """Dopo il riavvio leggiamo uno stato pending reale e completiamo lo stesso esito."""
+    # After restart, read the real pending state and complete the same outcome.
     group = "03-recupero"
     add(group, "Leggi incontro pendente", "GET", "/api/v1/players/integration-recovery/encounters/current", checks='''
 expect(res.body.status).to.equal("pending"); expect(res.body.outcome).to.equal("win");
@@ -316,7 +315,7 @@ bru.setVar("encounterSnapshot", JSON.stringify(res.body));
 
 
 def persistence_cases():
-    """Queste letture avvengono dopo il riavvio dei tre servizi con stato."""
+    # Perform these reads after restarting the three stateful services.
     group = "04-persistenza"
     for player, xp, count, monsters in (("integration-winner", 325, 4, 8), ("integration-full", 175, 1, 40), ("integration-recovery", 150, 1, 5)):
         profile(group, player, xp)
@@ -331,7 +330,7 @@ expect(new Set(res.body.items.map(m => m.id)).size).to.equal({monsters});
 
 
 def generate():
-    """Scrive YAML commentati ed export Postman mantenendo le stesse attese."""
+    # Write commented YAML and a Postman export while preserving the same expectations.
     for suffix, gateway in (("integration", "https://localhost:5300"), ("integration-docker", "https://api-gateway:8000")):
         variables = [{"name": "gatewayUrl", "value": gateway}, {"name": "catalogUrl", "value": gateway + "/api/v1/catalog"}]
         variables.append({"name": "accessToken", "value": ""})
@@ -342,7 +341,7 @@ def generate():
     for group, cases in GROUPS.items():
         directory = COLLECTION / "integration" / group
         directory.mkdir(parents=True, exist_ok=True)
-        # Anche le rinomine devono essere riproducibili: non lasciamo vecchi casi attivi.
+        # Renaming must also be reproducible; do not leave obsolete requests active.
         expected_names = {f"{index:02d} {case['name']}.yml" for index, case in enumerate(cases, 1)}
         for previous in directory.glob("*.yml"):
             if previous.name not in expected_names:
@@ -365,7 +364,7 @@ def generate():
                 runtime["scripts"] = scripts
             document = {"info": {"name": case["name"], "type": "http", "seq": index}, "http": http, "runtime": runtime, "settings": {"encodeUrl": True}}
             (directory / f"{index:02d} {case['name']}.yml").write_text(component.request_yaml(document, description), encoding="utf-8")
-            # Postman usa altre API per variabili e risposta: i confronti restano uguali.
+            # Postman uses different APIs for variables and responses; assertions remain equivalent.
             def convert(code):
                 return code.replace('res.headers["content-type"]', 'pm.response.headers.get("Content-Type")').replace('res.headers["content-length"]', 'pm.response.headers.get("Content-Length")').replace("bru.setVar(", "pm.collectionVariables.set(").replace("bru.getVar(", "pm.collectionVariables.get(").replace("res.body", "pm.response.json()").replace("expect(", "pm.expect(").replace("String(pm.response.json())", "pm.response.text()")
             request = {"method": case["method"], "url": case["url"], "description": description}

@@ -1,4 +1,4 @@
-"""Profili giocatore, XP cumulativi e soglie premio protetti da JWT."""
+# Player profiles and cumulative XP are stored here; this service owns reward-threshold decisions.
 import os
 
 import mysql.connector
@@ -51,7 +51,7 @@ def health():
 
 @app.post("/internal/players")
 def create_profile():
-    # Internal fixture/provisioning API. This does not register an authenticated account.
+    # Internal provisioning endpoint; account registration and authentication belong to Auth.
     body = json_body(["player_id", "display_name"])
     name = body["display_name"]
     rules.validate_profile(body["player_id"], name)
@@ -76,7 +76,7 @@ def profile(player_id):
 
 @app.post("/internal/players/<player_id>/xp")
 def award_xp(player_id):
-    # Incontri comunica il solo esito; il servizio Giocatori calcola gli XP.
+    # Encounters sends only the outcome; Players owns the outcome-to-XP mapping.
     body = json_body(["encounter_id", "outcome"])
     encounter_id, outcome = body["encounter_id"], body["outcome"]
     rules.validate_event(encounter_id, outcome)
@@ -94,8 +94,8 @@ def award_xp(player_id):
             cursor.execute("UPDATE players SET xp=%s WHERE player_id=%s", (total, player_id))
             cursor.execute("INSERT INTO xp_events VALUES (%s,%s,%s,%s,%s)",
                            (player_id, encounter_id, outcome, earned, total))
-        # Le regole ricostruiscono le soglie anche per un evento gia registrato.
-        # Lettura dell'evento e nuovi aggiornamenti restano nella stessa transazione.
+        # Reconstruct crossed thresholds for an existing event as well as a new one.
+        # Read the receipt and apply any new updates in the same transaction.
     return jsonify(player_id=player_id, encounter_id=encounter_id, xp_earned=earned,
                    xp_after=total, reward_thresholds=thresholds), 200
 
@@ -103,5 +103,5 @@ def award_xp(player_id):
 if __name__ == "__main__":
     db.initialize()
     READY = True
-    # Ascolto sulle interfacce interne del container; solo il Gateway pubblica la porta.
+    # Listen on the container network; Docker Compose publishes only the Gateway port.
     app.run(host="0.0.0.0", port=5000, ssl_context=(TLS_CERT_FILE, TLS_KEY_FILE))  # nosec B104

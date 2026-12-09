@@ -1,4 +1,4 @@
-"""Prova che i servizi validino JWT gia emessi anche mentre Auth e fermo."""
+# Verify that services accept previously issued JWTs while Auth is stopped.
 import argparse
 from pathlib import Path
 import subprocess
@@ -20,7 +20,7 @@ def main():
     base = "https://localhost:" + str(args.port)
     session = requests.Session()
     session.verify = str(ROOT / "backend/secrets/ca-bundle.pem")
-    # Questa e l'identita tecnica creata dal coordinatore della suite di sicurezza.
+    # This is the technical identity created by the security-suite coordinator.
     password = (ROOT / "backend/secrets/test-admin-password").read_text(encoding="utf-8").strip()
     response = session.post(base + "/token", data={"grant_type":"password", "username":"security-admin", "password":password}, timeout=20)
     response.raise_for_status()
@@ -35,7 +35,7 @@ def main():
             if result.status_code != 200:
                 raise RuntimeError("A protected request failed during the decentralization probe")
 
-    # Il primo passaggio riscalda anche il token di servizio usato da Incontri.
+    # The first request also primes the service token used by Encounters.
     check()
     container = args.project + "-auth-1"
     try:
@@ -43,7 +43,7 @@ def main():
         check()
         print("PASS: four protected API requests succeeded with Auth stopped")
     finally:
-        # Anche un'asserzione fallita deve lasciare di nuovo disponibile Auth.
+        # Restore Auth even if an assertion fails, so cleanup does not leave it stopped.
         subprocess.run(["docker", "start", container], check=True, capture_output=True)
     print("Auth restarted; existing tokens remain bounded by their expiry")
 

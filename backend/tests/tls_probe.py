@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 
 
 def https_target(url):
-    """Il probe deve verificare TLS: file locali e schemi diversi sono errori di uso."""
+    # This probe verifies TLS; local files and other URL schemes are usage errors.
     target = urlparse(url)
     if target.scheme != "https" or not target.hostname or target.username or target.password:
         raise ValueError("Expected an HTTPS URL without credentials")

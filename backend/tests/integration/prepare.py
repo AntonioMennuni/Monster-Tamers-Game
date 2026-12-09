@@ -1,10 +1,7 @@
-"""Crea dati iniziali ripetibili chiamando le API dei microservizi reali.
-
-Questa e la preparazione delle prove: le richieste di verifica passano poi tutte
-dal Gateway. Non importiamo regole applicative, non usiamo stub e non scriviamo
-SQL. L'ambiente deve avere database nuovi: il controllo iniziale impedisce di
-confondere i progressi di un'esecuzione precedente con i dati attesi.
-"""
+# Create repeatable initial data by calling the real microservice APIs.
+# This prepares the test environment; the assertions then go through the Gateway.
+# Application rules are not imported, stubs are not used, and SQL is not written.
+# Databases must be fresh so previous progress cannot be confused with test data.
 import json
 import os
 import ssl
@@ -19,11 +16,11 @@ URLS = {"players": "https://players:5000", "collection": "https://us06-collectio
 TLS_CA_BUNDLE = os.environ.get("TLS_CA_BUNDLE", "/run/secrets/ca-bundle.pem")
 TLS_CONTEXT = ssl.create_default_context(cafile=TLS_CA_BUNDLE)
 def fixture_token():
-    """Login della preparazione; i progressi continuano a passare solo da API reali."""
+    # Authenticate the fixture preparer; game operations still use real service APIs.
     password = Path("/run/secrets/test-admin-password").read_text(encoding="utf-8").strip()
     data = urlencode({"grant_type":"password", "username":"security-admin", "password":password}).encode()
     login = Request("https://auth:5000/token", data=data, headers={"Content-Type":"application/x-www-form-urlencoded"})
-    # URL HTTPS costante del nostro Auth, senza schemi scelti da input esterni.
+    # Use the fixed HTTPS Auth origin; callers cannot select a URL scheme.
     with urlopen(login, timeout=30, context=TLS_CONTEXT) as response:  # nosec B310
         return json.load(response)["access_token"]
 
@@ -32,14 +29,14 @@ EPIC_CAPS = {"forza": 600, "salute": 750, "velocita": 500, "resistenza": 1000}
 
 
 def call(service, method, path, body=None):
-    """Invia una richiesta vera; uno stato inatteso interrompe subito la preparazione."""
+    # Send a real request and stop preparation immediately on an unexpected status.
     global TOKEN
     if TOKEN is None: TOKEN = fixture_token()
     data = None if body is None else json.dumps(body).encode("utf-8")
     request = Request(URLS[service] + path, data=data, method=method,
                       headers={"Content-Type": "application/json", "Authorization":"Bearer " + TOKEN})
     try:
-        # Il prefisso proviene dalla tabella HTTPS costante URLS; path e una fixture locale.
+        # The HTTPS service prefix comes from the fixed URLS map; the path is a local fixture value.
         with urlopen(request, timeout=15, context=TLS_CONTEXT) as response:  # nosec B310
             return json.load(response)
     except HTTPError as exc:
@@ -48,14 +45,14 @@ def call(service, method, path, body=None):
 
 
 def score(stats):
-    """Calcolo indipendente della media pesata, con i mezzi arrotondati verso l'alto."""
+    # Independently calculate the weighted score, rounding half values upward.
     total = sum(stats[key] * weight for key, weight in
                 (("forza", 7), ("salute", 6), ("velocita", 3), ("resistenza", 5)))
     return (2 * total + 21) // 42
 
 
 def prepare_player(player_id, catalog, epic_count, initial_xp, complete_catalog=False):
-    """Prepara un giocatore forte per garantire vittorie senza fissare gli avversari."""
+    # Prepare a strong player to guarantee wins without fixing the random opponents.
     call("players", "POST", "/internal/players", {"player_id": player_id, "display_name": "Integration Tamer"})
     profile = call("players", "GET", f"/players/{player_id}")
     history = call("encounters", "GET", f"/players/{player_id}/encounters")
@@ -72,9 +69,8 @@ def prepare_player(player_id, catalog, epic_count, initial_xp, complete_catalog=
             call("collection", "POST", f"/internal/players/{player_id}/rewards",
                  {"operation_id": "fixture-reward-" + monster["id"], "monster_id": monster["id"]})
 
-    # L'avversario resta casuale e proviene dal catalogo reale. Ogni epico scelto
-    # viene portato sopra il massimo punteggio iniziale del catalogo. Una squadra
-    # di questi epici vince quindi qualunque estrazione di pari dimensione.
+    # Opponents remain random and come from the real catalog. Raise each selected
+    # epic above the maximum initial catalog score so its team wins any same-size draw.
     maximum = max(score(monster["stats"]) for monster in catalog)
     for monster in epics:
         for amount in range(0, 1001, 10):
@@ -86,8 +82,8 @@ def prepare_player(player_id, catalog, epic_count, initial_xp, complete_catalog=
         call("collection", "POST", f"/internal/players/{player_id}/monsters/{monster['id']}/upgrade",
              {"operation_id": "fixture-upgrade-" + monster["id"], "amount": amount})
 
-    # Sono accrediti di preparazione, non incontri della suite: permettono di
-    # partire da 125 XP (attraversamento 150) o da 100 XP (recupero dopo guasto).
+    # These are setup credits, not encounters under test. They prepare players at
+    # 125 XP (to cross 150) or 100 XP (for the recovery scenario).
     events = ["win", "win"] + (["draw"] if initial_xp == 125 else [])
     for index, outcome in enumerate(events):
         result = call("players", "POST", f"/internal/players/{player_id}/xp",
@@ -98,7 +94,7 @@ def prepare_player(player_id, catalog, epic_count, initial_xp, complete_catalog=
 
 
 def prepare_starter_player():
-    """Creates the ordinary integration player and its three starter monsters."""
+    # Create the ordinary integration player and its three starter monsters.
     player_id = "integration-player"
     call("players", "POST", "/internal/players", {"player_id": player_id, "display_name": "Integration Tamer"})
     profile = call("players", "GET", f"/players/{player_id}")
@@ -115,7 +111,7 @@ def prepare_starter_player():
 
 
 def main():
-    """Prepares all integration players explicitly through the real service APIs."""
+    # Prepare every integration player explicitly through the real service APIs.
     catalog = call("catalog", "GET", "/monsters")["items"]
     prepare_starter_player()
     prepare_player("integration-winner", catalog, epic_count=3, initial_xp=125)

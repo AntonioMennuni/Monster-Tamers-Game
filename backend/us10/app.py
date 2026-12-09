@@ -1,3 +1,4 @@
+# US-10 serves the complete monster catalog, detail records, and image representations.
 import os
 import time
 
@@ -69,7 +70,7 @@ def public_record(row):
         },
         "image_url": f"{PUBLIC_GATEWAY_URL}/api/v1/catalog/monsters/{row['id']}/image",
     }
-    # Metadati di presentazione: nessuna colonna o caratteristica di gioco aggiuntiva.
+    # Presentation metadata does not add catalog columns or alter gameplay statistics.
     identity = CLUB_IDENTITIES.get(row["id"])
     if identity:
         record.update(club=identity["club"], club_rank=identity["rank"],
@@ -151,8 +152,7 @@ def get_monster_image(monster_id):
         cursor.close()
         if row is None:
             return jsonify(error="monster_not_found", message="Monster image does not exist"), 404
-        # Lo stesso endpoint protetto serve il ritratto ottimizzato, se disponibile.
-        # Il disegno SVG resta un fallback per cataloghi senza illustrazione raster.
+        # Serve an optimized portrait when available; SVG remains the fallback representation.
         portrait = portrait_file(monster_id)
         if portrait:
             return send_file(portrait, mimetype="image/jpeg", conditional=True, max_age=3600)
@@ -178,5 +178,5 @@ if __name__ == "__main__":
         except mysql.connector.Error as exc:
             app.logger.warning("Waiting to seed catalog: %s", exc)
             time.sleep(2)
-    # Ascolto sulle interfacce interne del container; solo il Gateway pubblica la porta.
+    # Listen on the container network; only the Gateway port is published on the host.
     app.run(host="0.0.0.0", port=5000, ssl_context=(TLS_CERT_FILE, TLS_KEY_FILE))  # nosec B104

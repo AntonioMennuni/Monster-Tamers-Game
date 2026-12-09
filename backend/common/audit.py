@@ -1,4 +1,4 @@
-"""Eventi di audit: una riga JSON, senza body, password, token o query string."""
+# Emit one JSON audit record per event without request bodies, passwords, tokens, or query strings.
 import json
 import logging
 import sys
@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 
 LOGGER = logging.getLogger("audit")
 LOGGER.setLevel(logging.INFO)
-# Flask configura il proprio logger, non questo: serve un handler anche fuori da pytest.
+# Flask configures a different logger; attach a handler here, including when tests run outside Flask.
 if not LOGGER.handlers:
     handler = logging.StreamHandler(sys.stdout)
     handler.setFormatter(logging.Formatter("%(message)s"))
@@ -14,7 +14,7 @@ if not LOGGER.handlers:
 
 
 def audit(event, outcome, user="-", **facts):
-    # I nomi dei campi sono scelti dal codice, i valori esterni sono limitati.
+    # Field names are selected by application code; external values are length-limited.
     allowed = {k: str(v)[:128] for k, v in facts.items()
                if k in {"method", "route", "status", "service"}}
     record = {"ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),

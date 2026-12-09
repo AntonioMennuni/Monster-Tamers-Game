@@ -1,4 +1,4 @@
-"""Pure game rules. All scores and decisions are computed by US-14."""
+# Pure encounter rules: US-14 computes scores, opponent selection, outcomes, and upgrades.
 from itertools import combinations
 import random
 

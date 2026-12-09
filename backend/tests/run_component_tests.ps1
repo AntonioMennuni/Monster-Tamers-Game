@@ -1,5 +1,5 @@
-<# Esegue i quattro componenti reali, uno per volta, con token firmati offline.
-   Non disabilita la verifica JWT e non avvia Auth fra le dipendenze del componente. #>
+# Run the four real components one at a time with offline-signed test tokens.
+# JWT verification remains enabled, and Auth is not started as a component dependency.
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 foreach ($component in @('catalog', 'players', 'collection', 'encounters')) {

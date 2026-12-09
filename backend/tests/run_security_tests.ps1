@@ -1,4 +1,5 @@
-<# Avvia un ambiente isolato e usa Bruno contro il Gateway reale. #>
+# Start an isolated Docker Compose environment and run Bruno against the real Gateway.
+# Unless KeepRunning is selected, remove the test containers, networks, and volumes afterward.
 param([switch]$KeepRunning)
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
@@ -14,7 +15,7 @@ try {
     Invoke-Compose -Arguments @('down', '--volumes', '--remove-orphans')
     Invoke-Compose -Arguments @('--profile', 'tests', 'build')
     Invoke-Compose -Arguments @('up', '-d', '--wait', '--wait-timeout', '240')
-    # Il provisioning amministrativo e una CLI, non un endpoint pubblico.
+    # Administrative fixture provisioning uses a CLI, not a public HTTP endpoint.
     $password = (Get-Content -LiteralPath (Join-Path $projectRoot 'backend/secrets/test-admin-password') -Raw).Trim()
     $password | & docker @compose exec -T auth python manage.py security-admin --role admin --player-id security-admin
     if ($LASTEXITCODE -ne 0) { throw 'Creazione amministratore di fixture fallita.' }

@@ -1,4 +1,4 @@
-"""Validazione degli input e verifica JWT decentralizzata, in ogni servizio."""
+# Shared request validation, JWT verification, authorization policy, and service-token handling.
 import json
 import math
 import logging
@@ -23,8 +23,8 @@ ID = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
 ISSUER = "monster-tamers-auth"
 AUDIENCE = "monster-tamers-api"
 
-# Unica tabella dei permessi. Il ruolo admin e assegnabile solo dalla CLI di Auth.
-# I ruoli service:* sono emessi esclusivamente mediante client_credentials.
+# Central role policy. The admin role is assigned only through the Auth CLI.
+# service:* roles are issued exclusively through the client_credentials grant.
 POLICY = {
     "gateway": {
         "list_catalog": {"player", "viewer"}, "monster_details": {"player", "viewer"},
@@ -111,7 +111,7 @@ def _public_key(path):
 
 
 def decode_token(token):
-    "Verifica firma e claim localmente; non contatta Auth o un endpoint introspection."
+    # Verify the signature and claims locally; no Auth or token-introspection call is needed.
     if not isinstance(token, str) or len(token) > 8192:
         raise jwt.InvalidTokenError("Invalid token length")
     claims = jwt.decode(token, _public_key(os.environ.get("JWT_PUBLIC_KEY_FILE", "/run/secrets/jwt-public.pem")),
@@ -135,7 +135,7 @@ def deny(status, code, message):
 
 
 def authenticate():
-    "Accetta il bearer header e rende disponibile soltanto un'identita verificata."
+    # Accept a bearer header and expose only a locally verified identity to the request.
     scheme, _, token = request.headers.get("Authorization", "").partition(" ")
     if scheme.lower() != "bearer" or not token or " " in token:
         return None, deny(401, "unauthorized", "A valid bearer token is required")
@@ -149,8 +149,8 @@ def authenticate():
 
 
 def install(app, service):
-    "Registra gli stessi controlli in ogni app, anche quando e chiamata direttamente."
-    # Evita che il log HTTP predefinito conservi query string o URL ostili.
+    # Install the same boundary checks in every service application.
+    # Suppress default HTTP access logs so query strings and hostile URLs are not retained.
     logging.getLogger("werkzeug").setLevel(logging.ERROR)
     app.json = StrictJSON(app)
     app.config["MAX_CONTENT_LENGTH"] = 16384
@@ -162,7 +162,7 @@ def install(app, service):
         if request.path == "/health" or request.method == "OPTIONS":
             return None
         if service == "auth":
-            # Auth controlla separatamente grant e credenziali delle sue sole route pubbliche.
+            # Auth validates OAuth grants and credentials in its public route handlers.
             pass
         elif service == "gateway" and request.endpoint in {"login", "register"}:
             pass
@@ -181,7 +181,7 @@ def install(app, service):
                 if request.endpoint != "current_user" and required_scope not in claims["scope"].split():
                     return deny(403, "insufficient_scope", "Token scope does not allow this operation")
             player_id = (request.view_args or {}).get("player_id")
-            # Un giocatore puo usare soltanto il proprio ID, ricavato dal token.
+            # A player may address only their own ID, taken from the verified token.
             if player_id and ID.fullmatch(player_id) and roles.intersection({"player", "viewer"}):
                 if player_id != claims["sub"] and "admin" not in roles:
                     return deny(403, "forbidden", "This resource belongs to another player")
@@ -190,7 +190,7 @@ def install(app, service):
                 _validate(value)
                 pattern = r"[a-z0-9-]{1,100}" if name == "monster_id" else r"[A-Za-z0-9_-]{1,80}"
                 if not re.fullmatch(pattern, value):
-                    # Mantiene i codici pubblici gia previsti dai contratti del gioco.
+                    # Preserve the public error codes already defined by the game API contracts.
                     encounter_routes = {"player_team", "player_encounters", "current_encounter", "encounter_details", "resume_encounter"}
                     code = "invalid_id" if service == "us14" or (service == "gateway" and request.endpoint in encounter_routes) else (
                         "invalid_player_id" if name == "player_id" else "invalid_request")
@@ -204,7 +204,7 @@ def install(app, service):
                     raise ValueError("Unsupported or repeated query parameter")
                 _validate(request.args[key])
             if request.content_length or request.headers.get("Transfer-Encoding"):
-                # Conserva i byte per l'inoltro del form OAuth2 da parte del Gateway.
+                # Preserve the body bytes so the Gateway can forward the OAuth2 form unchanged.
                 request.get_data(cache=True)
                 if request.method in {"GET", "HEAD", "DELETE"}:
                     raise ValueError("This operation does not accept a body")
@@ -250,10 +250,10 @@ _service_lock = threading.Lock()
 
 
 def service_headers():
-    """Riuso di un JWT di servizio: Auth viene chiamato solo al rinnovo del token."""
+    # Reuse a service JWT and contact Auth only when the cached token needs renewal.
     offline = os.environ.get("SERVICE_TOKEN_FILE")
     if offline:
-        # Nei component test il token e firmato offline; nessun server Auth o stub di Auth.
+        # Component tests use an offline-signed token and do not start Auth or an Auth stub.
         token = read_secret("SERVICE_TOKEN", offline)
         decode_token(token)
         return {"Authorization": "Bearer " + token}

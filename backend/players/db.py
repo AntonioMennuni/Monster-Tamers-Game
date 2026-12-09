@@ -1,3 +1,4 @@
+# Players owns the profile and XP-event tables and connects only to its MySQL instance.
 from common import crypto
 from common.secrets import read_secret
 """Only the Players service connects to this dedicated MySQL database."""
