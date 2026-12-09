@@ -1,4 +1,4 @@
-"""Cifratura autenticata dei dati privati; la chiave resta fuori dal database."""
+# Authenticated encryption for private records; encryption keys are kept outside the database.
 import json
 import os
 from functools import lru_cache
@@ -10,7 +10,7 @@ PREFIX = "enc:v1:"
 
 
 class CorruptData(ValueError):
-    """Il dato non e leggibile con la chiave e il contesto previsti."""
+    # Raised when ciphertext, key, or resource-binding context cannot be verified.
 
 
 @lru_cache(maxsize=8)
@@ -19,7 +19,7 @@ def _cipher(path):
 
 
 def seal(value, context):
-    # Il contesto impedisce di scambiare due ciphertext validi fra risorse diverse.
+    # Bind ciphertext to its resource so valid records cannot be swapped between owners.
     record = json.dumps({"context": context, "value": value}, ensure_ascii=True,
                         allow_nan=False, separators=(",", ":")).encode("utf-8")
     path = os.environ.get("DATA_KEY_FILE", "/run/secrets/data-key")
@@ -40,7 +40,7 @@ def unseal(value, context):
 
 
 def seal_json(value, context):
-    # Una stringa JSON cifrata resta compatibile con le colonne MySQL JSON.
+    # Encode encrypted JSON as a JSON string so it fits MySQL JSON columns.
     return json.dumps(seal(value, context))
 
 

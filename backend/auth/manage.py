@@ -1,4 +1,4 @@
-"""Crea account amministrativi/fixture dalla CLI; la password arriva da stdin."""
+# Create administrative or test-fixture accounts from the CLI; read the password from stdin.
 import argparse
 import sys
 import uuid
@@ -9,6 +9,7 @@ from passwords import hash_password
 
 
 def main():
+    # Parse the requested identity and role, then validate the password read from standard input.
     parser = argparse.ArgumentParser()
     parser.add_argument("username")
     parser.add_argument("--role", choices=["player", "viewer", "admin"], default="player")

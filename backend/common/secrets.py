@@ -1,4 +1,4 @@
-"""Legge i segreti da file montati: nessuna password predefinita nel codice."""
+# Read secrets from mounted files; do not embed fallback passwords in application code.
 import os
 from pathlib import Path
 

@@ -1,17 +1,17 @@
-"""Giocatori: dati ammessi, XP, soglie e ricevute di accredito senza database."""
+# Players: accepted data, XP, thresholds, and credit receipts without a database.
 import copy
 import pytest
 
 
 @pytest.mark.parametrize("identifier", ["a", "Demo_1-test", "x" * 80])
 def test_profile_accepts_valid_ids_and_names(services, identifier):
-    """Controlla anche il limite massimo dell'ID, senza creare un profilo persistente."""
+    # Also check the maximum ID length without creating a persistent profile.
     services["players"].rules.validate_profile(identifier, "Giocatore")
 
 
 @pytest.mark.parametrize("identifier", [None, True, 1, "", "x" * 81, "bad!id", "a b", "a\n", "città"])
 def test_profile_rejects_invalid_ids(services, identifier):
-    """Ogni ID non ammesso genera invalid_player_id e stato 400."""
+    # Each invalid ID produces invalid_player_id and status 400.
     rules = services["players"].rules
     with pytest.raises(rules.Problem) as caught:
         rules.validate_profile(identifier, "Giocatore")
@@ -20,13 +20,13 @@ def test_profile_rejects_invalid_ids(services, identifier):
 
 @pytest.mark.parametrize("name", ["A", "è un nome", "x" * 80, " Nome con spazi "])
 def test_profile_accepts_printable_names(services, name):
-    """Gli spazi esterni restano ammessi: la validazione non riscrive il nome."""
+    # Leading and trailing spaces are allowed; validation does not rewrite the name.
     services["players"].rules.validate_profile("player-1", name)
 
 
 @pytest.mark.parametrize("name", [None, 12, True, "", "   ", "x" * 81, "a\nb", "a\tb", "a\x00b"])
 def test_profile_rejects_empty_long_or_nonprintable_names(services, name):
-    """Nomi assenti, troppo lunghi o con caratteri di controllo vengono rifiutati."""
+    # Reject missing names, names that are too long, and names containing control characters.
     rules = services["players"].rules
     with pytest.raises(rules.Problem) as caught:
         rules.validate_profile("player-1", name)
@@ -35,7 +35,7 @@ def test_profile_rejects_empty_long_or_nonprintable_names(services, name):
 
 @pytest.mark.parametrize("outcome, earned", [("win", 50), ("draw", 25), ("loss", 0)])
 def test_players_maps_outcomes_to_xp(services, outcome, earned):
-    """Il servizio Giocatori contiene l'unica corrispondenza esito/XP."""
+    # Players is the single source of truth for outcome-to-XP mapping.
     rules = services["players"].rules
     rules.validate_event("encounter-1", outcome)
     assert rules.xp_for_outcome(outcome) == earned
@@ -43,7 +43,7 @@ def test_players_maps_outcomes_to_xp(services, outcome, earned):
 
 @pytest.mark.parametrize("outcome", ["unknown", None, [], 1, True])
 def test_event_rejects_unknown_outcomes(services, outcome):
-    """Giocatori rifiuta esiti sconosciuti prima di registrare gli XP."""
+    # Players rejects unknown outcomes before recording XP.
     rules = services["players"].rules
     with pytest.raises(rules.Problem) as caught:
         rules.validate_event("encounter-1", outcome)
@@ -52,7 +52,7 @@ def test_event_rejects_unknown_outcomes(services, outcome):
 
 @pytest.mark.parametrize("identifier", [None, 1, "", "bad:id", "x" * 81])
 def test_event_rejects_invalid_encounter_ids(services, identifier):
-    """Un evento deve avere un ID non vuoto e con il formato previsto."""
+    # An event must have a nonempty ID in the expected format.
     rules = services["players"].rules
     with pytest.raises(rules.Problem) as caught:
         rules.validate_event(identifier, "win")
@@ -61,7 +61,7 @@ def test_event_rejects_invalid_encounter_ids(services, identifier):
 
 @pytest.mark.parametrize("total, expected", [(0, 150), (149, 150), (150, 300), (175, 300), (300, 450), (10**9, 1000000050)])
 def test_next_reward_is_strictly_after_current_xp(services, total, expected):
-    """Calcola la prossima soglia anche quando il totale si trova esattamente su una soglia."""
+    # Calculate the next threshold even when the total is exactly on a threshold.
     assert services["players"].rules.next_reward_at(total) == expected
 
 
@@ -70,19 +70,19 @@ def test_next_reward_is_strictly_after_current_xp(services, total, expected):
     (150, 175, []), (275, 300, [300]), (125, 450, [150, 300, 450]),
 ])
 def test_thresholds_are_crossings_not_remainders(services, before, after, expected):
-    """Il risultato e deciso a mano, includendo un salto che attraversa piu soglie."""
+    # Determine the expected result manually, including a credit crossing multiple thresholds.
     assert services["players"].rules.crossed_thresholds(before, after) == expected
 
 
 @pytest.mark.parametrize("outcome, expected", [("win", (175, [150], False)), ("draw", (150, [150], False)), ("loss", (125, [], False))])
 def test_new_event_adds_xp_without_consuming_rewards(services, outcome, expected):
-    """Il servizio calcola i punti dall'esito e segnala soltanto le nuove soglie."""
+    # The service calculates XP from the outcome and reports only newly crossed thresholds.
     assert services["players"].rules.credit_result(125, None, outcome) == expected
 
 
 @pytest.mark.parametrize("current", [175, 300, 900])
 def test_replayed_event_returns_its_historical_receipt(services, current):
-    """Gli accrediti successivi non cambiano la risposta associata al vecchio evento."""
+    # Later credits do not change the response associated with an earlier event.
     previous = {"outcome": "win", "xp_earned": 50, "xp_after": 175}
     before = copy.deepcopy(previous)
     assert services["players"].rules.credit_result(current, previous, "win") == (175, [150], True)
@@ -91,7 +91,7 @@ def test_replayed_event_returns_its_historical_receipt(services, current):
 
 @pytest.mark.parametrize("outcome", ["draw", "loss"])
 def test_same_event_with_different_outcome_conflicts(services, outcome):
-    """Un ID di evento esistente non puo essere riusato per un esito differente."""
+    # An existing event ID cannot be reused with a different outcome.
     rules = services["players"].rules
     previous = {"outcome": "win", "xp_earned": 50, "xp_after": 175}
     with pytest.raises(rules.Problem) as caught:

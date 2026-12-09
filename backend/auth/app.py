@@ -1,4 +1,5 @@
-"""Authorization server del progetto: ROPC OAuth2, RS256, TLS e registrazione."""
+# Authentication service: account registration, OAuth2 token issuance, and game provisioning.
+# It signs player and service JWTs with RS256 and communicates with downstream services over TLS.
 import os
 import re
 import threading
@@ -29,13 +30,13 @@ _attempt_lock = threading.Lock()
 
 
 def valid_credentials(username, password):
-    "Applica lo stesso formato alle credenziali di registrazione, login e CLI."
+    # Apply one credential policy to registration, login, and administrative tooling.
     return (isinstance(username, str) and USERNAME.fullmatch(username)
             and password_policy_error(password, username) is None)
 
 
 def issue_token(subject, roles, scope="catalog:read game:play"):
-    "Firma con la sola chiave privata di Auth; issuer, audience e durata sono fissi."
+    # Sign a short-lived JWT with Auth's private key and fixed issuer/audience claims.
     now = int(time.time())
     payload = {"iss": security.ISSUER, "aud": security.AUDIENCE, "sub": subject,
                "roles": roles, "scope": scope, "iat": now, "exp": now + 300, "jti": str(uuid.uuid4())}
@@ -44,7 +45,7 @@ def issue_token(subject, roles, scope="catalog:read game:play"):
 
 
 def provision(user):
-    # Chiamate idempotenti: un guasto lascia l'account disponibile per il prossimo login.
+    # Provisioning calls are idempotent, so a failed login can retry without duplicating data.
     token = issue_token("auth", ["service:auth"])
     headers = {"Authorization": "Bearer " + token}
     ca = os.environ.get("TLS_CA_BUNDLE", "/run/secrets/ca-bundle.pem")
@@ -60,7 +61,7 @@ def provision(user):
 
 
 def rate_limit():
-    # Limite locale e memoria limitata: la CLI di provisioning non usa questa route.
+    # Keep a bounded, per-client in-memory rate limit for public credential endpoints.
     now = time.monotonic()
     identity = request.remote_addr or "unknown"
     with _attempt_lock:
@@ -101,7 +102,7 @@ def health():
 
 @app.post("/register")
 def register():
-    "Accetta soltanto campi previsti e assegna il ruolo player sul server."
+    # Accept only the documented fields and assign the player role on the server.
     body = request.get_json(silent=True)
     if not isinstance(body, dict) or set(body) - {"username", "password", "display_name"} or not {"username", "password"} <= set(body):
         return security.deny(400, "invalid_request", "Expected username, password and optional display_name")
@@ -109,7 +110,7 @@ def register():
     name = body.get("display_name", username)
     if not isinstance(username, str) or not USERNAME.fullmatch(username):
         return security.deny(400, "invalid_request", "Username: usa 3-32 caratteri tra lettere ASCII, numeri, _, . e -.")
-    # Spieghiamo la regola prima di creare l'account, senza conservare la password.
+    # Explain policy failures before creating an account; never retain the raw password.
     policy_error = password_policy_error(password, username)
     if policy_error:
         return security.deny(400, "invalid_request", policy_error)
@@ -117,17 +118,17 @@ def register():
         return security.deny(400, "invalid_request", "Il nome deve contenere da 1 a 80 caratteri stampabili.")
     player_id = str(uuid.uuid4())
     try:
-        # I ruoli sono scelti dal server: il body non puo elevare i privilegi.
+        # Roles are server-assigned; request data cannot grant extra privileges.
         db.create_user(player_id, username, hash_password(password), ["player"], name)
     except mysql.connector.IntegrityError:
         return security.deny(409, "registration_unavailable", "Registration cannot be completed with these credentials")
     audit("registration", "success", user=player_id)
-    # La preparazione del gioco avviene al login; nessun esito arbitrario dal client.
+    # Game provisioning runs during login; the client cannot supply an arbitrary result.
     return jsonify(player_id=player_id, registered=True), 201
 
 
 def invalid_client():
-    """Il client di servizio usa HTTP Basic: il challenge deve indicare lo stesso schema."""
+    # Service clients authenticate with HTTP Basic, so the challenge advertises that scheme.
     response = security.deny(401, "invalid_client", "Invalid client credentials")
     response.headers["WWW-Authenticate"] = 'Basic realm="monster-tamers-services"'
     return response
@@ -135,7 +136,7 @@ def invalid_client():
 
 @app.post("/token")
 def login():
-    "Distingue password grant e client_credentials senza accettare ruoli dal client."
+    # Handle player password grants and service client_credentials without client-selected roles.
     body = request.get_json(silent=True) if request.is_json else request.form.to_dict()
     if not isinstance(body, dict):
         return security.deny(400, "invalid_request", "Expected an OAuth2 form")
@@ -188,7 +189,7 @@ def login():
 if __name__ == "__main__":
     db.initialize()
     READY = True
-    # Ascolto sulle interfacce interne del container; solo il Gateway pubblica la porta.
+    # Listen on the container network; Docker Compose publishes only the Gateway port.
     app.run(host="0.0.0.0", port=5000,  # nosec B104
             ssl_context=(os.environ.get("TLS_CERT_FILE", "/run/secrets/server.crt"),
                          os.environ.get("TLS_KEY_FILE", "/run/secrets/server.key")))

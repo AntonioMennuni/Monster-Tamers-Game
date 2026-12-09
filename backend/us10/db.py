@@ -1,3 +1,4 @@
+# US-10 owns its catalog database and enforces verified TLS for database connections.
 from common import crypto
 from common.secrets import read_secret
 import os

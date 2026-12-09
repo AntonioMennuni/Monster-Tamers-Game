@@ -1,4 +1,4 @@
-"""Password con salt casuale e scrypt; il confronto non rivela prefissi corretti."""
+# Password hashing with a random salt and scrypt; comparisons do not reveal matching prefixes.
 import hashlib
 import hmac
 import secrets
@@ -7,22 +7,22 @@ N, R, P = 2**14, 8, 1
 
 
 def _derive(password, salt):
-    "Usa parametri fissi: il costo scrypt rallenta i tentativi sulle password."
+    # Use fixed scrypt parameters to make offline password guessing more expensive.
     return hashlib.scrypt(password.encode("utf-8"), salt=salt, n=N, r=R, p=P,
                           dklen=32, maxmem=64 * 1024 * 1024)
 
 
 def hash_password(password):
-    "Salva algoritmo, parametri, salt e derivato; mai la password originale."
+    # Store the algorithm, parameters, salt, and derived key, never the original password.
     salt = secrets.token_bytes(16)
     return f"scrypt${N}${R}${P}${salt.hex()}${_derive(password, salt).hex()}"
 
 
 def verify_password(password, stored):
-    "Controlla il formato e confronta i derivati con compare_digest."
+    # Validate the stored format and compare derived keys with a constant-time operation.
     try:
         algorithm, n, r, p, salt, digest = stored.split("$")
-        # Non accettiamo parametri arbitrari che farebbero consumare memoria al server.
+        # Reject arbitrary parameters that could force excessive server memory consumption.
         if (algorithm, int(n), int(r), int(p)) != ("scrypt", N, R, P):
             return False
         raw_salt, expected = bytes.fromhex(salt), bytes.fromhex(digest)
@@ -33,5 +33,5 @@ def verify_password(password, stored):
         return False
 
 
-# Anche un utente inesistente richiede un calcolo scrypt, con la stessa risposta.
+# Perform a scrypt calculation even for unknown users, keeping login work and responses consistent.
 DUMMY_HASH = hash_password(secrets.token_urlsafe(32))

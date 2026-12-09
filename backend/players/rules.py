@@ -1,4 +1,4 @@
-"""Validazioni e progressione XP di Giocatori, separate da HTTP e database."""
+# Player validation and XP progression rules, kept independent of HTTP and database adapters.
 import re
 
 ID = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
@@ -7,13 +7,13 @@ THRESHOLD = 150
 
 
 class Problem(Exception):
-    """Rifiuto previsto: il servizio HTTP traduce codice, messaggio e stato."""
+    # Expected domain rejection translated to an HTTP error by the service adapter.
     def __init__(self, code, message, status=400):
         self.code, self.message, self.status = code, message, status
 
 
 def validate_profile(player_id, name):
-    """Controlla il formato dell'ID e il nome visualizzato, senza modificare i dati."""
+    # Validate the player ID and display name without modifying either value.
     if not isinstance(player_id, str) or not ID.fullmatch(player_id):
         raise Problem("invalid_player_id", "Invalid player ID")
     if not isinstance(name, str) or not name.strip() or len(name) > 80 or not name.isprintable():
@@ -21,36 +21,34 @@ def validate_profile(player_id, name):
 
 
 def xp_for_outcome(outcome):
-    """Giocatori possiede la regola che converte l'esito in XP cumulativi."""
+    # Players is the single authority for converting encounter outcomes into XP.
     if not isinstance(outcome, str) or outcome not in XP:
         raise Problem("invalid_outcome", "Outcome must be win, draw or loss")
     return XP[outcome]
 
 
 def validate_event(encounter_id, outcome):
-    """Rifiuta un evento non valido prima che il servizio apra la transazione."""
+    # Reject malformed events before the service opens a database transaction.
     if not isinstance(encounter_id, str) or not ID.fullmatch(encounter_id):
         raise Problem("invalid_encounter_id", "Invalid encounter ID")
     xp_for_outcome(outcome)
 
 
 def next_reward_at(total):
-    """Restituisce la prima soglia successiva al totale cumulativo corrente."""
+    # Return the first reward threshold above the current cumulative XP total.
     return (total // THRESHOLD + 1) * THRESHOLD
 
 
 def crossed_thresholds(before, after):
-    """Le soglie appena attraversate: 125 -> 175 produce [150], non una lista vuota."""
+    # Return every threshold crossed; for example, 125 -> 175 returns [150].
     return [step * THRESHOLD for step in range(before // THRESHOLD + 1, after // THRESHOLD + 1)]
 
 
 def credit_result(current, previous, outcome):
-    """Calcola XP, totale, soglie e ripetizione senza scrivere dati.
-
-    La ricerca e il salvataggio dell'evento restano nella transazione del servizio.
-    Una ripetizione usa il totale storico della ricevuta, anche se il profilo
-    corrente e gia avanzato grazie ad altri incontri.
-    """
+    # Calculate earned XP, total, thresholds, and replay status without writing data.
+    # The service performs receipt lookup and persistence in its transaction.
+    # A replay returns the receipt's historical total even if later encounters
+    # have already advanced the current profile.
     earned = xp_for_outcome(outcome)
     if previous:
         if previous["outcome"] != outcome or previous["xp_earned"] != earned:

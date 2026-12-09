@@ -1,15 +1,12 @@
-<#
-Esegue le quattro fasi di integrazione con lo stesso Gateway e gli stessi servizi
-del progetto, in un progetto Docker separato. Fermare Giocatori nel momento
-giusto richiede un comando esterno a Bruno: questa e l'unica fase concorrente.
-I risultati attesi sono nei file YAML; questo script prepara e coordina le prove.
-#>
+# Run four integration phases against the real Gateway and services in an isolated
+# Docker Compose project. This script coordinates the Players outage that Bruno
+# cannot trigger itself; expected HTTP results remain in the Bruno YAML requests.
 param(
-    # Utile per aprire Bruno e ispezionare l'ambiente dopo una prova riuscita.
+    # Keep the stack available for inspection after a successful run.
     [switch]$KeepRunning
 )
 $ErrorActionPreference = 'Stop'
-# Docker e Bruno producono testo UTF-8; manteniamo leggibili anche i simboli della CLI.
+# Docker and Bruno emit UTF-8 output; preserve CLI symbols in Windows PowerShell.
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 $OutputEncoding = [Console]::OutputEncoding
 $projectRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
@@ -21,8 +18,8 @@ $passed = $false
 
 function Invoke-Compose {
     param([string[]]$Arguments)
-    # In Windows PowerShell 5.1 Docker scrive progressi anche su stderr.
-    # Li mostriamo come testo e valutiamo l'esito tramite il codice del processo.
+    # Windows PowerShell 5.1 may receive Docker progress output on stderr.
+    # Display it as text and use the process exit code to determine success.
     $ErrorActionPreference = 'Continue'
     & docker @composeArgs @Arguments 2>&1 | ForEach-Object { Write-Host $_.ToString() }
     if ($LASTEXITCODE -ne 0) { throw "Comando Docker fallito, codice $LASTEXITCODE : $Arguments" }
@@ -30,14 +27,14 @@ function Invoke-Compose {
 
 function Invoke-Bruno {
     param([string]$Phase)
-    # --no-deps e necessario nella fase di guasto: il runner non deve riavviare Giocatori.
+    # --no-deps is required during the outage phase so the runner cannot restart Players.
     Invoke-Compose -Arguments @('--profile', 'tests', 'run', '--no-deps', '--rm',
         'runner', 'run', "integration/$Phase", '--env', 'integration-docker', '--bail')
 }
 
 function Get-RecoveryProfileReads {
-    # Il servizio registra un evento strutturato dopo ogni lettura riuscita. Contiamo solo la lettura del profilo
-    # di questo giocatore: le altre prove non possono attivare il segnale.
+    # Players emits a structured event after a successful profile read. Count only
+    # this fixture player's event so unrelated requests cannot trigger the outage.
     $ErrorActionPreference = 'Continue'
     $lines = & docker @composeArgs logs --no-color --no-log-prefix players 2>&1
     if ($LASTEXITCODE -ne 0) { throw 'Impossibile leggere i log di Giocatori.' }
@@ -45,23 +42,23 @@ function Get-RecoveryProfileReads {
 }
 
 try {
-    # Ripartiamo solo con il nostro progetto di prova, anche dopo -KeepRunning.
+    # Reset only this test project, including when a previous run used KeepRunning.
     Invoke-Compose -Arguments @('down')
     Write-Host 'Costruzione di servizi reali, preparazione e runner...'
     Invoke-Compose -Arguments @('--profile', 'tests', 'build')
     Write-Host 'Avvio degli undici container backend di integrazione...'
     Invoke-Compose -Arguments @('up', '-d', '--wait', '--wait-timeout', '240')
 
-    # La password casuale passa da stdin, non dagli argomenti della CLI.
+    # Pass the random fixture password on stdin, not in command-line arguments.
     $fixturePassword = (Get-Content -LiteralPath (Join-Path $projectRoot 'backend/secrets/test-admin-password') -Raw).Trim()
     $fixturePassword | & docker @composeArgs exec -T auth python manage.py security-admin --role admin --player-id security-admin
     if ($LASTEXITCODE -ne 0) { throw 'Creazione della fixture amministrativa fallita.' }
     Invoke-Compose -Arguments @('--profile', 'tests', 'run', '--no-deps', '--rm', 'prepare')
     Invoke-Bruno -Phase '01-flusso'
 
-    # La richiesta di incontro legge prima il profilo, poi aspetta cinque secondi.
-    # Avviamo Bruno in un processo separato per poter fermare Giocatori in mezzo.
-    # Il segnale viene dai log reali, senza aggiungere endpoint al codice del gioco.
+    # Encounter processing reads the profile before its configured delay. Run Bruno
+    # separately so Players can be stopped between that read and XP crediting.
+    # The trigger comes from real service logs; no game endpoint is added for testing.
     $previousReads = Get-RecoveryProfileReads
     $faultJob = Start-Job -ArgumentList (,$composeArgs) -ScriptBlock {
         param($DockerArguments)
@@ -91,15 +88,15 @@ try {
     }
     Receive-Job -Job $faultJob -ErrorAction Stop
 
-    # Ripartiamo con lo stesso database di Giocatori: il recupero deve completare
-    # l'incontro salvato e riconoscere l'incremento gia applicato da Collezione.
-    # --no-deps e --no-recreate impediscono di ricreare il MySQL temporaneo:
-    # una ricreazione cancellerebbe la fixture e falserebbe la prova di recupero.
+    # Restart Players against the same database: recovery must finish the saved
+    # encounter and recognize the collection effect that was already applied.
+    # --no-deps and --no-recreate preserve the temporary MySQL fixture and make
+    # the recovery check meaningful.
     Invoke-Compose -Arguments @('up', '-d', '--no-deps', '--no-recreate', '--wait', '--wait-timeout', '180', 'players')
     Invoke-Bruno -Phase '03-recupero'
 
-    # Riavviamo i processi applicativi mantenendo vivi i MySQL. Le letture
-    # successive dimostrano che profili, collezioni e storico non erano in RAM.
+    # Restart application processes while keeping MySQL alive. Subsequent reads
+    # prove profiles, collections, and encounter history persisted outside RAM.
     Invoke-Compose -Arguments @('restart', 'players', 'us06-collection', 'us14-encounters')
     Invoke-Compose -Arguments @('up', '-d', '--no-recreate', '--wait', '--wait-timeout', '180')
     Invoke-Bruno -Phase '04-persistenza'
@@ -111,7 +108,7 @@ finally {
         if ($faultJob.State -eq 'Running') { Stop-Job -Job $faultJob }
         Remove-Job -Job $faultJob -Force
     }
-    # In caso di errore mostriamo i log prima di eliminare soltanto questo ambiente.
+    # On failure, print useful logs before removing only this isolated environment.
     if (-not $passed) { Invoke-Compose -Arguments @('logs', '--tail', '35', 'api-gateway', 'us14-encounters', 'players') }
     if ($passed -and $KeepRunning) {
         Write-Host 'Ambiente mantenuto su https://localhost:5300; i dati contengono gia gli incontri della suite.'

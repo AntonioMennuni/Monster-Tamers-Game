@@ -1,4 +1,4 @@
-"""Teams, simulated encounters, history and recoverable server-side progression."""
+# US-14 manages teams, simulated encounters, encounter history, and recoverable game effects.
 import json
 import os
 import random
@@ -154,7 +154,7 @@ def finish(cursor, encounter):
             encounter["upgrade_results"] = result["items"]
         else:
             encounter["upgrade_results"] = []
-        # Giocatori è l'unico servizio che decide quanti XP vale l'esito.
+        # Players is the sole authority that maps an outcome to awarded XP.
         xp = remote("players", "POST", f"/internal/players/{player_id}/xp", {
             "encounter_id": encounter_id, "outcome": encounter["outcome"],
         })
@@ -268,5 +268,5 @@ def encounter_details(player_id, encounter_id):
 if __name__ == "__main__":
     db.initialize()
     READY = True
-    # Ascolto sulle interfacce interne del container; solo il Gateway pubblica la porta.
+    # Listen on the container network; Docker Compose publishes only the Gateway port.
     app.run(host="0.0.0.0", port=5000, ssl_context=(TLS_CERT_FILE, TLS_KEY_FILE))  # nosec B104

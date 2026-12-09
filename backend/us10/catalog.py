@@ -1,3 +1,4 @@
+# US-10 parses the source catalog, validates its expected contents, and renders fallback portraits.
 import hashlib
 import re
 import unicodedata
@@ -22,7 +23,7 @@ def make_id(name):
 
 
 def image_svg(monster_id, name, rarity):
-    """Usa il ritratto calcistico quando esiste una identita, altrimenti il disegno base."""
+    # Prefer the custom club portrait; fall back to a deterministic generated SVG.
     portrait = club_portrait(monster_id, name, rarity)
     if portrait is not None:
         return portrait
@@ -71,7 +72,7 @@ def parse_catalog(path):
             "velocita": int(row["speed"]),
             "resistenza": int(row["resistance"]),
         }
-        # L'ID nasce dal nome originale: le nuove identita non spostano i dati del giocatore.
+        # Derive the ID from the source name so adding presentation identities does not change player data.
         identity = CLUB_IDENTITIES.get(monster["id"])
         if identity:
             monster["name"] = identity["name"]

@@ -1,4 +1,4 @@
-"""Regole di Collezione: inizializzazione, validazioni, ricevute e massimali."""
+# US-06 domain rules for collection initialization, validation, effect receipts, and stat caps.
 import hashlib
 import json
 import random
@@ -13,39 +13,39 @@ CAPS = {
 
 
 def valid_player_id(value):
-    """Identificativo del giocatore: da 1 a 80 lettere ASCII, numeri, _ o -."""
+    # Accept player identifiers made of 1-80 ASCII letters, digits, underscores, or hyphens.
     return isinstance(value, str) and bool(PLAYER_ID_PATTERN.fullmatch(value))
 
 
 def valid_operation_id(value):
-    """Le operazioni ammettono anche : per comporre ID stabili a partire dall'incontro."""
+    # Allow colons so stable operation IDs can be composed from an encounter identifier.
     return isinstance(value, str) and bool(re.fullmatch(r"[A-Za-z0-9:_-]{1,180}", value))
 
 
 def valid_monster_id(value):
-    """ID del catalogo: lettere minuscole, numeri e trattini, fino a 100 caratteri."""
+    # Accept catalog IDs made of lowercase letters, digits, and hyphens, up to 100 characters.
     return isinstance(value, str) and bool(re.fullmatch(r"[a-z0-9-]{1,100}", value))
 
 
 def valid_amount(value):
-    """Un incremento e un intero tra zero e un milione; i booleani sono rifiutati."""
+    # Accept an integer increase from zero to one million; booleans are not integers here.
     return type(value) is int and 0 <= value <= 1_000_000
 
 
 def fingerprint(kind, body):
-    """Stessa operazione e stessi dati producono la stessa impronta, indipendentemente dall'ordine delle chiavi."""
+    # Canonicalize key order so the same operation data always produces the same fingerprint.
     return hashlib.sha256(json.dumps([kind, body], sort_keys=True).encode()).hexdigest()
 
 
 def upgraded_stats(monster, amount):
-    """Calcola nuovi valori e stato maxed senza modificare il mostro ricevuto."""
+    # Calculate capped statistics and the maxed status without mutating the input monster.
     caps = CAPS[monster["rarity"]]
     updated = {key: min(cap, monster[key] + amount) for key, cap in caps.items()}
     return updated, all(updated[key] == cap for key, cap in caps.items())
 
 
 def select_starters(items, count):
-    """Sceglie comuni senza ripetizioni; segnala cataloghi non utilizzabili."""
+    # Select distinct common monsters and reject catalogs that cannot satisfy the request.
     if not isinstance(items, list):
         raise ValueError("US-10 returned an invalid catalog")
     commons = [monster for monster in items if monster.get("rarity") == "comune"]

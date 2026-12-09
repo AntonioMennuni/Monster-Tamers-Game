@@ -1,11 +1,11 @@
-"""Verifica UID, TLS MySQL e ciphertext senza stampare password o record."""
+# Verify UIDs, MySQL TLS, and ciphertext without printing passwords or records.
 import argparse
 import json
 import subprocess
 
 
 def query(container, database, sql, password=True, tls=True):
-    """Il testo SQL e un argomento separato: non viene inserito nel codice della shell."""
+    # Pass SQL as a separate argument; do not interpolate it into shell code.
     options = "--ssl-mode=VERIFY_IDENTITY --ssl-ca=/run/secrets/server.crt" if tls else "--ssl-mode=DISABLED"
     options += "" if password else " --skip-password"
     command = ('MYSQL_PWD="$(cat /run/secrets/db-password)" ' if password else "")
@@ -14,15 +14,15 @@ def query(container, database, sql, password=True, tls=True):
 
 
 def verify_container(project, service, networks, database=False):
-    """Controlla il processo principale e la configurazione di rete del container avviato."""
+    # Check the running container's main process and network configuration.
     container = f"{project}-{service}-1"
     status = subprocess.check_output(["docker", "exec", container, "cat", "/proc/1/status"], text=True)
-    # La riga Uid contiene UID reale, effettivo, salvato e filesystem.
+    # Linux reports real, effective, saved, and filesystem UIDs on the Uid status line.
     uid = next(line.split()[2] for line in status.splitlines() if line.startswith("Uid:"))
     if int(uid) == 0:
         raise RuntimeError(f"{service}: PID 1 runs as root")
 
-    # Leggiamo solo i dati di rete, senza esportare l'ambiente o i secret.
+    # Inspect only network metadata; do not dump the container environment or secrets.
     settings = json.loads(subprocess.check_output(
         ["docker", "inspect", "--format", "{{json .NetworkSettings}}", container], text=True))
     expected = {f"{project}_{network}" for network in networks}

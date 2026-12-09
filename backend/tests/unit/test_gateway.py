@@ -1,4 +1,4 @@
-"""Gateway: inoltro, errori e scelta della destinazione, con HTTP sostituito in memoria."""
+# Gateway forwarding, errors, and destination selection with HTTP replaced in memory.
 import pytest
 import requests
 
@@ -7,7 +7,7 @@ from unit_support import HttpResponse
 
 @pytest.mark.parametrize("status, content_type, content", [(200,"application/json", b'{"ok":true}'), (201,"application/json",b'{}'), (400,"application/json",b'{"error":"invalid"}'), (404,"text/plain",b'missing'), (200,"image/svg+xml",b'<svg/>'), (200,"image/jpeg",b"\xff\xd8\xff\xe0\x00\x10\xff\xd9")])
 def test_forward_preserves_body_status_and_content_type(services, monkeypatch, status, content_type, content):
-    """Inoltra metodo e dati e conserva la risposta del servizio, anche per errori, SVG o byte JPEG."""
+    # Forward method and data and preserve the service response, including errors, SVG, and JPEG bytes.
     module = services["gateway"].app
     calls = []
     def request(*args, **kwargs):
@@ -23,7 +23,7 @@ def test_forward_preserves_body_status_and_content_type(services, monkeypatch, s
 
 
 def test_forward_supplies_a_default_content_type(services, monkeypatch):
-    """Senza Content-Type della dipendenza, il Gateway usa application/json."""
+    # Use application/json when the dependency response has no Content-Type.
     module = services["gateway"].app
     monkeypatch.setattr(module.requests, "request", lambda *a, **kw: HttpResponse())
     with module.app.app_context():
@@ -33,7 +33,7 @@ def test_forward_supplies_a_default_content_type(services, monkeypatch):
 
 @pytest.mark.parametrize("failure, code, status", [(requests.Timeout(),"upstream_timeout",504), (requests.ConnectionError(),"upstream_error",502)])
 def test_forward_translates_transport_failures(services, monkeypatch, failure, code, status):
-    """Distingue timeout 504 ed errore di connessione 502, senza una rete reale."""
+    # Distinguish a 504 timeout from a 502 connection error without using a real network.
     module = services["gateway"].app
     def unavailable(*args, **kwargs):
         raise failure
@@ -44,8 +44,8 @@ def test_forward_translates_transport_failures(services, monkeypatch, failure, c
     assert response.get_json()["error"] == code
 
 
-# Chiamiamo direttamente le funzioni di instradamento. Il contesto Flask fornisce
-# metodo, JSON e query string; forward viene sostituita, quindi non parte alcuna richiesta.
+# Call routing functions directly with Flask's request context for method, JSON,
+# and query parameters. Replace forward so no real HTTP request is sent.
 @pytest.mark.parametrize("function, arguments, method, target", [
     ("list_catalog",(),"GET","catalog/monsters"),
     ("monster_details",("a",),"GET","catalog/monsters/a"),
@@ -62,7 +62,7 @@ def test_forward_translates_transport_failures(services, monkeypatch, failure, c
     ("resume_encounter",("p","e"),"POST","encounters/players/p/encounters/e/resolve"),
 ])
 def test_routing_uses_the_right_service_method_and_data(services, monkeypatch, function, arguments, method, target):
-    """Per ogni funzione controlla destinazione, metodo e dati passati a forward."""
+    # Check the destination, method, and data passed to forward for each route.
     module = services["gateway"].app
     for name, key in (("US10_URL","catalog"), ("US06_URL","collection"), ("US14_URL","encounters"), ("PLAYERS_URL","players")):
         monkeypatch.setattr(module, name, "https://" + key)
@@ -86,7 +86,7 @@ def test_routing_uses_the_right_service_method_and_data(services, monkeypatch, f
 
 @pytest.mark.parametrize("origin, expected", [("https://localhost:8080",True), ("https://127.0.0.1:8080",True), ("https://another-site",False), ("http://localhost:8080",False)])
 def test_browser_response_headers_follow_configured_origins(services, origin, expected):
-    """Verifica gli header necessari al frontend locale, senza aprire un browser."""
+    # Check headers required by the local frontend without opening a browser.
     from flask import Response
     module = services["gateway"].app
     with module.app.test_request_context("/", headers={"Origin":origin}):
@@ -99,7 +99,7 @@ def test_browser_response_headers_follow_configured_origins(services, origin, ex
 
 @pytest.mark.parametrize("method, expected", [("OPTIONS",204), ("GET",None)])
 def test_preflight_is_local_and_regular_requests_continue(services, method, expected):
-    """OPTIONS termina con 204; gli altri metodi proseguono verso la funzione richiesta."""
+    # OPTIONS returns 204; other methods continue to the requested route handler.
     module = services["gateway"].app
     with module.app.test_request_context("/", method=method):
         response = module.handle_preflight()
@@ -107,7 +107,7 @@ def test_preflight_is_local_and_regular_requests_continue(services, method, expe
 
 
 def test_oauth_form_is_forwarded_after_boundary_validation(services, monkeypatch):
-    """Leggere il form per validarlo non deve svuotare il body inoltrato ad Auth."""
+    # Reading the form for validation must not consume the body forwarded to Auth.
     module = services["gateway"].app
     calls = []
     def post(url, **kwargs):
@@ -122,7 +122,7 @@ def test_oauth_form_is_forwarded_after_boundary_validation(services, monkeypatch
 
 @pytest.mark.parametrize("path", ["/token", "/register"])
 def test_gateway_preserves_authentication_retry_after(services, monkeypatch, path):
-    """Il client deve ricevere l'attesa indicata da Auth dopo troppi tentativi."""
+    # Return the retry delay provided by Auth after too many attempts.
     module = services["gateway"].app
     upstream = HttpResponse(status=429, content=b'{"error":"too_many_requests"}',
                             headers={"Retry-After":"60"})

@@ -1,6 +1,6 @@
 from common import crypto
 from common.secrets import read_secret
-"""US-14 owns teams and encounter snapshots. No cross-service SQL access."""
+# US-14 owns team and encounter data; each service accesses only its dedicated database.
 import hashlib
 import json
 import os
@@ -60,7 +60,7 @@ def decode(row):
     if row is None:
         return None
     value = crypto.unseal_json(row["payload"], "encounter:" + row["encounter_id"])
-    # Cambiare solo la colonna player_id non deve spostare uno storico fra giocatori.
+    # Updating only the indexed player_id must not transfer an encounter to another owner.
     if value.get("player_id") != row["player_id"] or value.get("encounter_id") != row["encounter_id"]:
         raise crypto.CorruptData("Encounter ownership metadata was changed")
     return value
@@ -85,7 +85,7 @@ def initialize():
                     UNIQUE KEY uq_player_request (player_id,request_id),
                     KEY ix_history (player_id,created_at), KEY ix_pending (player_id,status)
                 ) ENGINE=InnoDB""")
-                # Migrazione dei record esistenti: nessuna cancellazione dei progressi.
+                # Additively encrypt existing records without deleting player progress.
                 cursor.execute("SELECT player_id,monster_ids FROM teams")
                 for row in cursor.fetchall():
                     value = json.loads(row["monster_ids"])
