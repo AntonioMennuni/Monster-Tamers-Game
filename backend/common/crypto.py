@@ -11,6 +11,7 @@ PREFIX = "enc:v1:"
 
 class CorruptData(ValueError):
     # Raised when ciphertext, key, or resource-binding context cannot be verified.
+    pass
 
 
 @lru_cache(maxsize=8)
