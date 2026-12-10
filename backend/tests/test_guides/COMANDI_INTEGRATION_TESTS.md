@@ -1,6 +1,6 @@
 # Integration tests: commands and expected results
 
-Run the PowerShell commands from the `lab_project` root directory.
+Run the commands from the `lab_project` root directory.
 Docker Desktop with the Linux engine and Docker Compose 2.24.4 or later are
 required. Bruno CLI runs in a container; Python and Bruno do not need to be
 installed on the host for automated execution.
@@ -34,34 +34,6 @@ curl --cacert backend/secrets/ca-bundle.pem https://localhost:5300/health
 If you use the Bruno GUI on Linux, configure `backend/secrets/ca-bundle.pem` as a
 trusted CA in Bruno's TLS settings; it does not need to be imported globally into
 the operating system.
-
-## Real authentication
-
-The script creates a technical administrator through the Auth CLI, using the
-random password stored in the `test-admin-password` secret. The preparer and
-runner perform real HTTPS logins; each phase gets a fresh token. The admin role
-is used to create fixtures and inspect the four test players; registration cannot
-assign this role.
-
-
-## What is verified
-
-The real Gateway, Auth, Catalog, Collection, Players, and Encounters services are
-started along with their five real MySQL databases. Every test request enters
-through the Gateway at `https://localhost:5300`. The frontend is not needed for
-these API tests.
-
-The Docker project `monster-tamers-integration` combines the main Compose file
-with `backend/compose.integration.yaml`. It uses the project code and service
-connections, with dedicated temporary ports and databases. The five MySQL
-databases retain their separate private data networks. No stubs, volumes, or
-containers from `monster-tamers-project` are used.
-
-The tests exercise the complete system through the Gateway, including request
-replay and data preparation. The Catalog's public expectations are reused from
-the component test generator. The project Gateway adds `/api/v1/catalog` and
-does not expose internal APIs; requests reserved for internal use or aimed at a
-stub remain in the component tests.
 
 
 ## Full test run
@@ -105,22 +77,54 @@ bash backend/tests/run_integration.sh --keep-running
 ```
 
 
+## Real authentication
+
+The script run_integration.* creates a technical administrator through the Auth CLI, using the
+random password stored in the `test-admin-password` secret. The preparer and
+runner perform real HTTPS logins; each phase gets a fresh token. The admin role
+is used to create fixtures and inspect the four test players; registration cannot
+assign this role.
+
+
+## What is tested
+
+The real Gateway, Auth, Catalog, Collection, Players, and Encounters services are
+started along with their five real MySQL databases. Every test request enters
+through the Gateway. The frontend is not needed for
+these API tests.
+
+The Docker project `monster-tamers-integration` combines the main Compose file
+with `backend/compose.integration.yaml`. It uses the project code and service
+connections, with dedicated temporary ports and databases. The five MySQL
+databases retain their separate private data networks. No stubs, volumes, or
+containers from `monster-tamers-project` are used.
+
+The tests exercise the complete system through the Gateway, including request
+replay and data preparation. The Catalog's public expectations are reused from
+the component test generator. The project Gateway adds `/api/v1/catalog` and
+does not expose internal APIs; requests reserved for internal use or aimed at a
+stub remain in the component tests.
+
+
 ## Suite phases and test data
 
-The script runs these four Bruno folders **in sequence**. Each folder contains
+The script run_integration.* runs these four Bruno folders **in sequence**. Each folder contains
 numbered requests; their order matters because some requests use data created or
 saved by earlier requests.
 
-| Bruno folder (under `backend/tests/bruno/`) | What it checks |
-|---|---|
-| `integration/01-flusso` | Normal flow: Club edition catalog and JPEG images, propagated errors, basic teams and encounters, then 1v1/2v2/3v3 wins, XP, rewards, retries, history, and pagination. Includes the full-catalog case, where the reward is `exhausted` and no duplicate is added. |
-| `integration/02-guasto` | Stops the real Players service after the profile has been read. Encounters stores the result and Collection applies the upgrade, but XP credit fails: the request returns HTTP `202` and remains `pending`; reading the profile through the Gateway returns `502`. |
-| `integration/03-recupero` | Restarts Players and checks that new teams and encounters are blocked with `409` until `/resolve` completes the same encounter. Checks 150 XP, one reward, and no duplicated upgrade. |
-| `integration/04-persistenza` | Restarts Players, Collection, and Encounters and checks that profiles, collections, and history can still be read from their respective databases. |
+## Integration coverage and expected results
+
+| Phase / Bruno folder | Tests included | Expected result |
+|---|---|---|
+| Normal flow — `integration/01-flusso` (70 requests) | Catalog and JPEG image access, propagated errors, initial collection, valid/invalid teams, normal encounters, 1v1/2v2/3v3 wins, XP and rewards, retries, history, pagination, and a fully owned catalog. | All assertions pass. Random basic encounters are checked against their returned snapshots; prepared teams make reward-critical wins deterministic. XP, rewards, history, and the `exhausted` reward status match the scenario, with no duplicate collection entries. |
+| Failure — `integration/02-guasto` (5 requests) | Stops the real Players service after the profile has been read. Encounters stores the outcome and Collection applies the upgrade, but XP credit fails. | The encounter request returns `202` and remains `pending`; reading the profile through Gateway returns `502`. |
+| Recovery — `integration/03-recupero` (10 requests) | Restarts Players, attempts new team/encounter actions while the prior encounter is pending, then resolves that encounter. | New actions return `409` until `/resolve` completes the same encounter. Recovery awards 150 XP and one reward, and does not apply the upgrade twice. |
+| Persistence — `integration/04-persistenza` (9 requests) | Restarts Players, Collection, and Encounters while their MySQL databases remain running; reads profiles, collections, and encounter history again through the APIs. | Previously written profiles, collections, and history remain available after the service processes restart. |
+| **Full integration suite (94 requests)** | All four phases, run in order by the integration runner. | Every Bruno request and assertion passes; the script exits with code `0`. |
 
 ### Test players prepared before the phases
 
-Before `01-flusso`, the script runs the temporary `prepare` service, which
+Before `01-flusso`, the script run_integration.* runs the temporary `prepare` service, which
 executes `backend/tests/integration/prepare.py`. This program creates four
 players through the real internal APIs without writing directly to the
 databases. `integration-player` receives the three initial common monsters. The
@@ -136,7 +140,7 @@ score of any possible opponent team. The catalog, game code, and databases are
 not modified through SQL.
 
 Initial XP is 0 for `integration-player`, 125 for `integration-winner` and
-`integration-full`, and 100 for `integration-recovery`. The table shows the
+`integration-full`, and 100 for `integration-recovery`. The table below shows the
 **expected state after all four phases**, not the initial state or the state
 after a single folder.
 
@@ -152,77 +156,114 @@ not store reward state. The suite checks reward selection and status in response
 and Encounters history, then verifies delivery by reading the collection again.
 
 
-## Manual startup and Bruno GUI
+## Manual test execution
 
-This variable holds the shared parameters; keep using the same terminal.
+The following manual procedures run only `integration/01-flusso`. The CLI
+command does not run `02-guasto`, `03-recupero`, or `04-persistenza` correctly
+just by changing the folder name: those phases depend on service stops,
+restarts, and state produced in a coordinated sequence. Use the full test
+runner described in **Full test run** to execute all four phases. Do not run
+the manual procedures at the same time as the full test runner.
+
+### 1. Prepare the integration environment
+
+Run this setup once before choosing either Bruno CLI or Bruno GUI. Keep the same
+PowerShell window open: later commands reuse `$integrationCompose` and, for the
+GUI method, `$login`.
 
 ```powershell
 $integrationCompose = @('compose', '-p', 'monster-tamers-integration', '-f', 'backend/docker-compose.yml', '-f', 'backend/compose.integration.yaml')
 
-# Start each full run with fresh test databases.
+# Remove a previous test project, build its images, and start the services.
 & docker @integrationCompose down
 & docker @integrationCompose --profile tests build
 & docker @integrationCompose up -d --wait --wait-timeout 240
 & docker @integrationCompose ps
-# Pass the password through stdin, not as a process argument.
+
+# Create the technical administrator; pass its password through stdin.
 (Get-Content backend/secrets/test-admin-password -Raw).Trim() | & docker @integrationCompose exec -T auth python manage.py security-admin --role admin --player-id security-admin
-if ($LASTEXITCODE -ne 0) { throw 'Provisioning amministrativo fallito' }
+if ($LASTEXITCODE -ne 0) { throw 'Admin provisioning failed' }
+
+# Create the four test players and their fixture data through internal APIs.
 & docker @integrationCompose --profile tests run --no-deps --rm prepare
-
-# Log in only for manual requests and the GUI.
-$login = Invoke-RestMethod https://localhost:5300/token -Method Post -ContentType application/x-www-form-urlencoded -Body @{
-  grant_type = 'password'
-  username = 'security-admin'
-  password = (Get-Content backend/secrets/test-admin-password -Raw).Trim()
-}
-$headers = @{ Authorization = "Bearer $($login.access_token)" }
-
-Invoke-RestMethod https://localhost:5300/health
-Invoke-RestMethod -Headers $headers https://localhost:5300/api/v1/players/integration-winner
 ```
 
-Expected: eleven backend containers are `healthy`, health returns `status: ok`,
-and `integration-winner` has 125 XP. `prepare` and `runner` are temporary test
-tools, not additional game microservices.
+Expected: eleven backend containers are `healthy`. The `prepare` container exits
+after creating the fixtures; it is a temporary test tool, not a game microservice.
+The runner is also a temporary tool and is started only when a CLI phase is run.
 
-In Bruno, open `backend/tests/bruno`, select the **integration** environment,
-set `accessToken` to `$login.access_token` (without the `Bearer` prefix), and run
-only `integration/01-flusso` in numeric order. All requests and assertions
-should pass. Run the same phase through the CLI with:
+The test players, their XP, and the final expected states are described above in
+**Test players prepared before the phases**. This setup must be completed before
+either manual execution method.
+
+### 2. Run `01-flusso` with Bruno CLI in Docker
+
+The CLI runner is included in the Docker environment. You do not install Bruno
+CLI on the host. After the preparation commands above, run:
 
 ```powershell
 & docker @integrationCompose --profile tests run --no-deps --rm runner run integration/01-flusso --env integration-docker --bail
 $LASTEXITCODE
 ```
 
-Do not run the entire `integration` folder in one Runner session: the phases
-require the stops and restarts coordinated by the script. To run the full
-sequence, including failure and recovery, recreate the environment and run the
-script. Each phase initializes its own variables because separate runner
-processes do not share memory from previous executions.
+The runner performs its own HTTPS login using the mounted test secret and uses
+the internal Docker service names. It does not use the `$login` token from the
+GUI procedure. Expected: all 70 requests and assertions in `01-flusso` pass and
+the runner exits with code `0`. `--rm` removes the one-off runner container after
+the phase; the integration services remain running.
+
+### 3. Run `01-flusso` with the Bruno GUI
+
+First, log in from PowerShell to obtain a token for the GUI and verify the
+Gateway and fixture profile:
+
+```powershell
+$login = Invoke-RestMethod https://localhost:5300/token -Method Post -ContentType application/x-www-form-urlencoded -Body @{
+  grant_type = 'password'
+  username = 'security-admin'
+  password = (Get-Content backend/secrets/test-admin-password -Raw).Trim()
+}
+$login.access_token
+$headers = @{ Authorization = "Bearer $($login.access_token)" }
+
+Invoke-RestMethod https://localhost:5300/health
+Invoke-RestMethod -Headers $headers https://localhost:5300/api/v1/players/integration-winner
+```
+
+In Bruno, open `backend/tests/bruno`, select the **integration** environment, and
+set `accessToken` to `$login.access_token` without the `Bearer` prefix. Configure
+`backend/secrets/ca-bundle.pem` as a trusted CA and keep TLS verification enabled.
+Run only `integration/01-flusso` in numeric order. Expected: health returns
+`status: ok`, `integration-winner` starts at 125 XP, and all 70 requests and
+assertions pass.
+
+Do not run the entire `integration` folder in one GUI Runner session. The later
+phases require the stops and restarts coordinated by the full test script. Each
+phase initializes its own variables, so separate Bruno CLI processes do not
+share runtime state.
+
+### Optional TLS and database checks
 
 With the Gateway running, the TLS probe accepts the correct CA and checks that
-an untrusted certificate and an incorrect hostname are rejected:
+an untrusted certificate and incorrect hostname are rejected:
 
 ```powershell
 python backend/tests/tls_probe.py https://localhost:5300/health --ca backend/secrets/ca-bundle.pem
 ```
 
-The database check does not use default passwords or credentials in command-line
-arguments. After keeping a test suite running with `-KeepRunning`:
+After running the full suite with `-KeepRunning`, the storage check verifies
+TLS connections with hostname validation, rejection of connections without TLS
+or a password, non-root UIDs, and ciphertext in private fields populated by the
+suite. It prints counts only, without records, keys, or credentials.
 
 ```powershell
 python backend/tests/verify-storage.py --project monster-tamers-integration
 ```
 
-It verifies TLS connections with hostname checks, rejection of connections
-without TLS or a password, non-root UIDs, and ciphertext in private fields
-populated by the suite. It prints counts only, without records, keys, or credentials.
-
 ## How the real failure is injected
 
 The integration Compose configuration sets the encounter delay to five seconds
-using variables already supported by the application. The script starts the
+using variables already supported by the application. The script run_integration.*starts the
 Bruno phase in the background, watches the logs for a structured audit event
 showing that the recovery player's profile was read, and stops Players during
 that interval. Encounters can then save the outcome and apply the upgrade in
