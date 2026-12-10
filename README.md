@@ -120,11 +120,13 @@ frontend e database girano con utenti non root.
 La pipeline [ci.yml](.github/workflows/ci.yml), copiata anche in
 [docs/workflows](docs/workflows/ci.yml), esegue:
 
-1. pytest e regressioni; componenti, integrazione e accesso con Bruno.
+1. Test pytest e suite Bruno. Per T12, [verify-audit-logs.py](backend/tests/verify-audit-logs.py) esegue registrazione, login riuscito e rifiutato, letture consentite e negate. Cerca le password di prova e il JWT emesso nei log degli undici container del backend.
 2. Bandit sul codice Python, pip-audit su dipendenze dirette e transitive di ogni servizio.
 3. ESLint con controlli di sicurezza sul JavaScript e `npm audit`.
-4. Trivy su segreti, configurazioni e immagini, inclusi database, frontend e runner.
+4. Per T14 la CI rifiuta qualsiasi file tracciato da Git sotto `backend/secrets/`, anche se aggiunto forzatamente. Trivy analizza il repository e cerca separatamente segreti riconoscibili nelle immagini costruite, a tutte le severità.
 5. **Gate HIGH/CRITICAL senza `--ignore-unfixed`**: una scansione fallita blocca il job.
+
+Per T17 il workflow ripete le scansioni ogni lunedì alle 04:17 UTC sul branch predefinito. Nelle esecuzioni pianificate o manuali, la variabile GitHub `DEPLOYED_IMAGES` permette di verificare anche le immagini distribuite da un registry, indicando un riferimento scaricabile `immagine@sha256:digest` per riga. Se la variabile è vuota, la scansione riguarda le immagini ricostruite dal progetto.
 
 Le dipendenze sono fissate nei requirements e nel package lock. Dependabot e
 configurato in [.github/dependabot.yml](.github/dependabot.yml); gli alert e gli
@@ -245,54 +247,6 @@ ASCII (`A-Z`, `a-z`, numeri, `_`, `.`, `-`); password di 15-128 caratteri stampa
 Al primo login vengono preparati profilo e tre comuni iniziali. E possibile
 consultare catalogo/collezione, preparare la squadra, avviare incontri, leggere XP, storico e recuperare un incontro pendente. Dopo cinque minuti occorre rifare il login.
 
-### Esempio API da Windows PowerShell
-
-Windows:
-```powershell
-$credentials = Get-Credential -Message 'Username e password Monster Tamers'
-$registration = @{username=$credentials.UserName; password=$credentials.GetNetworkCredential().Password} | ConvertTo-Json
-Invoke-RestMethod https://localhost:8000/register -Method Post -ContentType application/json -Body $registration
-$login = @{grant_type='password'; username=$credentials.UserName; password=$credentials.GetNetworkCredential().Password}
-$session = Invoke-RestMethod https://localhost:8000/token -Method Post -ContentType application/x-www-form-urlencoded -Body $login
-$headers = @{Authorization="Bearer $($session.access_token)"}
-$player = $session.player_id
-$api = 'https://localhost:8000/api/v1'
-$collection = Invoke-RestMethod "$api/players/$player/collection" -Headers $headers
-$team = @{monster_ids=@($collection.items[0].id)} | ConvertTo-Json
-Invoke-RestMethod "$api/players/$player/team" -Headers $headers -Method Put -ContentType application/json -Body $team
-$body = @{request_id=[guid]::NewGuid().ToString()} | ConvertTo-Json
-Invoke-RestMethod "$api/players/$player/encounters" -Headers $headers -Method Post -ContentType application/json -Body $body
-Invoke-RestMethod "$api/players/$player" -Headers $headers
-```
-
-Su Linux/macOS, usando Bash, `curl` e Python 3.12 o successivo. Il bundle CA verifica il certificato locale del Gateway:
-```sh
-ca=backend/secrets/ca-bundle.pem
-api=https://localhost:8000/api/v1
-read -r -p 'Username: ' username
-read -r -s -p 'Password: ' password
-printf '\n'
-payload=$(USERNAME="$username" PASSWORD="$password" python3 -c 'import json,os; print(json.dumps({"username":os.environ["USERNAME"],"password":os.environ["PASSWORD"]}))')
-curl --cacert "$ca" -sS https://localhost:8000/register -H 'Content-Type: application/json' -d "$payload"
-session=$(curl --cacert "$ca" -sS https://localhost:8000/token -H 'Content-Type: application/x-www-form-urlencoded' --data-urlencode 'grant_type=password' --data-urlencode "username=$username" --data-urlencode "password=$password")
-token=$(printf '%s' "$session" | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
-player=$(printf '%s' "$session" | python3 -c 'import json,sys; print(json.load(sys.stdin)["player_id"])')
-collection=$(curl --cacert "$ca" -sS "$api/players/$player/collection" -H "Authorization: Bearer $token")
-monster_id=$(printf '%s' "$collection" | python3 -c 'import json,sys; print(json.load(sys.stdin)["items"][0]["id"])')
-team=$(MONSTER_ID="$monster_id" python3 -c 'import json,os; print(json.dumps({"monster_ids":[os.environ["MONSTER_ID"]]}))')
-curl --cacert "$ca" -sS "$api/players/$player/team" -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -X PUT -d "$team"
-request_id=$(python3 -c 'import uuid; print(uuid.uuid4())')
-body=$(REQUEST_ID="$request_id" python3 -c 'import json,os; print(json.dumps({"request_id":os.environ["REQUEST_ID"]}))')
-curl --cacert "$ca" -sS "$api/players/$player/encounters" -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d "$body"
-curl --cacert "$ca" -sS "$api/players/$player" -H "Authorization: Bearer $token"
-```
-
-Per un account esistente saltare `/register`. `201` indica un incontro nuovo;
-lo stesso `request_id` restituisce il risultato precedente con `200`. `202` indica
-effetti pendenti: riprendere con `/encounters/{encounter_id}/resolve` e body `{}`.
-
-Per fermare il backend conservando i dati: `docker compose -f backend/docker-compose.yml down`.
-Il frontend si ferma con `Ctrl+C` nel suo terminale.
 
 ### Demo manuale con due giocatori
 
@@ -301,6 +255,8 @@ Alice e Bob indicano due account distinti. Se sono già registrati, iniziare dal
 1. **Stato iniziale.** Per ciascun giocatore annotare XP, mostri in collezione e numero di incontri. Dalla propria collezione scegliere una squadra e premere **Salva squadra**. Usare formazioni riconoscibili, ad esempio un mostro per Alice e due per Bob.
 2. **Indipendenza.** Giocare un incontro con Alice. Annotare l'esito e gli XP assegnati, quindi aggiornare la pagina di Bob. La squadra, gli XP e lo storico di Bob devono coincidere con quelli annotati prima dell'incontro di Alice.
 3. **Primo premio.** Continuare con Alice fino a raggiungere o superare 150 XP, poi ripetere con Bob. Una vittoria vale 50 XP, un pareggio 25 e una sconfitta 0. Per ciascuno confrontare la collezione prima e dopo l'incontro che supera o raggiunge la soglia. Con una collezione iniziale il risultato atteso è un nuovo mostro, con gli XP conservati e la prossima soglia a 300. Se un incontro è `pending`, completarne il recupero come descritto nell'esempio API prima di iniziarne un altro.
+
+
 #### 4. Verificare la proprietà della squadra
 
 Eseguire i blocchi nell'ordine indicato, nella stessa finestra Windows PowerShell, con il Gateway avviato e il suo certificato locale già importato come descritto nella sezione 5. Il primo comando deve restituire lo stato del Gateway. Usare nei due prompt gli username effettivamente registrati. I token durano cinque minuti. Se una lettura restituisce `401`, rifare i login e ripetere il blocco interrotto.
@@ -416,20 +372,65 @@ $bob = Connect-DemoPlayer 'Bob'
 }
 ```
 
+
 ## 6. Test e analisi di sicurezza
 
 Generare prima i segreti. Gli ambienti di test hanno nomi, porte e dati separati
 (5101-5104, 5202/5204, 5300, 5301/8089 e 5400).
 
-### Unit test
 
+### Unit tests
+
+Guida agli unit test: [COMANDI_UNIT_TESTS.md](backend/tests/test_guides/COMANDI_UNIT_TESTS.md).
+
+Esegui i passaggi dalla root di `lab_project`. Su Windows usa PowerShell:
+
+1. Crea l'ambiente virtuale:
+
+```powershell
+$unitEnv = Join-Path $env:TEMP "MonsterTamers-unit-tests"
+python -m venv $unitEnv
+$unitPython = Join-Path $unitEnv "Scripts/python.exe"
+```
+
+2. Installa le dipendenze dei test:
+
+```powershell
+& $unitPython -m pip install -r backend/tests/requirements-unit.txt
+```
+
+3. Esegui gli unit test:
+
+```powershell
+& $unitPython -B -m pytest backend/tests/unit -v --tb=line
+```
+
+Su Linux/macOS:
+
+1. Crea l'ambiente virtuale:
+
+```sh
 python3 -m venv .venv-tests
+```
+
+2. Installa le dipendenze dei test:
+
+```sh
 .venv-tests/bin/python -m pip install -r backend/tests/requirements-unit.txt
+```
+
+3. Esegui gli unit test:
+
+```sh
 .venv-tests/bin/python -B -m pytest backend/tests/unit -q --tb=short
+```
 
 Le dipendenze HTTP/MySQL sono sostituite in memoria; le chiavi sono effimere. La suite conserva le verifiche del gioco e aggiunge test per firma, algoritmo, claim obbligatori, scadenza, scope, proprieta, input ostili, cifratura, scrypt e audit. I test delle regole di US-14 verificano anche il matchmaking in 1v1, 2v2 e 3v3: fascia del 25% inclusiva, arrotondamento della soglia, confronto dei totali di squadra e fallback casuale tra le squadre più vicine quando nessuna rientra nella fascia.
 
-### Componenti Bruno
+
+### Component tests
+
+Guida ai test di componente: [COMANDI_COMPONENT_TESTS.md](backend/tests/test_guides/COMANDI_COMPONENT_TESTS.md).
 
 Windows:
 ```powershell
@@ -442,6 +443,7 @@ bash backend/tests/run_component_tests.sh
 ```
 
 Sono eseguite le quattro suite esistenti: Catalogo 16, Giocatori 23, Collezione 35, Incontri 54 richieste. Il servizio e MySQL sono reali; gli altri servizi restano stub dove previsto. I token sono firmati offline con **una coppia RSA separata**, non accettata dal backend ordinario. Non viene disattivata l'autorizzazione. Il token dura due ore: rigenerarlo con `make-secrets.ps1` prima di riprendere le prove.
+
 
 #### Esecuzione manuale di un singolo componente
 
@@ -458,7 +460,10 @@ database, eseguono la suite e infine fermano lo stack.
 
 In alternativa, per eseguire manualmente un componente tramite Bruno GUI, aprire `backend/tests/bruno`, scegliere l'ambiente del componente e impostare `accessToken` con il contenuto di `backend/secrets/component-token`, poi eseguire soltanto la sua cartella. Configurare anche il CA bundle nelle preferenze TLS di Bruno: nessuna verifica TLS va disattivata.
 
-### Integrazione Bruno
+
+### Integration tests
+
+Guida ai test di integrazione: [COMANDI_INTEGRATION_TESTS.md](backend/tests/test_guides/COMANDI_INTEGRATION_TESTS.md).
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\backend\tests\run_integration.ps1
@@ -474,7 +479,10 @@ Per mantenere l'ambiente, aggiungere `-KeepRunning` al comando PowerShell oppure
 Il coordinatore prepara una credenziale amministrativa casuale di fixture, esegue le richieste esistenti, arresta davvero Giocatori per il guasto e verifica recupero/persistenza. Il runner effettua il login e rinnova il token prima di ogni fase. I servizi e i database sono reali. L'account admin di fixture non viene creato dall'avvio ordinario del progetto.
 Per eseguire la prima fase dalla GUI, preparare un ambiente vuoto seguendo la [procedura manuale](backend/tests/test_guides/COMANDI_INTEGRATION_TESTS.md), fare login come `security-admin` con la password nel secret `test-admin-password` e impostare `accessToken` nell'ambiente `integration`. La preparazione crea anche esplicitamente `integration-player` e la sua collezione iniziale. I token durano cinque minuti. Le fasi guasto/recupero richiedono gli arresti coordinati dallo script.`KeepRunning` conserva lo stato finale di una suite gia eseguita: serve aispezionare gli esiti; per ripetere la suite completa ripartire dallo script.
 
+
 ### Attacchi e controlli di accesso con Bruno
+
+Guida ai test di sicurezza (esclusi unit test di sicurezza): [COMANDI_SECURITY_TESTS.md](backend/tests/test_guides/COMANDI_SECURITY_TESTS.md).
 
 Windows:
 ```powershell
@@ -490,8 +498,6 @@ Per mantenere l'ambiente, aggiungere `-KeepRunning` al comando PowerShell oppure
 
 La cartella `security` contiene 28 richieste, incluse policy password e protezione dei JPEG: registrazione/login, proprietario, token assente/falsificato/scaduto, scope insufficiente, password errata,
 NaN/Infinity, controlli nel testo, campi duplicati, body eccessivo e tentativo di assegnarsi il ruolo admin. Il token scaduto ha una firma valida, generata solo per questa prova. L'ambiente e su `https://localhost:5400` con MySQL temporanei. L'export Postman e [security.postman_collection.json](docs/tests/security.postman_collection.json).
-La procedura completa è in [COMANDI_SECURITY_TESTS.md](backend/tests/test_guides/COMANDI_SECURITY_TESTS.md).
-
 Dopo la suite di sicurezza mantenuta con `-KeepRunning`, si puo verificare la scelta decentralizzata arrestando davvero Auth e ripristinandolo al termine:
 
 Windows:
@@ -520,7 +526,9 @@ Linux/macOS:
 .venv-tests/bin/python backend/tests/verify-storage.py --project monster-tamers-integration
 ```
 
-### Locust autenticato
+### Load tests
+
+Guida ai load test: [LOAD_TESTS.md](backend/tests/test_guides/LOAD_TESTS.md).
 
 Windows:
 ```powershell
@@ -551,6 +559,7 @@ docker compose -p monster-tamers-load -f backend/docker-compose.yml -f backend/c
 
 Esportare i report prima di eliminare i volumi di test.
 
+
 ### Analisi automatica locale e CI
 
 Windows:
@@ -578,7 +587,10 @@ docker scout recommendations monster-tamers-mysql:8.4.13
 
 Trivy è il gate automatico; Scout usa un database distinto e richiede autenticazione Docker. Nessun esito Scout o GitHub Actions e implicito nel solo avvio del progetto.
 
+
 ## 7. Limiti e scelte documentate
+
+Il modello STRIDE classifica 15 scenari come `Covered` nel perimetro verificato e 3 come `Partial`. I tre scenari parziali riguardano la revoca dei token (T15), la disponibilità del login (T13) e l’integrità dei log (T11).
 
 - La verifica JWT è decentralizzata: niente revoca immediata o refresh token.
 - I limiti di login sono locali al processo; distribuzione e difesa volumetrica richiedono controlli aggiuntivi dimensionati su misure reali.
@@ -587,38 +599,3 @@ Trivy è il gate automatico; Scout usa un database distinto e richiede autentica
 - La consistenza degli incontri e recuperabile: durante `pending` alcuni effetti possono
   essere gia visibili; ricevute e snapshot evitano duplicazioni nei tentativi successivi.
 - [THREAT_MODEL.md](THREAT_MODEL.md) elenca minacce STRIDE, controlli, test e rischi residui.
-
-## 8. Verifiche eseguite
-
-Esecuzione completa in ambienti di prova separati dal gioco:
-
-| Suite | Esito |
-|---|---|
-| Unit test pytest | 464 casi superati |
-| Componenti Bruno | 123 richieste superate: Catalogo 11, Giocatori 23, Collezione 35, Incontri 54 |
-| Integrazione Bruno | 94 richieste superate: flusso 70, guasto 5, recupero 10, persistenza 9 |
-| Sicurezza API Bruno | 28 richieste superate |
-
-I test e i generatori hanno commenti semplici; tutti i comandi aggiornati sono in
-[ESITO_TEST.md](backend/tests/test_guides/ESITO_TEST.md).
-Le prove API non sostituiscono la checklist visiva di login, colori e card.
-Locust e le scansioni complete delle immagini non sono stati rieseguiti in questa
-sessione; gli esiti sotto riportati rimangono riferiti alla data originale.
-
-Esiti storici del 22 novembre 2026; dettagli e limiti in
-[SECURITY_VERIFICATION.md](docs/SECURITY_VERIFICATION.md).
-
-| Verifica | Esito |
-|---|---|
-| pytest | 392 casi superati nella verifica documentata del 22 novembre |
-| Bruno componenti | 128 richieste superate |
-| Bruno integrazione | 92 richieste superate, incluso guasto reale e recupero |
-| Bruno sicurezza | 16 richieste superate |
-| Locust 5/10/30 utenti | Tre minuti, nessun errore nella prova aggiornata |
-| Database e TLS | Cifratura, autenticazione, verifica hostname e UID verificati |
-| Verifica decentralizzata | Quattro richieste protette riuscite con Auth fermo |
-| Analisi statica e dipendenze | Gate locali superati |
-| Trivy immagini | 15 immagini, zero HIGH/CRITICAL rilevate |
-
-Le esecuzioni GitHub Actions avverranno quando il workflow sara presente in un
-repository GitHub. I risultati elencati sono quelli eseguiti localmente.

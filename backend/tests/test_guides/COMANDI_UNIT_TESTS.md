@@ -1,9 +1,7 @@
 # Unit test commands
 
-Run the PowerShell commands from the `lab_project` root directory.
-This guide covers only unit tests run with pytest. For Bruno component tests,
-see [COMANDI_COMPONENT_TESTS.md](COMANDI_COMPONENT_TESTS.md); for integration tests
-with real services through the Gateway, see [COMANDI_INTEGRATION_TESTS.md](COMANDI_INTEGRATION_TESTS.md).
+Run the commands from the `lab_project` root directory.
+This guide covers only unit tests run with pytest.
 
 
 ## Security coverage
@@ -98,44 +96,3 @@ function is called directly; no server or HTTP client is started.
 Receipt tests check decisions made by the Python code. SQL schema, real
 persistence, MySQL behavior, and communication between containers are covered
 by the component and integration tests described in their respective guides.
-
-
-### Commands for targeted checks
-
-```powershell
-# Players rules only:
-& $unitPython -B -m pytest backend/tests/unit/test_players_rules.py -v --tb=line
-
-# Collection rules and receipts:
-& $unitPython -B -m pytest backend/tests/unit/test_collection_rules.py backend/tests/unit/test_effect_receipts.py -v --tb=line
-
-# Catalog parsing and representations:
-& $unitPython -B -m pytest backend/tests/unit/test_catalog.py -v --tb=line
-
-# Gateway forwarding and routing:
-& $unitPython -B -m pytest backend/tests/unit/test_gateway.py -v --tb=line
-
-# Encounters rules and recovery:
-& $unitPython -B -m pytest backend/tests/unit/test_game_rules.py backend/tests/unit/test_encounter_recovery.py -v --tb=line
-
-# Full suite with a concise summary and an exportable XML report:
-& $unitPython -B -m pytest backend/tests/unit -q --tb=line --junitxml=tmp/unit-results.xml
-$LASTEXITCODE
-```
-
-The exit code must be `0`; `--tb=line` keeps error details concise.
-
-For Bruno component tests, see [COMANDI_COMPONENT_TESTS.md](COMANDI_COMPONENT_TESTS.md).
-
-
-## Club edition and password policy update
-
-The current suite contains **463 cases**. To rerun only the new areas:
-
-```powershell
-& $unitPython -B -m pytest backend/tests/unit/test_password_policy.py backend/tests/unit/test_catalog.py backend/tests/unit/test_gateway.py -v --tb=short
-```
-
-Use a virtual environment created on your own computer; one copied from another
-PC may point to a missing interpreter. The Windows procedure uses a temporary
-path so the Python environment is not written to the shared Drive folder.

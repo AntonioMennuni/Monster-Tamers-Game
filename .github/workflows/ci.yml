@@ -5,6 +5,8 @@
 name: CI and security
 # Events that start this workflow; push and pull_request apply to all branches.
 on:
+  schedule:
+    - cron: '17 4 * * 1' # Monday, UTC: recheck current dependencies and images.
   push:
   pull_request:
   workflow_dispatch: # Also allow a manual run from the Actions tab.
@@ -72,6 +74,7 @@ jobs:
           cleanup() { "${compose[@]}" down --volumes --remove-orphans || true; }
           trap cleanup EXIT
           bash ./backend/tests/run_security_tests.sh --keep-running
+          python backend/tests/verify-audit-logs.py
           python backend/tests/verify-decentralized.py
 
       # Pytest and Bruno results stay in step logs; the artifacts contain structured security-scan reports.
@@ -101,6 +104,29 @@ jobs:
       # Build backend, database, frontend, analysis, and test-tool images; fail on HIGH/CRITICAL Trivy findings.
       - name: Build and scan every shipped image (backend and frontend), including test tools
         run: python scripts/security-checks.py --images
+      # For deployments from a registry, inventory the actual immutable release digests.
+      - name: Scan deployed image digests
+        if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+        env:
+          DEPLOYED_IMAGES: ${{ vars.DEPLOYED_IMAGES }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$DEPLOYED_IMAGES" ]]; then
+            echo "::notice::No registry release inventory configured. Only rebuilt project images were scanned."
+            exit 0
+          fi
+          mkdir -p security-reports
+          index=0
+          while IFS= read -r image; do
+            [[ -z "$image" ]] && continue
+            [[ "$image" =~ ^[a-z0-9][a-z0-9./:_-]*@sha256:[a-f0-9]{64}$ ]] || exit 1
+            index=$((index + 1))
+            docker pull "$image"
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.76.2 image --quiet --scanners secret --exit-code 1 --output /dev/null "$image"
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v monster-tamers-trivy-cache:/root/.cache/ aquasec/trivy:0.76.2 image --quiet --severity HIGH,CRITICAL --scanners vuln --exit-code 1 --format json "$image" > "security-reports/release-$index.json"
+          done <<< "$DEPLOYED_IMAGES"
+          test "$index" -gt 0
       
       # Image scan reports are separate from test logs; upload available reports even after a failure.
       # This job scans images but does not publish them.
