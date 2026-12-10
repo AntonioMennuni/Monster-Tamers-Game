@@ -27,11 +27,11 @@ def run(command, report=None):
     return result.stdout
 
 
-def trivy(arguments, report):
+def trivy(arguments, report, mount_source=False):
     # Run the pinned Trivy container with Docker access and a persistent vulnerability cache.
     command = ["docker", "run", "--rm", "-v", "/var/run/docker.sock:/var/run/docker.sock",
                "-v", "monster-tamers-trivy-cache:/root/.cache/"]
-    if arguments[0] in {"fs", "config"}:
+    if mount_source or arguments[0] in {"fs", "config"}:
         command += ["-v", str(ROOT) + ":/source:ro"]
     return run([*command, TRIVY, *arguments], report)
 
@@ -95,8 +95,10 @@ def images():
         # Run separately so the CVE severity filter never suppresses secret findings.
         # Discard the scanner report inside the container to avoid publishing matched values.
         print(f"Checking {image} for embedded secrets", flush=True)
-        trivy(["image", "--quiet", "--scanners", "secret", "--exit-code", "1",
-               "--output", "/dev/null", image], None)
+        # Apply the exact-fixture allow rule while keeping all other image secrets enabled.
+        trivy(["image", "--quiet", "--scanners", "secret", "--secret-config",
+               "/source/trivy-secret.yaml", "--exit-code", "1", "--output", "/dev/null", image],
+              None, mount_source=True)
         # Findings without an available fix still fail the image scan.
         output = trivy(["image", "--quiet", "--scanners", "vuln", "--severity", "HIGH,CRITICAL", "--exit-code", "1", "--format", "json", image], f"image-{index}.json")
         info = json.loads(output)
