@@ -1,9 +1,9 @@
-# Si aggiunge al Compose principale: mantiene servizi, immagini, collegamenti
-# e quattro reti dati del progetto. Il comando usa un nome di progetto separato.
-# Richiede Docker Compose 2.24.4 o successivo per !reset e !override.
+# Overlay for the main Compose file: it keeps the project's services, images,
+# connections, and data networks. Commands use a separate project name.
+# Requires Docker Compose 2.24.4 or later for !reset and !override.
 services:
-  # Rimuoviamo i volumi persistenti ereditati e usiamo quattro MySQL temporanei.
-  # I dati spariscono fermando i database; i volumi del backend normale restano separati.
+  # Replace inherited persistent volumes with temporary MySQL storage.
+  # Stopping the databases discards this data; regular backend volumes stay separate.
   mysql-us06:
     volumes: !reset []
     tmpfs:
@@ -23,20 +23,20 @@ services:
 
   us14-encounters:
     environment:
-      # Finestra nota per fermare Giocatori DOPO la lettura del profilo.
-      # Il ritardo usa la configurazione esistente; regole e codice restano reali.
+      # Provide a known window to stop Players AFTER the profile has been read.
+      # The delay uses existing configuration; game rules and service code stay real.
       ENCOUNTER_DELAY_MIN_SECONDS: "5"
       ENCOUNTER_DELAY_MAX_SECONDS: "5"
   us10-catalog:
     environment:
-      # Le immagini restituite dal catalogo devono raggiungere questo Gateway.
+      # Catalog image URLs must reach this Gateway.
       PUBLIC_GATEWAY_URL: https://localhost:5300
   api-gateway:
-    # Sostituiamo la porta 8000 ereditata, evitando di occupare quella del progetto.
+    # Override the inherited port 8000 so the regular project port remains free.
     ports: !override ["127.0.0.1:5300:8000"]
 
-  # La preparazione usa le API interne reali per creare giocatori e progressi noti.
-  # Non modifica database direttamente e non sostituisce alcun servizio.
+  # Preparation uses real internal APIs to create players with known progress.
+  # It does not modify databases directly or replace any service.
   prepare:
     profiles: [tests]
     build: ./tests/integration
@@ -52,7 +52,7 @@ services:
       api-gateway:
         condition: service_healthy
 
-  # Bruno vede soltanto la rete REST. Ogni richiesta di test entra dal Gateway.
+  # Bruno can access only the REST network. Every test request enters through the Gateway.
   runner:
     profiles: [tests]
     image: monster-tamers-bruno:4.3.0
@@ -76,7 +76,7 @@ services:
     tmpfs:
     - /var/lib/mysql:uid=999,gid=999,mode=0700
 
-# I database usano tmpfs: non occorre creare i volumi nominati del Compose base.
+# Databases use tmpfs, so the named volumes from the base Compose file are unnecessary.
 volumes: !reset {}
 secrets:
   test-admin-password:

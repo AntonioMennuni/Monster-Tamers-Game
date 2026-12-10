@@ -1,16 +1,25 @@
+# Main deployment for the Monster Tamers backend.
+# Compose uses this name as the prefix for its containers, networks, and volumes.
 name: monster-tamers-project
 
 services:
+  # US-06 owns this database. Only the Collection service joins its private data network.
   mysql-us06:
+    # All database containers use the project's hardened MySQL image.
     image: monster-tamers-mysql:8.4.13
+    # Create one schema and one least-privilege application account for US-06.
+    # Passwords are read from mounted secret files instead of being stored in this YAML.
     environment:
       MYSQL_DATABASE: us06_db
       MYSQL_USER: us06_app
       MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db-root-password
       MYSQL_PASSWORD_FILE: /run/secrets/db-password
+    # Persist this service's database independently from every other MySQL instance.
     volumes:
     - mysql-us06-data:/var/lib/mysql
+    # Require TLS for TCP clients and present this database's own certificate.
     command: ["--require-secure-transport=ON", "--ssl-cert=/run/secrets/server.crt", "--ssl-key=/run/secrets/server.key"]
+    # Mount only this database's certificate and credentials into its container.
     secrets:
     - source: mysql-us06-cert
       target: server.crt
@@ -20,6 +29,7 @@ services:
       target: db-password
     - source: mysql-us06-root-password
       target: db-root-password
+    # Check that MySQL is accepting connections using the root password secret.
     healthcheck:
       test:
       - CMD-SHELL
@@ -28,22 +38,28 @@ services:
       timeout: 3s
       retries: 30
       start_period: 20s
+    # The internal data network has no external route and is shared only with US-06.
     networks:
     - us06-data
 
+    # Run MySQL as its unprivileged mysql account; build the image from the shared context.
     user: mysql
     build:
       context: ..
       dockerfile: backend/mysql/Dockerfile
+  # US-10 owns its catalog database on a separate private data network.
   mysql-us10:
     image: monster-tamers-mysql:8.4.13
+    # Use a dedicated schema and application account with file-backed passwords.
     environment:
       MYSQL_DATABASE: us10_db
       MYSQL_USER: us10_app
       MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db-root-password
       MYSQL_PASSWORD_FILE: /run/secrets/db-password
+    # Keep catalog data persistent and separate from the other service databases.
     volumes:
     - mysql-us10-data:/var/lib/mysql
+    # Require encrypted client connections and load this instance's TLS identity.
     command: ["--require-secure-transport=ON", "--ssl-cert=/run/secrets/server.crt", "--ssl-key=/run/secrets/server.key"]
     secrets:
     - source: mysql-us10-cert
@@ -54,6 +70,7 @@ services:
       target: db-password
     - source: mysql-us10-root-password
       target: db-root-password
+    # Report healthy only when the MySQL server responds to its local health probe.
     healthcheck:
       test:
       - CMD-SHELL
@@ -62,17 +79,22 @@ services:
       timeout: 3s
       retries: 30
       start_period: 20s
+    # Only the catalog service joins this database's internal network.
     networks:
     - us10-data
 
+    # Do not run the database daemon as root.
     user: mysql
     build:
       context: ..
       dockerfile: backend/mysql/Dockerfile
+  # US-10 serves the complete monster catalog and owns the catalog database.
   us10-catalog:
     build:
       context: ..
       dockerfile: backend/us10/Dockerfile
+    # Configure database access, catalog source, HTTPS identity, and JWT verification.
+    # PUBLIC_GATEWAY_URL is used to create image links reachable by the browser.
     environment:
       DB_HOST: mysql-us10
       DB_NAME: us10_db
@@ -85,9 +107,12 @@ services:
       DB_TLS_CA_FILE: /run/secrets/mysql-ca.pem
       JWT_PUBLIC_KEY_FILE: /run/secrets/jwt-public.pem
       DB_PASSWORD_FILE: /run/secrets/db-password
+    # Wait until the owned database is ready before starting the catalog service.
     depends_on:
       mysql-us10:
         condition: service_healthy
+    # The service gets its own TLS key, trusted CA bundle, database CA, and public JWT key.
+    # Its database password is mounted only here and in the matching MySQL container.
     secrets:
     - source: us10-cert
       target: server.crt
@@ -101,6 +126,7 @@ services:
       target: jwt-public.pem
     - source: mysql-us10-password
       target: db-password
+    # Probe the HTTPS health endpoint and verify the server certificate against the CA bundle.
     healthcheck:
       test: ["CMD", "python", "-c", "import ssl,urllib.request; c=ssl.create_default_context(cafile='/run/secrets/ca-bundle.pem'); urllib.request.urlopen('https://localhost:5000/health',
           context=c, timeout=2)"]
@@ -108,18 +134,22 @@ services:
       timeout: 3s
       retries: 20
       start_period: 10s
+    # The shared services network enables REST calls; the private network grants DB access.
     networks:
     - services
     - us10-data
 
+    # Prevent privilege escalation and remove Linux capabilities the service does not need.
     security_opt:
     - no-new-privileges:true
     cap_drop:
     - ALL
+  # US-06 owns player collections and communicates with US-10 for catalog data.
   us06-collection:
     build:
       context: ..
       dockerfile: backend/us06/Dockerfile
+    # Configure its own MySQL database, catalog dependency, HTTPS, encryption, and service identity.
     environment:
       DB_HOST: mysql-us06
       DB_NAME: us06_db
@@ -137,6 +167,7 @@ services:
       AUTH_URL: https://auth:5000
       SERVICE_CLIENT_ID: us06
       SERVICE_CLIENT_SECRET_FILE: /run/secrets/client-secret
+    # Start only after the database, catalog, and Auth token issuer pass their health checks.
     depends_on:
       mysql-us06:
         condition: service_healthy
@@ -144,6 +175,8 @@ services:
         condition: service_healthy
       auth:
         condition: service_healthy
+    # Mount the service TLS identity, trusted certificates, JWT verification key,
+    # DB password, at-rest encryption key, and US-06 client credential for Auth.
     secrets:
     - source: us06-cert
       target: server.crt
@@ -161,6 +194,7 @@ services:
       target: data-key
     - source: client-us06
       target: client-secret
+    # Verify the local HTTPS endpoint and its certificate chain.
     healthcheck:
       test: ["CMD", "python", "-c", "import ssl,urllib.request; c=ssl.create_default_context(cafile='/run/secrets/ca-bundle.pem'); urllib.request.urlopen('https://localhost:5000/health',
           context=c, timeout=2)"]
@@ -168,23 +202,29 @@ services:
       timeout: 3s
       retries: 20
       start_period: 10s
+    # REST calls use services; SQL access is isolated to the US-06 data network.
     networks:
     - services
     - us06-data
 
+    # Disable privilege escalation and drop all unnecessary Linux capabilities.
     security_opt:
     - no-new-privileges:true
     cap_drop:
     - ALL
+  # Players owns player profiles and XP in its own MySQL instance.
   mysql-players:
     image: monster-tamers-mysql:8.4.13
+    # Use a dedicated schema/account and secret files for both application and root passwords.
     environment:
       MYSQL_DATABASE: players_db
       MYSQL_USER: players_app
       MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db-root-password
       MYSQL_PASSWORD_FILE: /run/secrets/db-password
+    # Keep player data persistent in its own named volume.
     volumes:
     - mysql-players-data:/var/lib/mysql
+    # Require TLS for database clients and load this instance's certificate and key.
     command: ["--require-secure-transport=ON", "--ssl-cert=/run/secrets/server.crt", "--ssl-key=/run/secrets/server.key"]
     secrets:
     - source: mysql-players-cert
@@ -195,6 +235,7 @@ services:
       target: db-password
     - source: mysql-players-root-password
       target: db-root-password
+    # Check database readiness without exposing credentials in the container environment.
     healthcheck:
       test:
       - CMD-SHELL
@@ -203,22 +244,28 @@ services:
       timeout: 3s
       retries: 30
       start_period: 20s
+    # Only Players joins this private network to access the database.
     networks:
     - players-data
 
+    # Run the database as its unprivileged account.
     user: mysql
     build:
       context: ..
       dockerfile: backend/mysql/Dockerfile
+  # US-14 owns encounter, team, and history data in a separate MySQL instance.
   mysql-us14:
     image: monster-tamers-mysql:8.4.13
+    # Use service-specific schema credentials supplied through Docker secrets.
     environment:
       MYSQL_DATABASE: us14_db
       MYSQL_USER: us14_app
       MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db-root-password
       MYSQL_PASSWORD_FILE: /run/secrets/db-password
+    # Persist encounter data separately from the other services' databases.
     volumes:
     - mysql-us14-data:/var/lib/mysql
+    # Enforce encrypted database transport and use a dedicated TLS identity.
     command: ["--require-secure-transport=ON", "--ssl-cert=/run/secrets/server.crt", "--ssl-key=/run/secrets/server.key"]
     secrets:
     - source: mysql-us14-cert
@@ -229,6 +276,7 @@ services:
       target: db-password
     - source: mysql-us14-root-password
       target: db-root-password
+    # Report ready only after the database responds to the local health check.
     healthcheck:
       test:
       - CMD-SHELL
@@ -237,17 +285,21 @@ services:
       timeout: 3s
       retries: 30
       start_period: 20s
+    # Only the Encounters service joins this private database network.
     networks:
     - us14-data
 
+    # Run MySQL without root privileges.
     user: mysql
     build:
       context: ..
       dockerfile: backend/mysql/Dockerfile
+  # Players handles profiles and XP; it has no published host port.
   players:
     build:
       context: ..
       dockerfile: backend/players/Dockerfile
+    # Configure its owned DB, HTTPS identity, JWT checks, and field-encryption key.
     environment:
       DB_HOST: mysql-players
       DB_NAME: players_db
@@ -259,9 +311,11 @@ services:
       JWT_PUBLIC_KEY_FILE: /run/secrets/jwt-public.pem
       DB_PASSWORD_FILE: /run/secrets/db-password
       DATA_KEY_FILE: /run/secrets/data-key
+    # Wait for the Players database to be healthy before starting the API.
     depends_on:
       mysql-players:
         condition: service_healthy
+    # Supply only the credentials and keys required by Players.
     secrets:
     - source: players-cert
       target: server.crt
@@ -277,6 +331,7 @@ services:
       target: db-password
     - source: players-data-key
       target: data-key
+    # Check HTTPS readiness with certificate verification enabled.
     healthcheck:
       test: ["CMD", "python", "-c", "import ssl,urllib.request; c=ssl.create_default_context(cafile='/run/secrets/ca-bundle.pem'); urllib.request.urlopen('https://localhost:5000/health',
           context=c, timeout=2)"]
@@ -284,18 +339,22 @@ services:
       timeout: 3s
       retries: 20
       start_period: 10s
+    # Join REST and Players' private data networks; no other service gets SQL network access.
     networks:
     - services
     - players-data
 
+    # Prevent privilege escalation and drop all unneeded capabilities.
     security_opt:
     - no-new-privileges:true
     cap_drop:
     - ALL
+  # US-14 manages teams and encounters and coordinates game effects across services.
   us14-encounters:
     build:
       context: ..
       dockerfile: backend/us14/Dockerfile
+    # Configure its own DB and REST dependencies, TLS/JWT checks, encryption, and Auth client identity.
     environment:
       DB_HOST: mysql-us14
       DB_NAME: us14_db
@@ -314,6 +373,7 @@ services:
       AUTH_URL: https://auth:5000
       SERVICE_CLIENT_ID: us14
       SERVICE_CLIENT_SECRET_FILE: /run/secrets/client-secret
+    # Wait for every required service and the owned database to pass health checks.
     depends_on:
       mysql-us14:
         condition: service_healthy
@@ -325,6 +385,8 @@ services:
         condition: service_healthy
       auth:
         condition: service_healthy
+    # Mount US-14's TLS identity, trusted CAs, JWT key, DB password, encryption key,
+    # and service credential used to obtain an Auth-issued token.
     secrets:
     - source: us14-cert
       target: server.crt
@@ -342,6 +404,7 @@ services:
       target: data-key
     - source: client-us14
       target: client-secret
+    # Verify the local HTTPS endpoint with normal certificate and hostname checks.
     healthcheck:
       test: ["CMD", "python", "-c", "import ssl,urllib.request; c=ssl.create_default_context(cafile='/run/secrets/ca-bundle.pem'); urllib.request.urlopen('https://localhost:5000/health',
           context=c, timeout=2)"]
@@ -349,20 +412,26 @@ services:
       timeout: 3s
       retries: 20
       start_period: 10s
+    # Use the REST network for service calls and the private US-14 network for SQL.
     networks:
     - services
     - us14-data
 
+    # Remove privilege escalation and capabilities not needed by this application.
     security_opt:
     - no-new-privileges:true
     cap_drop:
     - ALL
+  # The only backend API published on the host; clients enter through this HTTPS gateway.
   api-gateway:
     build:
       context: ..
       dockerfile: backend/gateway/Dockerfile
+    # Bind only to host loopback so the API is not exposed on external interfaces.
     ports:
     - "127.0.0.1:8000:8000"
+    # Internal service DNS names are reachable on the private services network.
+    # The Gateway verifies player JWTs and forwards requests over HTTPS.
     environment:
       US06_URL: https://us06-collection:5000
       US10_URL: https://us10-catalog:5000
@@ -374,6 +443,7 @@ services:
       REQUEST_TIMEOUT_SECONDS: 30
       JWT_PUBLIC_KEY_FILE: /run/secrets/jwt-public.pem
       AUTH_URL: https://auth:5000
+    # Wait for all routed services and Auth to become healthy before accepting traffic.
     depends_on:
       us06-collection:
         condition: service_healthy
@@ -385,6 +455,7 @@ services:
         condition: service_healthy
       auth:
         condition: service_healthy
+    # The Gateway has its TLS identity, trusted CA bundle, and JWT verification key.
     secrets:
     - source: gateway-cert
       target: server.crt
@@ -394,6 +465,7 @@ services:
       target: ca-bundle.pem
     - source: jwt-public
       target: jwt-public.pem
+    # Probe the public Gateway endpoint locally while still verifying its TLS certificate.
     healthcheck:
       test: ["CMD", "python", "-c", "import ssl,urllib.request; c=ssl.create_default_context(cafile='/run/secrets/ca-bundle.pem'); urllib.request.urlopen('https://localhost:8000/health',
           context=c, timeout=2)"]
@@ -401,22 +473,28 @@ services:
       timeout: 3s
       retries: 20
       start_period: 5s
+    # The Gateway joins only the REST network, never any database network.
     networks:
     - services
 
+    # Restrict the container's privilege-escalation and Linux capability surface.
     security_opt:
     - no-new-privileges:true
     cap_drop:
     - ALL
+  # Auth's account database is isolated from all game-service databases.
   mysql-auth:
     image: monster-tamers-mysql:8.4.13
+    # Use dedicated Auth credentials supplied through secret files.
     environment:
       MYSQL_DATABASE: auth_db
       MYSQL_USER: auth_app
       MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db-root-password
       MYSQL_PASSWORD_FILE: /run/secrets/db-password
+    # Persist account data independently of the other MySQL instances.
     volumes:
     - mysql-auth-data:/var/lib/mysql
+    # Refuse unencrypted TCP connections and present the Auth database's TLS identity.
     command: ["--require-secure-transport=ON", "--ssl-cert=/run/secrets/server.crt", "--ssl-key=/run/secrets/server.key"]
     secrets:
     - source: mysql-auth-cert
@@ -427,6 +505,7 @@ services:
       target: db-password
     - source: mysql-auth-root-password
       target: db-root-password
+    # Check that MySQL is ready using its root password secret.
     healthcheck:
       test:
       - CMD-SHELL
@@ -435,16 +514,20 @@ services:
       timeout: 3s
       retries: 30
       start_period: 20s
+    # Only Auth joins this private network to access the account database.
     networks:
     - auth-data
+    # Run MySQL as the unprivileged mysql user.
     user: mysql
     build:
       context: ..
       dockerfile: backend/mysql/Dockerfile
+  # Auth handles registration/login, issues JWTs, and provisions new player data.
   auth:
     build:
       context: ..
       dockerfile: backend/auth/Dockerfile
+    # Configure Auth's own database, TLS, JWT signing keys, encryption keys, and provisioning targets.
     environment:
       DB_HOST: mysql-auth
       DB_NAME: auth_db
@@ -460,9 +543,12 @@ services:
       LOOKUP_KEY_FILE: /run/secrets/lookup-key
       PLAYERS_URL: https://players:5000
       COLLECTION_URL: https://us06-collection:5000
+    # Auth needs its database before it can serve registration or token requests.
     depends_on:
       mysql-auth:
         condition: service_healthy
+    # Only Auth receives the private JWT signing key; other services receive the public key.
+    # Auth also gets its data-encryption keys and client credentials used for provisioning.
     secrets:
     - source: auth-cert
       target: server.crt
@@ -486,6 +572,7 @@ services:
       target: client-us06
     - source: client-us14
       target: client-us14
+    # Check Auth over HTTPS with trusted-certificate validation enabled.
     healthcheck:
       test: ["CMD", "python", "-c", "import ssl,urllib.request; c=ssl.create_default_context(cafile='/run/secrets/ca-bundle.pem'); urllib.request.urlopen('https://localhost:5000/health',
           context=c, timeout=2)"]
@@ -493,16 +580,20 @@ services:
       timeout: 3s
       retries: 20
       start_period: 10s
+    # Auth uses the REST network for service calls and its private network for SQL access.
     networks:
     - services
     - auth-data
+    # Prevent privilege escalation and remove all Linux capabilities the service does not need.
     security_opt:
     - no-new-privileges:true
     cap_drop:
     - ALL
+# Services communicate over this private REST network; it is not published to the host.
 networks:
   services:
     driver: bridge
+  # Each internal network gives one service access to its own MySQL container only.
   us06-data:
     driver: bridge
     internal: true
@@ -519,6 +610,8 @@ networks:
   auth-data:
     driver: bridge
     internal: true
+# Named volumes preserve database files across container recreation and ordinary `down` commands.
+# Use `docker compose down --volumes` only when intentionally resetting all backend data.
 volumes:
   mysql-us06-data:
   mysql-us10-data:
@@ -526,6 +619,8 @@ volumes:
   mysql-us14-data:
   mysql-auth-data:
 
+# Secret files are generated locally and mounted only into the services that need them.
+# Keep the referenced files out of version control; see the secrets setup instructions.
 secrets:
   gateway-cert:
     file: ./secrets/gateway/server.crt
