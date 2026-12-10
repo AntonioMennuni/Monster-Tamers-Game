@@ -13,6 +13,10 @@ monsters.txt/
 project_specifications/*
 backend/secrets/
 
+# The Bruno runner uses Docker environments. Desktop environments can contain local tokens.
+backend/tests/bruno/environments/*-component.yml
+backend/tests/bruno/environments/integration.yml
+
 .venv-security/
 
 **/*.pyc
