@@ -1,13 +1,11 @@
-# Ambiente per Bruno GUI sul computer: usa le porte pubblicate soltanto dal progetto di prova.
-# baseUrl indica il servizio reale; stubUrl, se presente, indica il suo sostituto HTTP controllabile.
-name: "collection-component"
+name: collection-component
 variables:
-  -
-    name: "baseUrl"
-    value: "https://localhost:5102"
-  -
-    name: "stubUrl"
-    value: "https://localhost:5202"
-  -
-    name: "accessToken"
-    value: ""
+  - name: baseUrl
+    value: https://localhost:5102
+    description: ""
+  - name: stubUrl
+    value: https://localhost:5202
+    description: ""
+  - name: accessToken
+    value: eyJhbGciOiAiUlMyNTYiLCAidHlwIjogIkpXVCJ9.eyJpc3MiOiAibW9uc3Rlci10YW1lcnMtYXV0aCIsICJhdWQiOiAibW9uc3Rlci10YW1lcnMtYXBpIiwgInN1YiI6ICJjb21wb25lbnQtYWRtaW4iLCAiaWF0IjogMTc5NjkxMjY5NywgImV4cCI6IDE3OTY5MTk4OTcsICJyb2xlcyI6IFsiYWRtaW4iXSwgInNjb3BlIjogImNhdGFsb2c6cmVhZCBnYW1lOnBsYXkifQ.b2E6J2SBs93s-coozOOhCcbcuQDN_FhCAgGKAlJxrHF_6OahGdjXUiE-igfsWE8dCdL7GG9QAHMor61eCb8IMpJ4VHJAOeAUdDGOIyu5lS1JiUUpZJb1hwpZSEp9uCTOIydE7DYr9G621dw9yUGHhhI3pG3sujeiJtgTwKQHtDzALLN3H8bCzTPGIz6mIn2tPlMw7EylStruy_ItyfQ7dGpnJJfMrYtKyC9dgycB-yuqrxckpcnhsLqKhvU9g98gCijklSKiU3mrlMa1Ty9NZW2-c9ZQVlAMpGjlUuzPAZGiUgcfysYAHo7S8wJtiQmrAgx4dSLGaJW1tS1Rr6PmbW4cxIdR3OgWTjvJA7golhi9L4TwAQkiqjnG2cWg5oDTidhpduRUV3ScF2lzRpebMJ5DWzqq3joYE-MyzyVZHcLB7aa2WLoSxXDQBiKJH_dEnS6sIe-yzvcIHL5h6Dal0Rq_dWdGi8adep07i87Eamsffi31dEvVUd7J4x2ByvH_
+    description: ""

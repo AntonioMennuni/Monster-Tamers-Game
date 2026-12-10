@@ -1,12 +1,11 @@
-# Tutte le richieste passano dal Gateway; non esiste stubUrl in questo ambiente.
-name: "integration"
+name: integration
 variables:
-  -
-    name: "gatewayUrl"
-    value: "https://localhost:5300"
-  -
-    name: "catalogUrl"
-    value: "https://localhost:5300/api/v1/catalog"
-  -
-    name: "accessToken"
-    value: ""
+  - name: gatewayUrl
+    value: https://localhost:5300
+    description: ""
+  - name: catalogUrl
+    value: https://localhost:5300/api/v1/catalog
+    description: ""
+  - name: accessToken
+    value: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtb25zdGVyLXRhbWVycy1hdXRoIiwiYXVkIjoibW9uc3Rlci10YW1lcnMtYXBpIiwic3ViIjoic2VjdXJpdHktYWRtaW4iLCJyb2xlcyI6WyJhZG1pbiJdLCJzY29wZSI6ImNhdGFsb2c6cmVhZCBnYW1lOnBsYXkiLCJpYXQiOjE3OTY5MjAxNzgsImV4cCI6MTc5NjkyMDQ3OCwianRpIjoiNDNlMTFmMWItZWVkZi00NTk4LWJhMTMtN2ExODI2N2JhZGUyIn0.R-8YY8qo6qw2wj63i4wwMLQw3NeuDi4B3Fig35zSUEnx5kW8BIyHIh88gON2hhY9U6_S3_3gSJOb2TAvrhQ3WNjV8uMtJH0Yuat5VQAMSXJiyUw-WD9UADdUOqbDR4I_gueJWP6vm3tMRkDbBUuqjZrO9gzGDTeRlMPykxId-bsi1UdbCZDn4HwjHfIHhBaW1CTLC-0w7ZnOJ-Ij6QSUqDL98lL64lM_9Ob0cV_tEwmwh_ku3oxHW4RaT1jOLmys0TFdDLpBLyB_cC6jG38H0XtCgqbhi7OoF2PTsJTvGwKY9NqU-d5dzSFfc2qhVzQgbr3jTekZAD8KknRO35vA5i43x-XU5iglZyCDjWBUoLymcDmUl-Tyl6Ue2gon6132BI7z4ihCf0H7-xPbhCuVjrmgWtmInMWXFX6Uv7OPeTTp36QFAYTanZA5kRv99_JszVkIK6AD3GwlkcrEBhhioBoLydfrCzgrI2T0vM6vdD3Bm9y3lcJ_faGERY0SdEBq
+    description: ""
