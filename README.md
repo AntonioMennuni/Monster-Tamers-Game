@@ -120,11 +120,13 @@ frontend e database girano con utenti non root.
 La pipeline [ci.yml](.github/workflows/ci.yml), copiata anche in
 [docs/workflows](docs/workflows/ci.yml), esegue:
 
-1. pytest e regressioni; componenti, integrazione e accesso con Bruno.
+1. Test pytest e suite Bruno. Per T12, [verify-audit-logs.py](backend/tests/verify-audit-logs.py) esegue registrazione, login riuscito e rifiutato, letture consentite e negate. Cerca le password di prova e il JWT emesso nei log degli undici container del backend.
 2. Bandit sul codice Python, pip-audit su dipendenze dirette e transitive di ogni servizio.
 3. ESLint con controlli di sicurezza sul JavaScript e `npm audit`.
-4. Trivy su segreti, configurazioni e immagini, inclusi database, frontend e runner.
+4. Per T14 la CI rifiuta qualsiasi file tracciato da Git sotto `backend/secrets/`, anche se aggiunto forzatamente. Trivy analizza il repository e cerca separatamente segreti riconoscibili nelle immagini costruite, a tutte le severità.
 5. **Gate HIGH/CRITICAL senza `--ignore-unfixed`**: una scansione fallita blocca il job.
+
+Per T17 il workflow ripete le scansioni ogni lunedì alle 04:17 UTC sul branch predefinito. Nelle esecuzioni pianificate o manuali, la variabile GitHub `DEPLOYED_IMAGES` permette di verificare anche le immagini distribuite da un registry, indicando un riferimento scaricabile `immagine@sha256:digest` per riga. Se la variabile è vuota, la scansione riguarda le immagini ricostruite dal progetto.
 
 Le dipendenze sono fissate nei requirements e nel package lock. Dependabot e
 configurato in [.github/dependabot.yml](.github/dependabot.yml); gli alert e gli
@@ -421,15 +423,57 @@ $bob = Connect-DemoPlayer 'Bob'
 Generare prima i segreti. Gli ambienti di test hanno nomi, porte e dati separati
 (5101-5104, 5202/5204, 5300, 5301/8089 e 5400).
 
-### Unit test
+### Unit tests
 
+Guida ai comandi: [COMANDI_UNIT_TESTS.md](backend/tests/test_guides/COMANDI_UNIT_TESTS.md).
+
+Esegui i passaggi dalla root di `lab_project`. Su Windows usa PowerShell:
+
+1. Crea l'ambiente virtuale:
+
+```powershell
+$unitEnv = Join-Path $env:TEMP "MonsterTamers-unit-tests"
+python -m venv $unitEnv
+$unitPython = Join-Path $unitEnv "Scripts/python.exe"
+```
+
+2. Installa le dipendenze dei test:
+
+```powershell
+& $unitPython -m pip install -r backend/tests/requirements-unit.txt
+```
+
+3. Esegui gli unit test:
+
+```powershell
+& $unitPython -B -m pytest backend/tests/unit -v --tb=line
+```
+
+Su Linux/macOS:
+
+1. Crea l'ambiente virtuale:
+
+```sh
 python3 -m venv .venv-tests
+```
+
+2. Installa le dipendenze dei test:
+
+```sh
 .venv-tests/bin/python -m pip install -r backend/tests/requirements-unit.txt
+```
+
+3. Esegui gli unit test:
+
+```sh
 .venv-tests/bin/python -B -m pytest backend/tests/unit -q --tb=short
+```
 
 Le dipendenze HTTP/MySQL sono sostituite in memoria; le chiavi sono effimere. La suite conserva le verifiche del gioco e aggiunge test per firma, algoritmo, claim obbligatori, scadenza, scope, proprieta, input ostili, cifratura, scrypt e audit. I test delle regole di US-14 verificano anche il matchmaking in 1v1, 2v2 e 3v3: fascia del 25% inclusiva, arrotondamento della soglia, confronto dei totali di squadra e fallback casuale tra le squadre più vicine quando nessuna rientra nella fascia.
 
-### Componenti Bruno
+### Component tests
+
+Guida ai comandi: [COMANDI_COMPONENT_TESTS.md](backend/tests/test_guides/COMANDI_COMPONENT_TESTS.md).
 
 Windows:
 ```powershell
@@ -458,7 +502,9 @@ database, eseguono la suite e infine fermano lo stack.
 
 In alternativa, per eseguire manualmente un componente tramite Bruno GUI, aprire `backend/tests/bruno`, scegliere l'ambiente del componente e impostare `accessToken` con il contenuto di `backend/secrets/component-token`, poi eseguire soltanto la sua cartella. Configurare anche il CA bundle nelle preferenze TLS di Bruno: nessuna verifica TLS va disattivata.
 
-### Integrazione Bruno
+### Integration tests
+
+Guida ai comandi: [COMANDI_INTEGRATION_TESTS.md](backend/tests/test_guides/COMANDI_INTEGRATION_TESTS.md).
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\backend\tests\run_integration.ps1
@@ -476,6 +522,8 @@ Per eseguire la prima fase dalla GUI, preparare un ambiente vuoto seguendo la [p
 
 ### Attacchi e controlli di accesso con Bruno
 
+Guida ai comandi: [COMANDI_SECURITY_TESTS.md](backend/tests/test_guides/COMANDI_SECURITY_TESTS.md).
+
 Windows:
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\backend\tests\run_security_tests.ps1
@@ -490,8 +538,6 @@ Per mantenere l'ambiente, aggiungere `-KeepRunning` al comando PowerShell oppure
 
 La cartella `security` contiene 28 richieste, incluse policy password e protezione dei JPEG: registrazione/login, proprietario, token assente/falsificato/scaduto, scope insufficiente, password errata,
 NaN/Infinity, controlli nel testo, campi duplicati, body eccessivo e tentativo di assegnarsi il ruolo admin. Il token scaduto ha una firma valida, generata solo per questa prova. L'ambiente e su `https://localhost:5400` con MySQL temporanei. L'export Postman e [security.postman_collection.json](docs/tests/security.postman_collection.json).
-La procedura completa è in [COMANDI_SECURITY_TESTS.md](backend/tests/test_guides/COMANDI_SECURITY_TESTS.md).
-
 Dopo la suite di sicurezza mantenuta con `-KeepRunning`, si puo verificare la scelta decentralizzata arrestando davvero Auth e ripristinandolo al termine:
 
 Windows:
@@ -520,7 +566,9 @@ Linux/macOS:
 .venv-tests/bin/python backend/tests/verify-storage.py --project monster-tamers-integration
 ```
 
-### Locust autenticato
+### Load tests
+
+Guida ai comandi e all'interpretazione dei risultati: [LOAD_TESTS.md](backend/tests/test_guides/LOAD_TESTS.md).
 
 Windows:
 ```powershell
@@ -580,6 +628,8 @@ Trivy è il gate automatico; Scout usa un database distinto e richiede autentica
 
 ## 7. Limiti e scelte documentate
 
+Il modello STRIDE classifica 15 scenari come `Covered` nel perimetro verificato e 3 come `Partial`. I tre scenari parziali riguardano la revoca dei token (T15), la disponibilità del login (T13) e l’integrità dei log (T11).
+
 - La verifica JWT è decentralizzata: niente revoca immediata o refresh token.
 - I limiti di login sono locali al processo; distribuzione e difesa volumetrica richiedono controlli aggiuntivi dimensionati su misure reali.
 - I log restano nello stdout Docker: un amministratore dell'host puo modificarli.
@@ -604,6 +654,8 @@ I test e i generatori hanno commenti semplici; tutti i comandi aggiornati sono i
 Le prove API non sostituiscono la checklist visiva di login, colori e card.
 Locust e le scansioni complete delle immagini non sono stati rieseguiti in questa
 sessione; gli esiti sotto riportati rimangono riferiti alla data originale.
+
+Per T14 la verifica locale mirata ha accettato l’indice Git del progetto e l’immagine del Gateway. Ha rifiutato sia un repository temporaneo con un file tracciato sotto `backend/secrets/`, sia un’immagine di prova contenente una chiave privata. La copertura riguarda i file tracciati e i segreti riconoscibili nelle immagini esaminate. Le chiavi sull’host e i backup richiedono protezione separata.
 
 Esiti storici del 22 novembre 2026; dettagli e limiti in
 [SECURITY_VERIFICATION.md](docs/SECURITY_VERIFICATION.md).

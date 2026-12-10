@@ -218,8 +218,14 @@ def test_wrong_login_does_not_disclose_account_or_password(services,monkeypatch,
     auth=services["auth"].app;auth._attempts.clear()
     stored=services["auth"].passwords.hash_password("a-correct-unit-password")
     monkeypatch.setattr(auth.db,"get_user",lambda username:{"password_hash":stored} if exists else None)
-    caplog.set_level(logging.INFO,logger="audit")
-    response=auth.app.test_client().post("/token",data={"grant_type":"password","username":"alice","password":"wrong-password-42"})
+    # Observe the salt used by the real scrypt path, including the unknown-user branch.
+    passwords = services["auth"].passwords
+    from unittest.mock import patch
+    with patch.object(passwords, "_derive", wraps=passwords._derive) as derive:
+        caplog.set_level(logging.INFO,logger="audit")
+        response=auth.app.test_client().post("/token",data={"grant_type":"password","username":"alice","password":"wrong-password-42"})
+    expected_hash = stored if exists else auth.DUMMY_HASH
+    derive.assert_called_once_with("wrong-password-42", bytes.fromhex(expected_hash.split("$")[4]))
     assert response.status_code==401 and response.json["error"]=="invalid_grant"
     assert "wrong-password-42" not in caplog.text
     events=[json.loads(record.message) for record in caplog.records if record.name=="audit"]

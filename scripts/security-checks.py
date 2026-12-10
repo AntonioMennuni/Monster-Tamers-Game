@@ -36,7 +36,14 @@ def trivy(arguments, report):
     return run([*command, TRIVY, *arguments], report)
 
 
+def check_secret_directory():
+    # .gitignore does not protect files that were force-added to the index.
+    if run(["git", "ls-files", "-z", "--", "backend/secrets/"]):
+        raise RuntimeError("Generated secret files are tracked by Git")
+
+
 def code():
+    check_secret_directory()
     # Scan Python, direct and transitive dependencies, JavaScript, and repository secrets.
     run([sys.executable, "-m", "bandit", "-r", "backend", "scripts",
          "--severity-level", "medium", "-f", "json", "-o", REPORTS / "bandit.json", "--quiet"])
@@ -85,6 +92,11 @@ def images():
     # Keep a compact inventory of scanned image IDs and vulnerability counts.
     results = []
     for index, image in enumerate(images_to_scan):
+        # Run separately so the CVE severity filter never suppresses secret findings.
+        # Discard the scanner report inside the container to avoid publishing matched values.
+        print(f"Checking {image} for embedded secrets", flush=True)
+        trivy(["image", "--quiet", "--scanners", "secret", "--exit-code", "1",
+               "--output", "/dev/null", image], None)
         # Findings without an available fix still fail the image scan.
         output = trivy(["image", "--quiet", "--scanners", "vuln", "--severity", "HIGH,CRITICAL", "--exit-code", "1", "--format", "json", image], f"image-{index}.json")
         info = json.loads(output)
