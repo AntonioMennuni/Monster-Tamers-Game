@@ -1,4 +1,4 @@
-# The component matrix creates four independent jobs alongside tests-and-code and images.
+# The component matrix creates four independent jobs alongside unit-tests, tests-and-code and images.
 # Steps inside each job run in order; a failure skips later steps unless they use if: always().
 
 # Display name shown in the GitHub Actions tab.
@@ -17,6 +17,19 @@ permissions:
 
 # Each job gets its own runner and filesystem; jobs are parallel unless linked with needs:.
 jobs:
+  unit-tests:
+    # Unit fixtures provide temporary keys and replace HTTP and database connections.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - name: Install unit test dependencies
+        run: python -m pip install -r backend/tests/requirements-unit.txt
+      - name: Unit tests (including security unit tests)
+        run: python -B -m pytest backend/tests/unit -q --tb=short
+
   tests-and-code:
     # Ubuntu provides Docker/Compose and Bash; the test runners use Bash scripts.
     runs-on: ubuntu-latest
@@ -28,18 +41,14 @@ jobs:
         with:
           python-version: '3.12'
 
-      # Install pytest dependencies and tools used by the security/code analysis step.
-      - name: Install pinned test and security dependencies
-        run: python -m pip install -r backend/tests/requirements-unit.txt -r backend/tests/requirements-security.txt
+      # The application requirements supply cryptography for setup and requests for the API probes.
+      - name: Install analysis and verification dependencies
+        run: python -m pip install -r backend/players/requirements.txt -r backend/tests/requirements-security.txt
       
       # Generate throwaway TLS keys, certificates, and test credentials on this fresh runner.
       # These secrets are local to the job and are not committed to the repository.
       - name: Generate temporary secrets
         run: sh scripts/make-secrets.sh
-
-      # Run the complete pytest unit suite, including its security-focused unit cases.
-      - name: Unit tests (including security unit tests)
-        run: python -B -m pytest backend/tests/unit -q --tb=short
 
       # Run Bandit, pip-audit, frontend/runner JavaScript checks, and Trivy source/config scans.
       - name: Static, dependency, JavaScript, secret and configuration analysis
