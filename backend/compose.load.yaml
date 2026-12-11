@@ -73,7 +73,13 @@ services:
     ports:
     - "127.0.0.1:8089:8089"
     volumes:
-    - load-fixtures:/mnt/locust/fixtures:ro
+    # Only the preparer initializes the volume with its writable directory ownership.
+    - type: volume
+      source: load-fixtures
+      target: /mnt/locust/fixtures
+      read_only: true
+      volume:
+        nocopy: true
     - load-results:/results
     secrets:
     - source: tls-ca-bundle
