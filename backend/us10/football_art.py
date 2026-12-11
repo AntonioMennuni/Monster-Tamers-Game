@@ -27,7 +27,7 @@ def portrait_file(monster_id):
     # Accept catalog IDs only; filesystem paths are never supplied by a client.
     if monster_id not in CLUB_IDENTITIES:
         return None
-    path = _source.parent / "portraits" / (monster_id + ".jpg")
+    path = _source.parent / "portraits" / (CLUB_IDENTITIES[monster_id]["name"] + ".jpg")
     return path if path.is_file() else None
 
 
