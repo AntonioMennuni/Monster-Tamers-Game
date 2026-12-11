@@ -1,8 +1,7 @@
-MONSTERS — VALORI BASE E IDENTIFICATIVI STABILI
+MOSTRI - NOMI DEL CATALOGO E VALORI BASE
 
-Le righe mantengono i nomi storici per conservare gli ID. I nomi mostrati, i club
-e i ritratti sono associati agli stessi ID in backend/us10/club-identities.json.
-Le caratteristiche qui sotto restano quelle originali.
+I nomi nelle tabelle sono quelli mostrati sulle carte del gioco.
+Il catalogo associa ogni nome al suo ID stabile tramite backend/us10/club-identities.json.
 
 Distribuzione: 40 mostri totali — 22 comuni (55%), 12 rari (30%), 6 epici (15%).
 Le caratteristiche sono valori iniziali; la resistenza è espressa in secondi.
@@ -16,59 +15,59 @@ Massimali per rarità (forza, salute, velocità, resistenza):
 
 MOSTRI COMUNI (22)
 
-Nome          | Rarità | Forza | Salute | Velocità | Resistenza
---------------|--------|------:|-------:|---------:|-----------:
-Braciacoda    | Comune |    95 |    170 |       70 |      260 sec
-Mossolino     | Comune |    65 |    150 |       60 |      290 sec
-Gusciotto     | Comune |    75 |    185 |       50 |      310 sec
-Fruscialuce   | Comune |    85 |    125 |      100 |      180 sec
-Sassicchio    | Comune |   105 |    160 |       55 |      280 sec
-Ruscello      | Comune |    60 |    140 |       90 |      240 sec
-Nottolo       | Comune |    80 |    175 |       65 |      300 sec
-Piumarco      | Comune |    70 |    110 |      105 |      200 sec
-Rovetto       | Comune |    90 |    155 |       80 |      220 sec
-Fiammorso     | Comune |   100 |    180 |       75 |      190 sec
-Argillino     | Comune |    55 |    165 |       50 |      320 sec
-Zampalesta    | Comune |    85 |    130 |      110 |      170 sec
-Nebbiolo      | Comune |    65 |    180 |       60 |      270 sec
-Spinarco      | Comune |    95 |    145 |       85 |      230 sec
-Cuorprato     | Comune |    75 |    175 |       70 |      250 sec
-Goccia        | Comune |    60 |    120 |       95 |      310 sec
-Boscetto      | Comune |    90 |    160 |       55 |      295 sec
-Scintillo     | Comune |   105 |    135 |      100 |      210 sec
-Lombraluce    | Comune |    70 |    145 |       90 |      280 sec
-Pietrino      | Comune |   110 |    190 |       65 |      330 sec
-Ventolino     | Comune |    80 |    120 |      105 |      190 sec
-Tizzicoda     | Comune |   100 |    175 |       80 |      240 sec
+Nome                  | Rarità | Forza | Salute | Velocità | Resistenza
+----------------------|--------|------:|-------:|---------:|-----------:
+Diavolo di Manchester | Comune |    95 |    170 |       70 |      260 sec
+Titano della Miniera  | Comune |    65 |    150 |       60 |      290 sec
+Grifone Viola         | Comune |    75 |    185 |       50 |      310 sec
+Toro di Lipsia        | Comune |    85 |    125 |      100 |      180 sec
+Titano Bergamasco     | Comune |   105 |    160 |       55 |      280 sec
+Leone di Bruxelles    | Comune |    60 |    140 |       90 |      240 sec
+Leone di Stamford     | Comune |    80 |    175 |       65 |      300 sec
+Drago di Donostia     | Comune |    70 |    110 |      105 |      200 sec
+Drago del Danubio     | Comune |    90 |    155 |       80 |      220 sec
+Zebra d'Acciaio       | Comune |   100 |    180 |       75 |      190 sec
+Canarino del Bosforo  | Comune |    55 |    165 |       50 |      320 sec
+Aquila di Francoforte | Comune |    85 |    130 |      110 |      170 sec
+Diavolo Rossonero     | Comune |    65 |    180 |       60 |      270 sec
+Mastino delle Fiandre | Comune |    95 |    145 |       85 |      230 sec
+Colosso del Pireo     | Comune |    75 |    175 |       70 |      250 sec
+Lupo Artico           | Comune |    60 |    120 |       95 |      310 sec
+Golem di Eindhoven    | Comune |    90 |    160 |       55 |      295 sec
+Titano di Rotterdam   | Comune |   105 |    135 |      100 |      210 sec
+Grifone della Foresta | Comune |    70 |    145 |       90 |      280 sec
+Gallo degli Spurs     | Comune |   110 |    190 |       65 |      330 sec
+Lupo di Alkmaar       | Comune |    80 |    120 |      105 |      190 sec
+Drago Partenopeo      | Comune |   100 |    175 |       80 |      240 sec
 
 
 
 MOSTRI RARI (12)
 
-Nome          | Rarità | Forza | Salute | Velocità | Resistenza
---------------|--------|------:|-------:|---------:|-----------:
-Vulcanide     | Raro   |   210 |    320 |      150 |      520 sec
-Lunacorno     | Raro   |   170 |    270 |      210 |      430 sec
-Tempestaro    | Raro   |   190 |    240 |      220 |      380 sec
-Corazzalto    | Raro   |   230 |    330 |      115 |      570 sec
-Abissale      | Raro   |   160 |    300 |      180 |      580 sec
-Cristalupo    | Raro   |   200 |    250 |      200 |      450 sec
-Folgorex      | Raro   |   180 |    220 |      215 |      350 sec
-Rocciare      | Raro   |   220 |    310 |      130 |      540 sec
-Sylvafiamma   | Raro   |   150 |    280 |      190 |      470 sec
-Auralince     | Raro   |   170 |    290 |      230 |      410 sec
-Frostalto     | Raro   |   240 |    350 |      140 |      600 sec
-Coralombra    | Raro   |   190 |    260 |      205 |      490 sec
+Nome                  | Rarità | Forza | Salute | Velocità | Resistenza
+----------------------|--------|------:|-------:|---------:|-----------:
+Chimera di Leverkusen | Raro   |   210 |    320 |      150 |      520 sec
+Leone di Lisbona      | Raro   |   170 |    270 |      210 |      430 sec
+Aquila Vermiglia      | Raro   |   190 |    240 |      220 |      380 sec
+Fenice di Anfield     | Raro   |   230 |    330 |      115 |      570 sec
+Leone di Birmingham   | Raro   |   160 |    300 |      180 |      580 sec
+Lupa Capitolina       | Raro   |   200 |    250 |      200 |      450 sec
+Basilisco Verdiblanco | Raro   |   180 |    220 |      215 |      350 sec
+Grifone Giallonero    | Raro   |   220 |    310 |      130 |      540 sec
+Gufo delle Fiandre    | Raro   |   150 |    280 |      190 |      470 sec
+Drago do Porto        | Raro   |   170 |    290 |      230 |      410 sec
+Basilisco Blaugrana   | Raro   |   240 |    350 |      140 |      600 sec
+Orso Colchonero       | Raro   |   190 |    260 |      205 |      490 sec
 
 
 
 MOSTRI EPICI (6)
 
-Nome              | Rarità | Forza | Salute | Velocità | Resistenza
-------------------|--------|------:|-------:|---------:|-----------:
-Drago Solare      | Epico  |   360 |    520 |      300 |      720 sec
-Fenice Astrale    | Epico  |   330 |    460 |      380 |      650 sec
-Titano Abissale   | Epico  |   420 |    560 |      270 |      800 sec
-Astradrago        | Epico  |   420 |    580 |      360 |      830 sec
-Colosso Tempesta  | Epico  |   380 |    500 |      420 |      700 sec
-Leviatano Cremisi | Epico  |   450 |    630 |      310 |      850 sec
+Nome                  | Rarità | Forza | Salute | Velocità | Resistenza
+----------------------|--------|------:|-------:|---------:|-----------:
+Toro Nerazzurro       | Epico  |   360 |    520 |      300 |      720 sec
+Drago Celeste         | Epico  |   330 |    460 |      380 |      650 sec
+Drago Reale           | Epico  |   420 |    560 |      270 |      800 sec
+Golem Cannoniere      | Epico  |   420 |    580 |      360 |      830 sec
+Grifone Parigino      | Epico  |   380 |    500 |      420 |      700 sec
+Leone Bavarese        | Epico  |   450 |    630 |      310 |      850 sec

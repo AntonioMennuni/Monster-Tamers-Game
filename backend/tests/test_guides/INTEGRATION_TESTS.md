@@ -1,4 +1,4 @@
-# Integration tests: commands and expected results
+# Integration test commands, procedure and expected results
 
 Run the commands from the `lab_project` root directory.
 Docker Desktop with the Linux engine and Docker Compose 2.24.4 or later are
@@ -112,7 +112,7 @@ The script run_integration.* runs these four Bruno folders **in sequence**. Each
 numbered requests; their order matters because some requests use data created or
 saved by earlier requests.
 
-## Integration coverage and expected results
+## Test coverage and expected results
 
 | Phase / Bruno folder | Tests included | Expected result |
 |---|---|---|

@@ -1,7 +1,7 @@
 # Ritratti Club edition
 
 Illustrazioni generate con imagegen, ottimizzate come JPEG per la visualizzazione
-nelle card. I file sono nominati con gli identificativi storici dei mostri.
+nelle card. I file sono nominati con i nomi mostrati sulle carte.
 La relazione fra ID, club, nome e rarità è in `../club-identities.json`.
 
 Il Catalogo serve questi file attraverso lo stesso endpoint immagini protetto.
