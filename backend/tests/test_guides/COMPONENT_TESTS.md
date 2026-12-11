@@ -1,4 +1,4 @@
-# Component test commands and procedure
+# Component test commands, procedure and expected results
 
 Run the commands from the `lab_project` root directory. The component suites
 can be run in two ways: manually with the Bruno GUI, or with Bruno CLI inside

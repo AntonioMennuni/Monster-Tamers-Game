@@ -1,0 +1,6 @@
+name: security-local
+variables:
+  - name: gatewayUrl
+    value: https://localhost:5400
+  - secret: true
+    name: expiredToken

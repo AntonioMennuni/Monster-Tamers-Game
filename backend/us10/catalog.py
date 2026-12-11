@@ -16,7 +16,13 @@ ROW_PATTERN = re.compile(
 )
 
 
+# Resolve the display names in monsters.txt to the IDs already stored in player collections.
+DISPLAY_IDS = {identity["name"]: monster_id for monster_id, identity in CLUB_IDENTITIES.items()}
+
+
 def make_id(name):
+    if name in DISPLAY_IDS:
+        return DISPLAY_IDS[name]
     normalized = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
     slug = re.sub(r"[^a-z0-9]+", "-", normalized.lower()).strip("-")
     return slug or hashlib.sha1(name.encode("utf-8"), usedforsecurity=False).hexdigest()[:12]
@@ -72,7 +78,7 @@ def parse_catalog(path):
             "velocita": int(row["speed"]),
             "resistenza": int(row["resistance"]),
         }
-        # Derive the ID from the source name so adding presentation identities does not change player data.
+        # Use the canonical display name for historical input files as well.
         identity = CLUB_IDENTITIES.get(monster["id"])
         if identity:
             monster["name"] = identity["name"]
