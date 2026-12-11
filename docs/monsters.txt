@@ -1,14 +1,13 @@
-MOSTRI - NOMI DEL CATALOGO E VALORI BASE
+MONSTERS - CATALOG NAMES AND BASE STATS
 
-I nomi nelle tabelle sono quelli mostrati sulle carte del gioco.
-Il catalogo associa ogni nome al suo ID stabile tramite backend/us10/club-identities.json.
+The tables use the names shown on the in-game cards.
+The catalog maps each name to its stable ID using backend/us10/club-identities.json.
 
-Distribuzione: 40 mostri totali — 22 comuni (55%), 12 rari (30%), 6 epici (15%).
-Le caratteristiche sono valori iniziali; la resistenza è espressa in secondi.
-I valori sono mantenuti distanti dai massimali, così i mostri possono progredire
-attraverso i potenziamenti.
+The catalog contains 40 monsters: 22 common (55%), 12 rare (30%), and 6 epic (15%).
+The tables list each monster's starting stats. Stamina is measured in seconds.
+Starting stats are set well below their caps so that monsters have room to improve through upgrades.
 
-Massimali per rarità (forza, salute, velocità, resistenza):
+Stat caps by rarity (Forza, Salute, Velocità, Resistenza):
 - Comune: 200, 300, 150, 500 sec
 - Raro:   400, 500, 320, 750 sec
 - Epico:  600, 750, 500, 1000 sec

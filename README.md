@@ -370,222 +370,37 @@ $bob = Connect-DemoPlayer 'Bob'
     "OK: progressi conservati per $($alice.Id)"
     "OK: progressi conservati per $($bob.Id)"
 }
-```
-
-
-## 6. Test e analisi di sicurezza
-
-Generare prima i segreti. Gli ambienti di test hanno nomi, porte e dati separati
-(5101-5104, 5202/5204, 5300, 5301/8089 e 5400).
-
-
+```  
+  
+  
 ### Unit tests
 
-Guida agli unit test: [UNIT_TESTS.md](backend/tests/test_guides/UNIT_TESTS.md).
-
-Esegui i passaggi dalla root di `lab_project`. Su Windows usa PowerShell:
-
-1. Crea l'ambiente virtuale:
-
-```powershell
-$unitEnv = Join-Path $env:TEMP "MonsterTamers-unit-tests"
-python -m venv $unitEnv
-$unitPython = Join-Path $unitEnv "Scripts/python.exe"
-```
-
-2. Installa le dipendenze dei test:
-
-```powershell
-& $unitPython -m pip install -r backend/tests/requirements-unit.txt
-```
-
-3. Esegui gli unit test:
-
-```powershell
-& $unitPython -B -m pytest backend/tests/unit -v --tb=line
-```
-
-Su Linux/macOS:
-
-1. Crea l'ambiente virtuale:
-
-```sh
-python3 -m venv .venv-tests
-```
-
-2. Installa le dipendenze dei test:
-
-```sh
-.venv-tests/bin/python -m pip install -r backend/tests/requirements-unit.txt
-```
-
-3. Esegui gli unit test:
-
-```sh
-.venv-tests/bin/python -B -m pytest backend/tests/unit -q --tb=short
-```
-
-Le dipendenze HTTP/MySQL sono sostituite in memoria; le chiavi sono effimere. La suite conserva le verifiche del gioco e aggiunge test per firma, algoritmo, claim obbligatori, scadenza, scope, proprieta, input ostili, cifratura, scrypt e audit. I test delle regole di US-14 verificano anche il matchmaking in 1v1, 2v2 e 3v3: fascia del 25% inclusiva, arrotondamento della soglia, confronto dei totali di squadra e fallback casuale tra le squadre più vicine quando nessuna rientra nella fascia.
+Guida agli unit test: [UNIT_TESTS.md](backend/tests/test_guides/UNIT_TESTS.md).  
 
 
 ### Component tests
 
 Guida ai test di componente: [COMPONENT_TESTS.md](backend/tests/test_guides/COMPONENT_TESTS.md).
 
-Windows:
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\backend\tests\run_component_tests.ps1
-```
-
-Linux/macOS:
-```sh
-bash backend/tests/run_component_tests.sh
-```
-
-Sono eseguite le quattro suite esistenti: Catalogo 16, Giocatori 23, Collezione 35, Incontri 54 richieste. Il servizio e MySQL sono reali; gli altri servizi restano stub dove previsto. I token sono firmati offline con **una coppia RSA separata**, non accettata dal backend ordinario. Non viene disattivata l'autorizzazione. Il token dura due ore: rigenerarlo con `make-secrets.ps1` prima di riprendere le prove.
-
-
-#### Esecuzione manuale di un singolo componente
-
-Questa procedura esegue **solo una** delle quattro suite, invece del runner completo descritto sopra. Nei quattro comandi sostituire `catalog` con lo stesso nome di componente: `players`, `collection` oppure `encounters`.
-
-
-docker compose -f backend/compose.catalog.yaml --profile tests build
-docker compose -f backend/compose.catalog.yaml up -d --wait --wait-timeout 240
-docker compose -f backend/compose.catalog.yaml --profile tests run --rm --no-deps runner
-docker compose -f backend/compose.catalog.yaml down
-
-In ordine, i comandi costruiscono il runner, avviano il componente e il suo
-database, eseguono la suite e infine fermano lo stack.
-
-In alternativa, per eseguire manualmente un componente tramite Bruno GUI, aprire `backend/tests/bruno`, scegliere l'ambiente del componente e impostare `accessToken` con il contenuto di `backend/secrets/component-token`, poi eseguire soltanto la sua cartella. Configurare anche il CA bundle nelle preferenze TLS di Bruno: nessuna verifica TLS va disattivata.
-
 
 ### Integration tests
 
 Guida ai test di integrazione: [INTEGRATION_TESTS.md](backend/tests/test_guides/INTEGRATION_TESTS.md).
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\backend\tests\run_integration.ps1
-```
-
-Linux/macOS:
-```sh
-bash backend/tests/run_integration.sh
-```
-
-Per mantenere l'ambiente, aggiungere `-KeepRunning` al comando PowerShell oppure `--keep-running` al comando Bash.
-
-Il coordinatore prepara una credenziale amministrativa casuale di fixture, esegue le richieste esistenti, arresta davvero Giocatori per il guasto e verifica recupero/persistenza. Il runner effettua il login e rinnova il token prima di ogni fase. I servizi e i database sono reali. L'account admin di fixture non viene creato dall'avvio ordinario del progetto.
-Per eseguire la prima fase dalla GUI, preparare un ambiente vuoto seguendo la [procedura manuale](backend/tests/test_guides/INTEGRATION_TESTS.md), fare login come `security-admin` con la password nel secret `test-admin-password` e impostare `accessToken` nell'ambiente `integration`. La preparazione crea anche esplicitamente `integration-player` e la sua collezione iniziale. I token durano cinque minuti. Le fasi guasto/recupero richiedono gli arresti coordinati dallo script.`KeepRunning` conserva lo stato finale di una suite gia eseguita: serve aispezionare gli esiti; per ripetere la suite completa ripartire dallo script.
-
 
 ### Attacchi e controlli di accesso con Bruno
 
-Guida ai test di sicurezza (esclusi unit test di sicurezza): [SECURITY_TESTS.md](backend/tests/test_guides/SECURITY_TESTS.md).
+Guida ai test di sicurezza (esclusi unit test di sicurezza): [SECURITY_TESTS.md](backend/tests/test_guides/SECURITY_TESTS.md). 
 
-Windows:
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\backend\tests\run_security_tests.ps1
-```
-
-Linux/macOS:
-```sh
-bash backend/tests/run_security_tests.sh
-```
-
-Per mantenere l'ambiente, aggiungere `-KeepRunning` al comando PowerShell oppure `--keep-running` al comando Bash.
-
-La cartella `security` contiene 28 richieste, incluse policy password e protezione dei JPEG: registrazione/login, proprietario, token assente/falsificato/scaduto, scope insufficiente, password errata,
-NaN/Infinity, controlli nel testo, campi duplicati, body eccessivo e tentativo di assegnarsi il ruolo admin. Il token scaduto ha una firma valida, generata solo per questa prova. L'ambiente e su `https://localhost:5400` con MySQL temporanei. L'export Postman e [security.postman_collection.json](docs/tests/security.postman_collection.json).
-Dopo la suite di sicurezza mantenuta con `-KeepRunning`, si puo verificare la scelta decentralizzata arrestando davvero Auth e ripristinandolo al termine:
-
-Windows:
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\backend\tests\run_security_tests.ps1 -KeepRunning
-.\.venv-tests\Scripts\python.exe backend/tests/verify-decentralized.py
-docker compose -p monster-tamers-access-tests -f backend/docker-compose.yml -f backend/compose.security.yaml down
-```
-
-Linux/macOS:
-```sh
-bash backend/tests/run_security_tests.sh --keep-running
-.venv-tests/bin/python backend/tests/verify-decentralized.py
-docker compose -p monster-tamers-access-tests -f backend/docker-compose.yml -f backend/compose.security.yaml down
-```
-
-Dopo i test di integrazione con `-KeepRunning`, il controllo sui database verifica TLS, autenticazione, UID non root e cifratura dei record senza stamparne i contenuti:
-
-Windows:
-```powershell
-.\.venv-tests\Scripts\python.exe backend/tests/verify-storage.py --project monster-tamers-integration
-```
-
-Linux/macOS:
-```sh
-.venv-tests/bin/python backend/tests/verify-storage.py --project monster-tamers-integration
-```
 
 ### Load tests
 
-Guida ai load test: [LOAD_TESTS.md](backend/tests/test_guides/LOAD_TESTS.md).
-
-Windows:
-```powershell
-New-Item -ItemType Directory -Force backend/tests/load/results | Out-Null
-```
-
-Linux/macOS:
-```sh
-mkdir -p backend/tests/load/results
-```
-
-Avviare Locust con Docker Compose:
-
-docker compose -p monster-tamers-load -f backend/docker-compose.yml -f backend/compose.load.yaml --profile load up --build -d
-docker compose -p monster-tamers-load -f backend/docker-compose.yml -f backend/compose.load.yaml --profile load ps -a
-```
-
-Il preparatore crea 30 account reali, profili, collezioni e squadre attraverso il Gateway. Le fixture contengono solo username e ID. Le password dei singoli account sono derivate con HMAC da un secret montato solo in preparatore e Locust: non sono scritte nel JSON delle fixture o nel repository. Ogni utente Locust fa il proprio login e riusa il proprio JWT. Prima della scadenza effettua un nuovo password grant. Gli incontri pendenti sono ripresi con lo stesso identificativo, conservando la chiave della richiesta fino al completamento.
-
-Aprire **http://localhost:8089** e premere Start: 5, poi 10, poi 30 giocatori, un minuto per fase. Le API di gioco sono HTTPS; la UI locale di Locust e HTTP. Solo in questo ambiente il limite Auth e 120 richieste/minuto, per consentire preparazione e login dei 30 account. Il Gateway della prova usa la porta 5301.
-
-Dopo il test: esportare i report e arrestare l’ambiente
-
-```sh
-docker compose -p monster-tamers-load -f backend/docker-compose.yml -f backend/compose.load.yaml --profile load cp locust:/results/. backend/tests/load/results/
-docker compose -p monster-tamers-load -f backend/docker-compose.yml -f backend/compose.load.yaml --profile load down --volumes --remove-orphans
-```
-
-Esportare i report prima di eliminare i volumi di test.
+Guida ai load test: [LOAD_TESTS.md](backend/tests/test_guides/LOAD_TESTS.md).  
 
 
 ### Analisi automatica locale e CI
 
-Windows:
-```powershell
-.\.venv-tests\Scripts\python.exe -m pip install -r backend/tests/requirements-security.txt
-.\.venv-tests\Scripts\python.exe scripts/security-checks.py --code
-.\.venv-tests\Scripts\python.exe scripts/security-checks.py --images
-```
-
-Linux/macOS:
-```sh
-.venv-tests/bin/python -m pip install -r backend/tests/requirements-security.txt
-.venv-tests/bin/python scripts/security-checks.py --code
-.venv-tests/bin/python scripts/security-checks.py --images
-```
-
-I report JSON/testo sono generati in `security-reports/` e non sono versionati. Il primo comando di analisi copre tutti i servizi e il frontend; il secondo costruisce le immagini e blocca l'esito su ogni HIGH/CRITICAL rilevata, anche senza fix. In GitHub Actions i report sono conservati come artifact anche se un job fallisce.
-
-Con un account Docker gratuito si puo confrontare una stessa immagine anche con Scout:
-
-```sh
-docker scout cves --only-severity critical,high monster-tamers-mysql:8.4.13
-docker scout recommendations monster-tamers-mysql:8.4.13
-```
-
-Trivy è il gate automatico; Scout usa un database distinto e richiede autenticazione Docker. Nessun esito Scout o GitHub Actions e implicito nel solo avvio del progetto.
+Guida all'analisi di codice, dipendenze e immagini Docker: [SECURITY_ANALYSIS.md](backend/tests/test_guides/SECURITY_ANALYSIS.md).
 
 
 ## 7. Limiti e scelte documentate
