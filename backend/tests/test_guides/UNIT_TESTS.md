@@ -24,18 +24,21 @@ in-memory test doubles.
 
 On Windows:
 
+These commands create the virtual environment and install the requirements.
+
 ```powershell
 $unitEnv = Join-Path $env:TEMP "MonsterTamers-unit-tests"
 python -m venv $unitEnv
 $unitPython = Join-Path $unitEnv "Scripts/python.exe"
 & $unitPython -m pip install -r backend/tests/requirements-unit.txt
 ```
-These commands create the virtual environment and install the requirements.
 
+This command runs all unit tests.  
+  
+  
 ```powershell
 & $unitPython -B -m pytest backend/tests/unit -v --tb=line
 ```
-This command runs all unit tests.
 
 On Linux:
 
@@ -56,7 +59,7 @@ mkdir -p tmp
 
 ### What the unit tests cover
 
-| File in `backend/tests/unit` | Cases | Main checks |
+| File in `backend/tests/unit` | Cases | Tests included |
 |---|---:|---|
 | `test_game_rules.py` | 47 | Scores and rounding, teams, outcomes, XP, rarity-based upgrades, rewards, and matchmaking: 25% limits for 1v1/2v2/3v3, threshold rounding, team totals, and fallback to the closest teams. |
 | `test_players_rules.py` | 59 | IDs and names, outcome-to-XP mapping owned by Players, thresholds, cumulative totals, and receipts for past credits. |

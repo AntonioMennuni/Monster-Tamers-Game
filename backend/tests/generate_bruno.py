@@ -6,7 +6,7 @@
 #
 # Each case declares setup, HTTP request, expected status, and data assertions.
 # Comments are generated with the requests so they remain available after regeneration.
-# Commands are documented in COMANDI_COMPONENT_TESTS.md.
+# Commands are documented in COMPONENT_TESTS.md.
 import json
 from pathlib import Path
 

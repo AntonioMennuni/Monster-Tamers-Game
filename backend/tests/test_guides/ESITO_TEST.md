@@ -105,9 +105,9 @@ it for recovery.
 
 Open the `backend/tests/bruno` collection without keeping an outdated imported
 copy. For component, integration, and security tests, follow respectively
-[COMANDI_COMPONENT_TESTS.md](COMANDI_COMPONENT_TESTS.md),
-[COMANDI_INTEGRATION_TESTS.md](COMANDI_INTEGRATION_TESTS.md) e
-[COMANDI_SECURITY_TESTS.md](COMANDI_SECURITY_TESTS.md).
+[COMPONENT_TESTS.md](COMPONENT_TESTS.md),
+[INTEGRATION_TESTS.md](INTEGRATION_TESTS.md) e
+[SECURITY_TESTS.md](SECURITY_TESTS.md).
 The integration test order and service stops/restarts are still required when
 using the GUI.
 
