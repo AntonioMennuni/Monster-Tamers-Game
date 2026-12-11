@@ -3,7 +3,7 @@
 # Requests pass through the real Gateway and use real services and databases.
 # Initial preparation and service stop/restart operations run externally; HTTP tests
 # do not contain Docker commands or direct SQL access.
-# The four groups correspond to the phases in INTEGRATION_TESTS.md.
+# The four groups correspond to the phases in COMANDI_INTEGRATION_TESTS.md.
 import json
 from pathlib import Path
 

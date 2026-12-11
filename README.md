@@ -381,7 +381,7 @@ Generare prima i segreti. Gli ambienti di test hanno nomi, porte e dati separati
 
 ### Unit tests
 
-Guida agli unit test: [UNIT_TESTS.md](backend/tests/test_guides/UNIT_TESTS.md).
+Guida agli unit test: [COMANDI_UNIT_TESTS.md](backend/tests/test_guides/COMANDI_UNIT_TESTS.md).
 
 Esegui i passaggi dalla root di `lab_project`. Su Windows usa PowerShell:
 
@@ -430,7 +430,7 @@ Le dipendenze HTTP/MySQL sono sostituite in memoria; le chiavi sono effimere. La
 
 ### Component tests
 
-Guida ai test di componente: [COMPONENT_TESTS.md](backend/tests/test_guides/COMPONENT_TESTS.md).
+Guida ai test di componente: [COMANDI_COMPONENT_TESTS.md](backend/tests/test_guides/COMANDI_COMPONENT_TESTS.md).
 
 Windows:
 ```powershell
@@ -463,7 +463,7 @@ In alternativa, per eseguire manualmente un componente tramite Bruno GUI, aprire
 
 ### Integration tests
 
-Guida ai test di integrazione: [INTEGRATION_TESTS.md](backend/tests/test_guides/INTEGRATION_TESTS.md).
+Guida ai test di integrazione: [COMANDI_INTEGRATION_TESTS.md](backend/tests/test_guides/COMANDI_INTEGRATION_TESTS.md).
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\backend\tests\run_integration.ps1
@@ -477,12 +477,12 @@ bash backend/tests/run_integration.sh
 Per mantenere l'ambiente, aggiungere `-KeepRunning` al comando PowerShell oppure `--keep-running` al comando Bash.
 
 Il coordinatore prepara una credenziale amministrativa casuale di fixture, esegue le richieste esistenti, arresta davvero Giocatori per il guasto e verifica recupero/persistenza. Il runner effettua il login e rinnova il token prima di ogni fase. I servizi e i database sono reali. L'account admin di fixture non viene creato dall'avvio ordinario del progetto.
-Per eseguire la prima fase dalla GUI, preparare un ambiente vuoto seguendo la [procedura manuale](backend/tests/test_guides/INTEGRATION_TESTS.md), fare login come `security-admin` con la password nel secret `test-admin-password` e impostare `accessToken` nell'ambiente `integration`. La preparazione crea anche esplicitamente `integration-player` e la sua collezione iniziale. I token durano cinque minuti. Le fasi guasto/recupero richiedono gli arresti coordinati dallo script.`KeepRunning` conserva lo stato finale di una suite gia eseguita: serve aispezionare gli esiti; per ripetere la suite completa ripartire dallo script.
+Per eseguire la prima fase dalla GUI, preparare un ambiente vuoto seguendo la [procedura manuale](backend/tests/test_guides/COMANDI_INTEGRATION_TESTS.md), fare login come `security-admin` con la password nel secret `test-admin-password` e impostare `accessToken` nell'ambiente `integration`. La preparazione crea anche esplicitamente `integration-player` e la sua collezione iniziale. I token durano cinque minuti. Le fasi guasto/recupero richiedono gli arresti coordinati dallo script.`KeepRunning` conserva lo stato finale di una suite gia eseguita: serve aispezionare gli esiti; per ripetere la suite completa ripartire dallo script.
 
 
 ### Attacchi e controlli di accesso con Bruno
 
-Guida ai test di sicurezza (esclusi unit test di sicurezza): [SECURITY_TESTS.md](backend/tests/test_guides/SECURITY_TESTS.md).
+Guida ai test di sicurezza (esclusi unit test di sicurezza): [COMANDI_SECURITY_TESTS.md](backend/tests/test_guides/COMANDI_SECURITY_TESTS.md).
 
 Windows:
 ```powershell
