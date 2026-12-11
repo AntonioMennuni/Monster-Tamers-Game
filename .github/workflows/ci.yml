@@ -1,4 +1,4 @@
-# Two independent jobs run in parallel on separate, clean GitHub-hosted runners.
+# The component matrix creates four independent jobs alongside tests-and-code and images.
 # Steps inside each job run in order; a failure skips later steps unless they use if: always().
 
 # Display name shown in the GitHub Actions tab.
@@ -45,11 +45,6 @@ jobs:
       - name: Static, dependency, JavaScript, secret and configuration analysis
         run: python scripts/security-checks.py --code
 
-      # Run each Bruno component suite against its isolated Docker Compose environment.
-      - name: Component tests
-        shell: bash
-        run: bash ./backend/tests/run_component_tests.sh
-
       # Run end-to-end Bruno phases for integration tests, then inspect database storage while the stack is still running.
       - name: Integration tests
         shell: bash
@@ -86,6 +81,29 @@ jobs:
           name: security-code-reports
           path: security-reports/
 
+
+  # GitHub creates one job per component. Each can run in parallel on its own Ubuntu runner.
+  component-tests:
+    # Include the component in the check name, for example "component-tests (catalog)".
+    name: component-tests (${{ matrix.component }})
+    runs-on: ubuntu-latest
+    strategy:
+      # If one suite fails, let the other running or queued suites finish and report their results.
+      fail-fast: false
+      matrix:
+        component: [catalog, players, collection, encounters]
+    steps:
+      # Check out the code under test, including the Compose files and Bruno requests.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      # Each runner generates its own TLS certificates and token for authenticated component tests.
+      - name: Generate temporary secrets
+        run: sh scripts/make-secrets.sh
+      - name: Run the component suite
+        # Pass this job's matrix value to Bash. For example, "catalog" selects
+        # backend/compose.catalog.yaml and runs the Catalog requests in order.
+        env:
+          COMPONENT: ${{ matrix.component }}
+        run: bash backend/tests/run_component_tests.sh "$COMPONENT"
 
   # Build and vulnerability-scan images.
   images:
