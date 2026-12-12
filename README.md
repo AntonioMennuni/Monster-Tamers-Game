@@ -247,131 +247,18 @@ Al primo login vengono preparati profilo e tre comuni iniziali. E possibile
 consultare catalogo/collezione, preparare la squadra, avviare incontri, leggere XP, storico e recuperare un incontro pendente. Dopo cinque minuti occorre rifare il login.
 
 
-### Demo manuale con due giocatori
+### Progressi indipendenti di due giocatori
 
-Alice e Bob indicano due account distinti. Se sono già registrati, iniziare dal login. Aprire il gioco su `https://localhost:8080` in due profili browser diversi e accedere con un giocatore per profilo. Tenere entrambi aperti per confrontare i dati durante la partita.
+Alice e Bob registrano due account. Al login ciascuno riceve un token associato al proprio `player_id` e, al primo accesso, un profilo e una collezione iniziale. Ciascuno salva una squadra scegliendo fino a tre ID dalla propria collezione. Due giocatori possono possedere lo stesso tipo di mostro.
 
-1. **Stato iniziale.** Per ciascun giocatore annotare XP, mostri in collezione e numero di incontri. Dalla propria collezione scegliere una squadra e premere **Salva squadra**. Usare formazioni riconoscibili, ad esempio un mostro per Alice e due per Bob.
-2. **Indipendenza.** Giocare un incontro con Alice. Annotare l'esito e gli XP assegnati, quindi aggiornare la pagina di Bob. La squadra, gli XP e lo storico di Bob devono coincidere con quelli annotati prima dell'incontro di Alice.
-3. **Primo premio.** Continuare con Alice fino a raggiungere o superare 150 XP, poi ripetere con Bob. Una vittoria vale 50 XP, un pareggio 25 e una sconfitta 0. Per ciascuno confrontare la collezione prima e dopo l'incontro che supera o raggiunge la soglia. Con una collezione iniziale il risultato atteso è un nuovo mostro, con gli XP conservati e la prossima soglia a 300. Se un incontro è `pending`, completarne il recupero come descritto nell'esempio API prima di iniziarne un altro.
+Se Alice prova a schierare un mostro posseduto soltanto da Bob, il servizio risponde con `400 invalid_team` e conserva la squadra precedente. Quando Alice termina un incontro, il risultato entra nel suo storico e gli XP vengono accreditati al suo profilo. Alla prima soglia di 150 XP riceve un nuovo mostro se disponibile. Bob mantiene la propria squadra, i propri XP e il proprio storico e ottiene il premio quando raggiunge la soglia con i suoi incontri.
 
+Dopo un nuovo login ciascuno ritrova i progressi associati al proprio account. Il Gateway espone profilo, collezione, squadra e storico sotto `/api/v1/players/{player_id}`, con i suffissi `/collection`, `/team` e `/encounters` per le rispettive risorse. Una richiesta di un giocatore ai dati personali dell'altro viene rifiutata con `403`.
 
-#### 4. Verificare la proprietà della squadra
+Gli ID dei mostri sono definiti in `backend/us10/club-identities.json`.
 
-Eseguire i blocchi nell'ordine indicato, nella stessa finestra Windows PowerShell, con il Gateway avviato e il suo certificato locale già importato come descritto nella sezione 5. Il primo comando deve restituire lo stato del Gateway. Usare nei due prompt gli username effettivamente registrati. I token durano cinque minuti. Se una lettura restituisce `401`, rifare i login e ripetere il blocco interrotto.
+## 6. Test e analisi di sicurezza
 
-```powershell
-$gateway = 'https://localhost:8000'
-Invoke-RestMethod "$gateway/health" -ErrorAction Stop
-
-function Connect-DemoPlayer($label) {
-    $username = Read-Host "Username di $label"
-    $password = Read-Host "Password di $label" -AsSecureString
-    $cred = [pscredential]::new($username, $password)
-    $form = @{grant_type='password'; username=$cred.UserName; password=$cred.GetNetworkCredential().Password}
-    $session = Invoke-RestMethod "$gateway/token" -Method Post -ContentType 'application/x-www-form-urlencoded' -Body $form -ErrorAction Stop
-    if (!$session.player_id -or !$session.access_token) { throw "Login incompleto per $label" }
-    [pscustomobject]@{
-        Id = $session.player_id
-        Url = "$gateway/api/v1/players/$($session.player_id)"
-        Headers = @{Authorization="Bearer $($session.access_token)"}
-    }
-}
-$alice = Connect-DemoPlayer 'Alice'
-$bob = Connect-DemoPlayer 'Bob'
-if ($alice.Id -eq $bob.Id) { throw 'Usare due account distinti.' }
-"Giocatori autenticati: $($alice.Id), $($bob.Id)"
-```
-
-Scegliere un mostro presente solo nella collezione di Bob. Usare il token e il percorso di Alice per tutta la prova, così l'unica condizione non valida è il possesso del mostro.
-
-```powershell
-$itemsA = (Invoke-RestMethod "$($alice.Url)/collection" -Headers $alice.Headers -ErrorAction Stop).items
-$itemsB = (Invoke-RestMethod "$($bob.Url)/collection" -Headers $bob.Headers -ErrorAction Stop).items
-$onlyBob = $itemsB | Where-Object { $_.id -notin $itemsA.id } | Select-Object -First 1
-if (!$onlyBob) { throw 'Far ottenere a Bob un mostro assente dalla collezione di Alice, poi ripetere il blocco.' }
-$teamUrl = "$($alice.Url)/team"
-$prima = Invoke-RestMethod $teamUrl -Headers $alice.Headers -ErrorAction Stop
-$body = @{monster_ids=@($onlyBob.id)} | ConvertTo-Json
-$rifiutoAtteso = $false
-try {
-    Invoke-RestMethod $teamUrl -Headers $alice.Headers -Method Put -ContentType 'application/json' -Body $body -ErrorAction Stop | Out-Null
-} catch {
-    $risposta = $_.Exception.Response
-    if (!$risposta -or [int]$risposta.StatusCode -ne 400) { throw }
-    $errore = $_.ErrorDetails.Message | ConvertFrom-Json -ErrorAction Stop
-    if ($errore.error -ne 'invalid_team') { throw }
-    $rifiutoAtteso = $true
-}
-if (!$rifiutoAtteso) { throw 'Il Gateway ha accettato il mostro di Bob.' }
-$dopo = Invoke-RestMethod $teamUrl -Headers $alice.Headers -ErrorAction Stop
-if ((ConvertTo-Json -InputObject @($prima.monster_ids) -Compress) -cne
-    (ConvertTo-Json -InputObject @($dopo.monster_ids) -Compress)) {
-    throw 'La squadra di Alice è cambiata.'
-}
-"OK: mostro $($onlyBob.id) rifiutato con 400 invalid_team; squadra di Alice invariata."
-```
-
-#### 5. Verificare la persistenza dopo un nuovo login
-
-Completare gli incontri in sospeso. In caso di HTTP 401, ripetere i due login PowerShell del punto 4 e acquisire nuovamente entrambi i riepiloghi prima del logout. Salvare i dati dei due giocatori prima del logout. La funzione raccoglie XP, prossima soglia premio, ID della collezione, squadra in ordine e ID di tutti gli incontri, anche quando lo storico occupa più pagine.
-
-```powershell
-function Read-DemoState($player) {
-    $url = $player.Url
-    $headers = $player.Headers
-    try {
-        $profilo = Invoke-RestMethod $url -Headers $headers -ErrorAction Stop
-        $collezione = Invoke-RestMethod "$url/collection" -Headers $headers -ErrorAction Stop
-        $squadra = Invoke-RestMethod "$url/team" -Headers $headers -ErrorAction Stop
-        $offset = 0
-        $incontri = @(do {
-            $pagina = Invoke-RestMethod "$url/encounters?limit=100&offset=$offset" -Headers $headers -ErrorAction Stop
-            foreach ($incontro in $pagina.items) { $incontro.encounter_id }
-            $offset += 100
-        } while ($offset -lt $pagina.count))
-    } catch {
-        throw
-    }
-    [ordered]@{
-        player_id = $player.Id
-        xp = $profilo.xp
-        prossima_soglia = $profilo.next_reward_at
-        collezione = @($collezione.items | ForEach-Object { $_.id } | Sort-Object)
-        squadra = @($squadra.monster_ids)
-        incontri = $incontri
-    } | ConvertTo-Json -Depth 5
-}
-$primaA = $primaB = $null
-$primaA = Read-DemoState $alice
-$primaB = Read-DemoState $bob
-$primaA
-$primaB
-```
-
-Per eseguire il logout della demo direttamente da PowerShell, dopo aver verificato entrambi i riepiloghi rimuovere le due sessioni dalla finestra corrente:
-
-```powershell
-Remove-Variable alice, bob
-```
-
-Questo comando elimina i riferimenti locali alle sessioni e conserva `$primaA` e `$primaB` per il confronto. I token già emessi restano validi fino alla scadenza. Le sessioni del browser sono indipendenti e il passaggio dal browser è facoltativo per questa verifica.
-
-Tenere aperta la stessa finestra PowerShell e lasciare ferme le partite. Eseguire il blocco seguente per autenticarsi di nuovo con gli stessi due account nello stesso ordine e confrontare i dati. Il risultato atteso è una conferma per ciascun giocatore.
-
-```powershell
-$alice = Connect-DemoPlayer 'Alice'
-$bob = Connect-DemoPlayer 'Bob'
-& {
-    if (!$primaA -or !$primaB) { throw 'Ripetere le letture prima del logout per entrambi i giocatori.' }
-    if ((Read-DemoState $alice) -cne $primaA) { throw 'I dati di Alice differiscono dopo il login.' }
-    if ((Read-DemoState $bob) -cne $primaB) { throw 'I dati di Bob differiscono dopo il login.' }
-    "OK: progressi conservati per $($alice.Id)"
-    "OK: progressi conservati per $($bob.Id)"
-}
-```  
-  
-  
 ### Unit tests
 
 Guida agli unit test: [UNIT_TESTS.md](backend/tests/test_guides/UNIT_TESTS.md).  

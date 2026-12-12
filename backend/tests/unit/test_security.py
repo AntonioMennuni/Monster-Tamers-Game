@@ -90,8 +90,8 @@ def test_user_token_cannot_assign_progress(services,security_material,folder,pat
 @pytest.mark.parametrize("roles", [["player"], ["viewer"], ["service:us06"], ["service:us14"]])
 @pytest.mark.parametrize("path,endpoint", [
     ("/monsters", "list_monsters"),
-    ("/monsters/braciacoda", "get_monster"),
-    ("/monsters/braciacoda/image", "get_monster_image"),
+    ("/monsters/diavolo-di-manchester", "get_monster"),
+    ("/monsters/diavolo-di-manchester/image", "get_monster_image"),
 ])
 def test_shared_catalog_endpoints_accept_user_and_catalog_service_roles(
         services, security_material, monkeypatch, roles, path, endpoint):
@@ -107,7 +107,7 @@ def test_shared_catalog_endpoints_accept_user_and_catalog_service_roles(
 
 
 @pytest.mark.parametrize("path", [
-    "/monsters", "/monsters/braciacoda", "/monsters/braciacoda/image",
+    "/monsters", "/monsters/diavolo-di-manchester", "/monsters/diavolo-di-manchester/image",
 ])
 def test_shared_catalog_endpoints_reject_unrelated_service_roles(
         services, security_material, path):
