@@ -42,16 +42,20 @@ def check_secret_directory():
         raise RuntimeError("Generated secret files are tracked by Git")
 
 
-def code():
-    check_secret_directory()
-    # Scan Python, direct and transitive dependencies, JavaScript, and repository secrets.
+def python_static():
     run([sys.executable, "-m", "bandit", "-r", "backend", "scripts",
          "--severity-level", "medium", "-f", "json", "-o", REPORTS / "bandit.json", "--quiet"])
+
+
+def python_dependencies():
     # Audit every service dependency manifest and each dedicated test dependency set.
     requirements = [ROOT / "backend" / s / "requirements.txt" for s in SERVICES]
     requirements += [ROOT / "backend/tests/requirements-unit.txt", ROOT / "backend/tests/requirements-security.txt", ROOT / "backend/tests/load/requirements.txt"]
     for index, requirement in enumerate(requirements):
         run([sys.executable, "-m", "pip_audit", "-r", requirement, "--format", "json", "--progress-spinner", "off", "-o", REPORTS / f"pip-audit-{index}.json"])
+
+
+def javascript():
     run(["docker", "build", "-f", "frontend/Dockerfile.analysis", "-t", "monster-tamers-js-analysis", "frontend"])
     run(["docker", "run", "--rm", "monster-tamers-js-analysis"], "eslint.txt")
     # Also scan the Node.js coordinator, mounting its source file read-only.
@@ -62,6 +66,9 @@ def code():
     # The Bruno runner has its own lockfile, so audit its npm dependencies separately.
     run(["docker", "build", "-f", "backend/tests/bruno-runner/Dockerfile", "-t", "monster-tamers-bruno:4.3.0", "."])
     run(["docker", "run", "--rm", "--entrypoint", "cat", "--workdir", "/opt/bruno", "monster-tamers-bruno:4.3.0", "npm-audit.json"], "npm-audit-bruno.json")
+
+
+def trivy_source():
     # Exclude generated, local-only, and non-source directories from repository scans.
     skips = ["--skip-dirs", "/source/backend/secrets", "--skip-dirs", "/source/.venv", "--skip-dirs", "/source/.venv-tests",
              "--skip-dirs", "/source/.venv-security", "--skip-dirs", "/source/tmp", "--skip-dirs", "/source/security-reports",
@@ -111,14 +118,30 @@ if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser()
-    parser.add_argument("--code", action="store_true", help="Solo analisi del codice e dipendenze")
-    parser.add_argument("--images", action="store_true", help="Solo build e scansioni delle immagini")
+    parser.add_argument("--code", action="store_true", help="Run all source and dependency checks")
+    parser.add_argument("--images", action="store_true", help="Build and scan Docker images")
+    parser.add_argument("--python-static", action="store_true", help="Scan Python source with Bandit")
+    parser.add_argument("--python-dependencies", action="store_true", help="Audit Python requirements with pip-audit")
+    parser.add_argument("--javascript", action="store_true", help="Run ESLint and npm audit for frontend and Bruno")
+    parser.add_argument("--trivy-source", action="store_true", help="Check tracked secrets and scan files and configuration")
     args = parser.parse_args()
     REPORTS.mkdir(exist_ok=True)
-    # Run the requested scan mode, or both modes when no single mode is selected.
+    # With no arguments, run all checks. Check tracked secrets before any local builds.
+    run_all = not any(vars(args).values())
+    all_code = run_all or args.code
     try:
-        if args.code or not args.images:code()
-        if args.images or not args.code:images()
+        if all_code or args.trivy_source:
+            check_secret_directory()
+        if all_code or args.python_static:
+            python_static()
+        if all_code or args.python_dependencies:
+            python_dependencies()
+        if all_code or args.javascript:
+            javascript()
+        if all_code or args.trivy_source:
+            trivy_source()
+        if run_all or args.images:
+            images()
     except (RuntimeError, OSError, ValueError) as error:
         print(str(error), file=sys.stderr)
         sys.exit(1)

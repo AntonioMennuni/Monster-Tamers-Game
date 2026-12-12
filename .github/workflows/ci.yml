@@ -63,27 +63,46 @@ jobs:
           TEST_FILE: ${{ matrix.file }}
         run: python -B -m pytest "backend/tests/unit/$TEST_FILE" -q --tb=short
 
-  code-analysis:
+  # Each scan has its own runner, result and artifact.
+  source-analysis:
+    name: ${{ matrix.job }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - job: python-static-analysis
+            option: --python-static
+            artifact: python-static-reports
+          - job: python-dependency-analysis
+            option: --python-dependencies
+            artifact: python-dependency-reports
+          - job: javascript-analysis
+            option: --javascript
+            artifact: javascript-analysis-reports
+          - job: trivy-source-analysis
+            option: --trivy-source
+            artifact: trivy-source-reports
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
-      - name: Install analysis tools
+      # JavaScript and Trivy run in Docker. Only Python scanners need host packages.
+      - name: Install Python analysis tools
+        if: startsWith(matrix.option, '--python-')
         run: python -m pip install -r backend/tests/requirements-security.txt
+      - name: Run selected analysis
+        env:
+          SCAN_OPTION: ${{ matrix.option }}
+        run: python scripts/security-checks.py "$SCAN_OPTION"
 
-      # Run Bandit, pip-audit, frontend/runner JavaScript checks, and Trivy source/config scans.
-      - name: Static, dependency, JavaScript, secret and configuration analysis
-        run: python scripts/security-checks.py --code
-
-      # Pytest and Bruno results stay in step logs; the artifacts contain structured security-scan reports.
       # Upload available reports even if an earlier step in this job failed.
       - name: Preserve analysis reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: security-code-reports
+          name: ${{ matrix.artifact }}
           path: security-reports/
 
   integration-tests:
