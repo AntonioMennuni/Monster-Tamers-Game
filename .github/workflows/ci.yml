@@ -1,4 +1,4 @@
-# The component matrix creates four independent jobs alongside unit-tests, tests-and-code and images.
+# Five standalone jobs and four component suites can run independently.
 # Steps inside each job run in order; a failure skips later steps unless they use if: always().
 
 # Display name shown in the GitHub Actions tab.
@@ -30,29 +30,41 @@ jobs:
       - name: Unit tests (including security unit tests)
         run: python -B -m pytest backend/tests/unit -q --tb=short
 
-  tests-and-code:
-    # Ubuntu provides Docker/Compose and Bash; the test runners use Bash scripts.
+  code-analysis:
     runs-on: ubuntu-latest
     steps:
-      # Fetch the commit that triggered this run. Action versions are pinned to commit SHAs.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      # Install the Python version used by the project and its test scripts.
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
-
-      # The application requirements supply cryptography for setup and requests for the API probes.
-      - name: Install analysis and verification dependencies
-        run: python -m pip install -r backend/players/requirements.txt -r backend/tests/requirements-security.txt
-      
-      # Generate throwaway TLS keys, certificates, and test credentials on this fresh runner.
-      # These secrets are local to the job and are not committed to the repository.
-      - name: Generate temporary secrets
-        run: sh scripts/make-secrets.sh
+      - name: Install analysis tools
+        run: python -m pip install -r backend/tests/requirements-security.txt
 
       # Run Bandit, pip-audit, frontend/runner JavaScript checks, and Trivy source/config scans.
       - name: Static, dependency, JavaScript, secret and configuration analysis
         run: python scripts/security-checks.py --code
+
+      # Pytest and Bruno results stay in step logs; the artifacts contain structured security-scan reports.
+      # Upload available reports even if an earlier step in this job failed.
+      - name: Preserve analysis reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-code-reports
+          path: security-reports/
+
+  integration-tests:
+    # Keep the four phases in order so recovery and persistence use the same test data.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - name: Install cryptography for the secrets generator
+        run: python -m pip install cryptography==50.0.2
+      - name: Generate temporary secrets
+        run: sh scripts/make-secrets.sh
 
       # Run end-to-end Bruno phases for integration tests, then inspect database storage while the stack is still running.
       - name: Integration tests
@@ -68,6 +80,19 @@ jobs:
           bash ./backend/tests/run_integration.sh --keep-running
           python backend/tests/verify-storage.py --project monster-tamers-integration
 
+  api-security-tests:
+    # This runner needs its own credentials and an isolated stack because the final probe stops Auth.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - name: Install cryptography and requests for setup and API probes
+        run: python -m pip install -r backend/players/requirements.txt
+      - name: Generate temporary secrets
+        run: sh scripts/make-secrets.sh
+
       # Run the Bruno security collection, then test local JWT verification while Auth is stopped.
       - name: Security tests against real services
         shell: bash
@@ -80,16 +105,6 @@ jobs:
           bash ./backend/tests/run_security_tests.sh --keep-running
           python backend/tests/verify-audit-logs.py
           python backend/tests/verify-decentralized.py
-
-      # Pytest and Bruno results stay in step logs; the artifacts contain structured security-scan reports.
-      # Upload available reports even if an earlier step in this job failed.
-      - name: Preserve analysis reports
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: security-code-reports
-          path: security-reports/
-
 
   # GitHub creates one job per component. Each can run in parallel on its own Ubuntu runner.
   component-tests:
