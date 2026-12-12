@@ -8,8 +8,8 @@ import pytest
     ("valid_player_id", "p" * 81, False), ("valid_player_id", "a:b", False),
     ("valid_operation_id", "encounter:monster-1_threshold", True), ("valid_operation_id", "x" * 180, True),
     ("valid_operation_id", "x" * 181, False), ("valid_operation_id", "a/b", False),
-    ("valid_monster_id", "braciacoda-2", True), ("valid_monster_id", "x" * 100, True),
-    ("valid_monster_id", "x" * 101, False), ("valid_monster_id", "Braciacoda", False),
+    ("valid_monster_id", "diavolo-di-manchester-2", True), ("valid_monster_id", "x" * 100, True),
+    ("valid_monster_id", "x" * 101, False), ("valid_monster_id", "Diavolo di Manchester", False),
     ("valid_monster_id", "a_b", False), ("valid_monster_id", "a\n", False),
 ])
 def test_identifier_formats_and_length_limits(services, function, value, expected):

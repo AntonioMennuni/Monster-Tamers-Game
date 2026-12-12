@@ -20,7 +20,7 @@ def write_catalog(tmp_path, lines, encoding="utf-8"):
     return path
 
 
-@pytest.mark.parametrize("name, expected", [("Braciacoda", "braciacoda"), ("  Mostro  Blu!  ", "mostro-blu"), ("Città d'Acqua", "citta-d-acqua"), ("A___B", "a-b"), ("", "da39a3ee5e6b")])
+@pytest.mark.parametrize("name, expected", [("Diavolo di Manchester", "diavolo-di-manchester"), ("  Mostro  Blu!  ", "mostro-blu"), ("Città d'Acqua", "citta-d-acqua"), ("A___B", "a-b"), ("", "da39a3ee5e6b")])
 def test_make_id_normalizes_names_and_has_an_empty_fallback(services, name, expected):
     # Check lowercase conversion, separators, accents, and empty names.
     assert services["us10"].catalog.make_id(name) == expected
@@ -114,9 +114,9 @@ def test_current_project_catalog_is_valid(services):
     rows = services["us10"].catalog.parse_catalog(source)
     assert len(rows) == len({row["id"] for row in rows}) == 40
     assert {rarity:sum(row["rarity"] == rarity for row in rows) for rarity in ("comune", "raro", "epico")} == {"comune":22, "raro":12, "epico":6}
-    braciacoda = next(row for row in rows if row["id"] == "braciacoda")
-    assert braciacoda["forza"] == 95
-    assert braciacoda["resistenza"] == 260
+    monster = next(row for row in rows if row["id"] == "diavolo-di-manchester")
+    assert monster["forza"] == 95
+    assert monster["resistenza"] == 260
 
 
 def test_public_record_groups_stats_and_uses_gateway_image_url(services, monkeypatch):
@@ -130,11 +130,11 @@ def test_public_record_groups_stats_and_uses_gateway_image_url(services, monkeyp
 
 
 @pytest.mark.parametrize("monster_id,name,club,rank", [
-    ("braciacoda", "Diavolo di Manchester", "Manchester United", 24),
-    ("leviatano-cremisi", "Leone Bavarese", "Bayern Monaco", 1),
-    ("drago-solare", "Toro Nerazzurro", "Inter", 5),
+    ("diavolo-di-manchester", "Diavolo di Manchester", "Manchester United", 24),
+    ("leone-bavarese", "Leone Bavarese", "Bayern Monaco", 1),
+    ("toro-nerazzurro", "Toro Nerazzurro", "Inter", 5),
 ])
-def test_club_names_replace_presentation_without_changing_ids(services, monster_id, name, club, rank):
+def test_club_names_match_public_ids(services, monster_id, name, club, rank):
     # Agreed samples: a new display name must not create a new monster.
     source = Path(__file__).resolve().parents[3] / "docs/monsters.txt"
     row = next(row for row in services["us10"].catalog.parse_catalog(source) if row["id"] == monster_id)
@@ -145,8 +145,8 @@ def test_club_names_replace_presentation_without_changing_ids(services, monster_
     assert "image_svg" not in public
 
 
-def test_all_club_monsters_keep_original_ids_rarity_and_values(services):
-    # Compare new cards with historical source rows, not a copy of rules.py.
+def test_all_club_monsters_have_name_based_ids_rarity_and_values(services):
+    # Compare new cards with catalog source rows, not a copy of rules.py.
     source = Path(__file__).resolve().parents[3] / "docs/monsters.txt"
     catalog = services["us10"].catalog
     rows = {row["id"]:row for row in catalog.parse_catalog(source)}
@@ -155,7 +155,7 @@ def test_all_club_monsters_keep_original_ids_rarity_and_values(services):
         fields = [field.strip() for field in line.split("|")]
         if len(fields) != 6 or fields[1].lower() not in {"comune", "raro", "epico"}:
             continue
-        row = rows[catalog.make_id(fields[0])]
+        row = rows[re.sub(r"[^a-z0-9]+", "-", fields[0].lower()).strip("-")]
         assert row["rarity"] == fields[1].lower()
         assert [row[key] for key in ("forza", "salute", "velocita", "resistenza")] == [int(re.search(r"\d+", value).group()) for value in fields[2:]]
         checked += 1
@@ -171,7 +171,7 @@ def test_all_portraits_exist_and_unknown_paths_are_rejected(services):
         path = art.portrait_file(monster_id)
         data = path.read_bytes()
         assert data.startswith(b"\xff\xd8\xff") and data.endswith(b"\xff\xd9")
-    for invalid in ("../app.py", "../../secrets/password", "not-a-monster", "braciacoda.jpg"):
+    for invalid in ("../app.py", "../../secrets/password", "not-a-monster", "diavolo-di-manchester.jpg"):
         assert art.portrait_file(invalid) is None
 
 
@@ -186,7 +186,7 @@ def test_image_route_serves_jpeg_falls_back_to_svg_and_keeps_404(services, monke
     monkeypatch.setattr(module.db, "connect", lambda: connection)
     if kind == "svg":
         monkeypatch.setattr(module, "portrait_file", lambda monster_id: None)
-    response = module.app.test_client().get("/monsters/braciacoda/image")
+    response = module.app.test_client().get("/monsters/diavolo-di-manchester/image")
     try:
         if kind == "missing":
             assert response.status_code == 404 and response.json["error"] == "monster_not_found"
@@ -195,7 +195,7 @@ def test_image_route_serves_jpeg_falls_back_to_svg_and_keeps_404(services, monke
             assert response.get_data(as_text=True) == fallback
         else:
             assert response.status_code == 200 and response.mimetype == "image/jpeg"
-            assert response.data == services["us10"].football_art.portrait_file("braciacoda").read_bytes()
+            assert response.data == services["us10"].football_art.portrait_file("diavolo-di-manchester").read_bytes()
         assert cursor.closed and connection.closed
     finally:
         response.close()

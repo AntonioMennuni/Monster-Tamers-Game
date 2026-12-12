@@ -91,8 +91,8 @@ An expected error response counts as a pass when it matches the assertion.
 | [24.yml](../bruno/security/24.yml) `POST /register` | Register with a 15-character passphrase containing spaces. | `201` with `registered` set to `true`. Bruno saves the player ID. |
 | [25.yml](../bruno/security/25.yml) `POST /token` | Log in with the same passphrase, including its spaces. | `200` with the registered player ID and an access token of type string. |
 | [26.yml](../bruno/security/26.yml) `GET /api/v1/players/{id}` | Use the passphrase account’s token to read its newly created profile. | `200` with the same player ID and `0` XP. |
-| [27.yml](../bruno/security/27.yml) `GET /api/v1/catalog/monsters/braciacoda/image` | Request the monster portrait without a bearer token. | `401 Unauthorized`. |
-| [28.yml](../bruno/security/28.yml) `GET /api/v1/catalog/monsters/braciacoda/image` | Repeat the portrait request with a valid bearer token. | `200` with `image/jpeg` in `Content-Type` and `Content-Length` greater than 1,000 bytes. |  
+| [27.yml](../bruno/security/27.yml) `GET /api/v1/catalog/monsters/diavolo-di-manchester/image` | Request the monster portrait without a bearer token. | `401 Unauthorized`. |
+| [28.yml](../bruno/security/28.yml) `GET /api/v1/catalog/monsters/diavolo-di-manchester/image` | Repeat the portrait request with a valid bearer token. | `200` with `image/jpeg` in `Content-Type` and `Content-Length` greater than 1,000 bytes. |  
   
 
   FROM NOW ON, FOR THE SAKE OF SEMPLICITY THERE WILL BE ILLUSTRATED ONLY WINDOWS COMMANDS

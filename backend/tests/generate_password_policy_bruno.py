@@ -60,9 +60,9 @@ def generate():
                "Login e provisioning restano funzionanti con la nuova policy; il nuovo profilo parte da zero XP.",
                headers=[{"name":"Authorization", "value":"Bearer {{phraseToken}}"}],
                checks='expect(res.body.player_id).to.equal(bru.getVar("phrasePlayerId")); expect(res.body.xp).to.equal(0);')
-    write_case(27, "JPEG senza token rifiutato", "GET", "/api/v1/catalog/monsters/braciacoda/image", 401,
+    write_case(27, "JPEG senza token rifiutato", "GET", "/api/v1/catalog/monsters/diavolo-di-manchester/image", 401,
                "Il formato JPEG non deve rendere pubblico l'endpoint protetto delle immagini.")
-    write_case(28, "JPEG con token valido", "GET", "/api/v1/catalog/monsters/braciacoda/image", 200,
+    write_case(28, "JPEG con token valido", "GET", "/api/v1/catalog/monsters/diavolo-di-manchester/image", 200,
                "La stessa immagine deve arrivare attraverso il Gateway con un bearer valido.",
                headers=[{"name":"Authorization", "value":"Bearer {{phraseToken}}"}],
                checks='expect(res.headers["content-type"]).to.include("image/jpeg"); expect(Number(res.headers["content-length"])).to.be.greaterThan(1000);')
