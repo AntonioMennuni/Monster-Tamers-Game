@@ -308,5 +308,3 @@ python -B backend/tests/generate_integration_bruno.py
 & docker @integrationCompose --profile tests build runner
 ```
 
-The results actually observed, distinct from historical results, are recorded in
-`docs/tests/ESITI_Bruno_CLI.md`. The Postman export is not a separate test run.

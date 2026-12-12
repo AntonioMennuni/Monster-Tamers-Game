@@ -309,8 +309,7 @@ docker compose -f backend/compose.catalog.yaml --profile tests build runner
 ```
 
 The request files document their purpose, recipient, expected status, and
-assertions. The observed runner results are recorded in
-`docs/tests/ESITI_Bruno_CLI.md`.
+assertions.
 
 To explicitly verify TLS while a component is running, run from the project
 root and select the URL of the active service:
