@@ -144,10 +144,9 @@ errori di autorizzazione, registrazione e password grant:
 - [Catalogo](backend/us10/openapi.yaml)
 - [Collezione](backend/us06/openapi.yaml)
 - [Giocatori](backend/players/openapi.yaml)
-- [Incontri](backend/us14/openapi.yaml)
+- [Incontri](backend/us14/openapi.yaml)  
 
-Le copie JSON sono in [docs/openapi](docs/openapi). Le API del gioco hanno prefisso
-`/api/v1`; `/register`, `/token` e `/health` sono separati. Auth e le API interne
+Le API del gioco hanno prefisso `/api/v1`; `/register`, `/token` e `/health` sono separati. Auth e le API interne
 non pubblicano porte sull'host.
 
 ## 5. Get Started

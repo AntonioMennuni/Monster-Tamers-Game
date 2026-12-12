@@ -175,8 +175,8 @@ deve considerarli un incontro completato.
 
 ## Contratti API
 
-Le specifiche OpenAPI dei sei servizi sono nei rispettivi file `openapi.yaml`
-(in sintassi JSON valida anche come YAML). Le copie JSON per la documentazione
-sono in `docs/openapi/`. Il README contiene i comandi aggiornati di avvio e test.
+Ogni servizio conserva la propria specifica OpenAPI in `backend/<servizio>/openapi.yaml`
+(in sintassi JSON valida anche come YAML). Il [README](../README.md) contiene
+i comandi di avvio e test.
 Il diagramma `architecture.png` e il modello delle minacce descrivono
 servizi e confini di fiducia; `ms _architecture_and_comm.txt` dettaglia i flussi.
