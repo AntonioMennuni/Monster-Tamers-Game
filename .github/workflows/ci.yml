@@ -1,4 +1,4 @@
-# Five standalone jobs and four component suites can run independently.
+# Only the unit test matrix waits for discovery. All other suites can start immediately.
 # Steps inside each job run in order; a failure skips later steps unless they use if: always().
 
 # Display name shown in the GitHub Actions tab.
@@ -17,7 +17,38 @@ permissions:
 
 # Each job gets its own runner and filesystem; jobs are parallel unless linked with needs:.
 jobs:
+  discover-unit-tests:
+    runs-on: ubuntu-latest
+    outputs:
+      files: ${{ steps.discover.outputs.files }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      # Publish a sorted JSON array so new test modules automatically get their own jobs.
+      - name: Discover unit test files
+        id: discover
+        shell: python
+        run: |
+          import json
+          import os
+          from pathlib import Path
+
+          root = Path("backend/tests/unit")
+          files = sorted(path.relative_to(root).as_posix()
+                         for path in root.rglob("*.py")
+                         if path.is_file() and (path.match("test_*.py") or path.match("*_test.py")))
+          if not files:
+              raise SystemExit("No unit test files found in backend/tests/unit")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              print("files=" + json.dumps(files), file=output)
+
   unit-tests:
+    name: unit-tests (${{ matrix.file }})
+    needs: discover-unit-tests
+    strategy:
+      # A failure in one module must not cancel the remaining modules.
+      fail-fast: false
+      matrix:
+        file: ${{ fromJSON(needs.discover-unit-tests.outputs.files) }}
     # Unit fixtures provide temporary keys and replace HTTP and database connections.
     runs-on: ubuntu-latest
     steps:
@@ -27,8 +58,10 @@ jobs:
           python-version: '3.12'
       - name: Install unit test dependencies
         run: python -m pip install -r backend/tests/requirements-unit.txt
-      - name: Unit tests (including security unit tests)
-        run: python -B -m pytest backend/tests/unit -q --tb=short
+      - name: Run unit test file
+        env:
+          TEST_FILE: ${{ matrix.file }}
+        run: python -B -m pytest "backend/tests/unit/$TEST_FILE" -q --tb=short
 
   code-analysis:
     runs-on: ubuntu-latest
