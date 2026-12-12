@@ -130,7 +130,7 @@ jobs:
         run: bash backend/tests/run_component_tests.sh "$COMPONENT"
 
   # Build and vulnerability-scan images.
-  images:
+  docker-image-build-and-scan:
     runs-on: ubuntu-latest
     steps:
       # Each job has a separate machine, so check out the source again and set up its Python runtime.
