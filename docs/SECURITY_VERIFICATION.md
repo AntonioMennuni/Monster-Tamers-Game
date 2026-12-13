@@ -1,6 +1,6 @@
 # Verifiche di sicurezza
 
-## Bandit e Docker Scout — 13 dicembre 2026
+## Bandit, Docker Scout e Trivy — 13 dicembre 2026
 
 ### Analisi statica con Bandit
 
@@ -87,115 +87,32 @@ controllato nello script segnala solo eventuali errori di esecuzione. Gli ID
 permettono di distinguere build diverse con lo stesso tag. I risultati possono
 variare anche dopo un aggiornamento degli avvisi di sicurezza.
 
-**Trivy.** Il 13 dicembre la verifica locale è stata interrotta durante il
-download del database. Il controllo sulle immagini aggiornate è quindi in attesa
-della prossima esecuzione della [pipeline GitHub Actions](../.github/workflows/ci.yml)
-su push o pull request.
+### Trivy su GitHub Actions
 
-## Verifiche precedenti — novembre 2026
+I cinque job Trivy hanno superato i controlli sia sulla [PR #44, commit
+`c8a7a9e`](https://github.com/AntonioMennuni/Monster-Tamers-Game/actions/runs/49139395491)
+sia dopo il merge su [`main`, commit `45193aa`](https://github.com/AntonioMennuni/Monster-Tamers-Game/actions/runs/49140109957).
+Il job [`trivy-source-analysis`](https://github.com/AntonioMennuni/Monster-Tamers-Game/actions/runs/49140109957/job/151162812471)
+ha superato le verifiche sui segreti nei sorgenti e sugli errori di configurazione.
 
-Il 26 novembre sono stati riportati 464 test unitari, 123 richieste di componente,
-94 di integrazione e 28 di sicurezza API. Le sezioni successive descrivono le
-prove del **22 novembre 2026**.
+Gli altri quattro job hanno analizzato **15 immagini costruite in CI**. Trivy ha
+rilevato **0 vulnerabilità High e 0 Critical**. Tutte le immagini hanno superato
+anche il controllo separato sui segreti incorporati.
 
-Le prove sono state eseguite con Docker Desktop Linux e Python 3.12.
-I progetti di prova hanno database e porte propri. Le verifiche non modificano i
-volumi del progetto ordinario. I report locali sono in `security-reports/`, esclusi
-da Git; per rigenerarli usare i comandi del [README](../README.md).
+| Job su `main` | Immagini controllate | Numero | High | Critical |
+|---|---|---:|---:|---:|
+| [Backend](https://github.com/AntonioMennuni/Monster-Tamers-Game/actions/runs/49140109957/job/151162812597) | Gateway, Auth, Giocatori, Collezione, Catalogo e Incontri | 6 | 0 | 0 |
+| [Frontend](https://github.com/AntonioMennuni/Monster-Tamers-Game/actions/runs/49140109957/job/151162812428) | Frontend Apache e analisi JavaScript | 2 | 0 | 0 |
+| [Database](https://github.com/AntonioMennuni/Monster-Tamers-Game/actions/runs/49140109957/job/151162812585) | `monster-tamers-mysql:26.10.0.1`, condivisa dai cinque database | 1 | 0 | 0 |
+| [Strumenti di test](https://github.com/AntonioMennuni/Monster-Tamers-Game/actions/runs/49140109957/job/151162812598) | Bruno, Locust, preparazione dei test di carico e integrazione, stub e generatore di segreti | 6 | 0 | 0 |
 
-| Verifica | Risultato osservato |
-|---|---|
-| pytest | **392 passed**: logica di gioco, API isolate e regressioni di sicurezza |
-| Componenti Bruno | **128 richieste**: Catalogo 16, Giocatori 23, Collezione 35, Incontri 54 |
-| Integrazione Bruno | **92 richieste**: flusso 68, guasto 5, recupero 10, persistenza 9 |
-| Sicurezza Bruno | **16 richieste** con servizi e database reali |
-| Locust | Fasi 5/10/30 per tre minuti; **1.845 richieste e zero errori nel CSV esportato** |
-| OpenAPI | Sei specifiche 3.1 validate; copie JSON sincronizzate |
-| Frontend | Apache HTTPS, pagina login, script, CSP, nosniff e UID non root verificati |
-| Verifica decentralizzata | Catalogo, profilo, collezione e squadra rispondono 200 con Auth realmente fermo |
-
-Gli unit test usano dipendenze sostituite in memoria; i test di componente
-mantengono MySQL reale e gli stub HTTP previsti. Nei test di integrazione e di
-sicurezza sono reali anche Auth, le comunicazioni HTTPS e gli altri microservizi.
-I token dei componenti usano una coppia RSA diversa da quella del backend normale.
-
-La prova Locust usa 30 account distinti e JWT del singolo giocatore. Il nuovo
-password grant precede la scadenza del token; le operazioni pendenti mantengono ID
-e chiave idempotente. La fixture e stata controllata: contiene soltanto username
-e player ID. Nel CSV locale la mediana aggregata e 300 ms, p95 4,6 s e p99 8 s.
-Sono misure su una singola macchina Docker Desktop; per fissare obiettivi di latenza
-occorre ripetere la misura su un ambiente dedicato.
-
-E stata provata anche la configurazione iniziale tramite Docker senza Python,
-inclusa l'esecuzione dalla cartella Google Drive. La copia esclude i metadati
-`desktop.ini` di Windows e passa da una directory temporanea locale. Una seconda
-generazione conserva chiavi, certificati e password MySQL gia presenti.
-
-### Persistenza e trasporto
-
-Dopo la suite di integrazione, `backend/tests/verify-storage.py` ha verificato:
-
-| Dati privati | Righe presenti | Righe cifrate |
-|---|---:|---:|
-| Account Auth | 1 | 1 |
-| Nomi dei profili | 5 | 5 |
-| Ricevute Collezione | 58 | 58 |
-| Snapshot Incontri | 7 | 7 |
-| Squadre | 4 | 4 |
-
-Tutti e cinque i MySQL hanno accettato TLS con verifica di hostname e certificato,
-rifiutato TCP senza TLS e accessi senza password, ed eseguito il processo con UID
-999. Il controllo non stampa password, chiavi o contenuti dei record.
-
-Il probe TLS su Gateway e Apache ha accettato il certificato attendibile e rifiutato
-un certificato non attendibile o un hostname errato. Il frontend e stato controllato
-via HTTPS; questi esiti non costituiscono una prova automatizzata completa nel browser.
-
-### Analisi automatica del 22 novembre 2026
-
-- **Bandit:** nessun rilievo medio/alto nel codice Python del backend e degli script,
-  compresi strumenti e test. Le sole annotazioni locali riguardano ascolto nel
-  container (B104), URL HTTPS costanti o validati dei probe (B310), e parsing di SVG
-  prodotti dalle fixture locali (B314).
-- **pip-audit:** nessuna vulnerabilita segnalata nei sei insiemi di requisiti runtime e nei
-  tre insiemi di requisiti per test, sicurezza e carico, comprese le transitive.
-- **ESLint e npm audit:** gate superati. Il frontend non presenta advisory; il runner
-  Bruno presenta 12 rilievi moderati, zero alti o critici. Le override nel lockfile
-  correggono i rilievi alti delle dipendenze transitive del runner.
-- **Trivy segreti e configurazione:** gate superati. La sola eccezione per segreti
-  nel codice riguarda il JWT `alg none` deliberatamente falso della prova negativa.
-- **Trivy immagini:** **15 immagini distinte, zero HIGH/CRITICAL rilevate**, incluse
-  vulnerabilita senza correzione disponibile. Non sono usati ignore delle CVE o
-  `--ignore-unfixed`. Il riepilogo JSON locale conserva gli Image ID verificati.
-
-| Immagine verificata | HIGH/CRITICAL |
-|---|---:|
-| `monster-tamers-image-scan-api-gateway` | 0 |
-| `monster-tamers-image-scan-auth` | 0 |
-| `monster-tamers-image-scan-players` | 0 |
-| `monster-tamers-image-scan-us06-collection` | 0 |
-| `monster-tamers-image-scan-us10-catalog` | 0 |
-| `monster-tamers-image-scan-us14-encounters` | 0 |
-| `monster-tamers-mysql:8.4.13` | 0 |
-| `monster-tamers-frontend:scan` | 0 |
-| `monster-tamers-bruno:4.3.0` | 0 |
-| `monster-tamers-locust:scan` | 0 |
-| `monster-tamers-prepare-load:scan` | 0 |
-| `monster-tamers-prepare-integration:scan` | 0 |
-| `monster-tamers-stub:scan` | 0 |
-| `monster-tamers-secrets:scan` | 0 |
-| `monster-tamers-js-analysis` | 0 |
-
-L'analizzatore JavaScript usa npm durante la build per installare le dipendenze
-ed eseguire `npm audit`, poi rimuove npm e le sue dipendenze incluse
-dall'immagine risultante. ESLint viene eseguito direttamente tramite Node:
-l'immagine analizzata non contiene quindi il pacchetto `tar` vulnerabile incluso
-in npm. Il runner Bruno segue lo stesso approccio: installa e controlla le sue
-dipendenze durante la build, poi rimuove npm prima della scansione dell'immagine.
-
-Le immagini dei sei servizi sono costruite con il prefisso del progetto di scansione;
-le immagini MySQL sono condivise come contenuto, mentre ogni servizio continua ad
-avere un container, un database, credenziali e una rete dati distinti.
+Rispetto alle otto immagini di gioco esaminate localmente con Docker Scout,
+la CI include anche l'immagine per l'analisi JavaScript e sei immagini di supporto.
+Lo [script di verifica](../scripts/security-checks.py) applica il filtro
+`--severity HIGH,CRITICAL` e fa fallire il job anche se una vulnerabilità di
+questi livelli è ancora priva di correzione. La scansione delle immagini
+pubblicate nel registro viene eseguita solo quando la [pipeline](../.github/workflows/ci.yml)
+parte su pianificazione o con avvio manuale.
 
 I limiti architetturali e i rischi residui sono descritti nel
 [modello delle minacce](../THREAT_MODEL.md) e nel README.
