@@ -13,7 +13,7 @@ info:
 # Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
 http:
   method: "GET"
-  url: "{{catalogUrl}}/monsters/diavolo-di-manchester"
+  url: "{{catalogUrl}}/monsters/braciacoda"
   auth: "inherit"
   headers:
     -
@@ -32,12 +32,12 @@ runtime:
       type: "tests"
       code: |-
         test("Dettagli Diavolo di Manchester pubblico", function () {
-        expect(res.body.id).to.equal("diavolo-di-manchester");
+        expect(res.body.id).to.equal("braciacoda");
         expect(res.body.name).to.equal("Diavolo di Manchester");
         expect(res.body.club).to.equal("Manchester United");
         expect(res.body.club_rank).to.equal(24);
         expect(res.body.stats).to.deep.equal({forza:95, salute:170, velocita:70, resistenza:260});
-        expect(res.body.image_url).to.include("diavolo-di-manchester/image");
+        expect(res.body.image_url).to.include("braciacoda/image");
         });
 
 # Codifica correttamente l'URL prima dell'invio.

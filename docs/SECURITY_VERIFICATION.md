@@ -1,11 +1,104 @@
-# Verifica della versione con sicurezza
+# Verifiche di sicurezza
 
-Per gli esiti aggiornati del 26 novembre 2026 (464 unit, 123 componenti,
-94 integrazione e 28 sicurezza API), consultare
-[AGGIORNAMENTO_CLUB_EDITION.md](../backend/tests/test_guides/AGGIORNAMENTO_CLUB_EDITION.md).
-Le scansioni e le misure di carico riportate sotto restano storiche.
+## Bandit e Docker Scout — 13 dicembre 2026
 
-Verifiche locali del **22 novembre 2026**, con Docker Desktop Linux e Python 3.12.
+### Analisi statica con Bandit
+
+Bandit 1.9.4, eseguito con Python 3.14.2, ha analizzato **5.274 righe di codice**
+in `backend/` e `scripts/`, compresi i test. Ha letto tutti i file e ha applicato
+14 esclusioni puntuali tramite commenti `# nosec` con il codice della regola.
+Nessuna riga è stata esclusa per intero.
+
+| Esecuzione | High | Medium | Low | Controlli esclusi |
+|---|---:|---:|---:|---:|
+| Con le esclusioni del progetto | 0 | 0 | 356 | 14 |
+| Con `--ignore-nosec` | 0 | 14 | 356 | 0 |
+
+La soglia della pipeline è **Medium**. La prima esecuzione supera il controllo
+perché tutte le segnalazioni sono di gravità Low. La voce *Confidence* indica
+quanto Bandit è certo del rilievo. Delle 356 segnalazioni, 343 hanno confidenza
+alta e 13 media.
+
+La seconda esecuzione ha permesso di verificare quali segnalazioni Medium
+vengono escluse e di esaminarne il contesto.
+
+| Regola | Occorrenze | Contesto e motivazione |
+|---|---:|---|
+| B104 | 7 | I sei servizi Python e lo stub di test ascoltano su `0.0.0.0` per ricevere richieste dagli altri container. Le reti e le porte pubblicate in Compose determinano la raggiungibilità dei servizi. |
+| B310 | 5 | Le chiamate a `urlopen()` nel controllo TLS e nella preparazione dei test di integrazione e di carico usano URL HTTPS predefiniti o validati prima della richiesta. |
+| B314 | 2 | I test unitari del catalogo usano `ElementTree.fromstring()` per leggere SVG generati localmente dai test. |
+
+Per ripetere le due verifiche dalla radice del progetto in PowerShell, eseguire
+i comandi seguenti. La seconda esecuzione restituisce un codice di uscita diverso
+da zero per i 14 rilievi Medium.
+
+```powershell
+py -m bandit -r backend scripts --severity-level medium
+py -m bandit -r backend scripts --severity-level medium --ignore-nosec
+```
+
+### Immagini di gioco con Docker Scout
+
+Docker Scout 1.28.0 ha rilevato **0 vulnerabilità Critical e 0 High in ciascuna
+delle otto immagini**. Tutte soddisfano la soglia richiesta dal progetto. I dati
+provengono dalla riga `Target` di `docker scout quickview` per ogni immagine
+locale. I cinque container MySQL usano la stessa immagine, conteggiata una volta.
+
+| Immagine | ID abbreviato | Critical | High | Medium | Low |
+|---|---|---:|---:|---:|---:|
+| `monster-tamers-clubs-api-gateway:latest` | `f4e4824997eb` | 0 | 0 | 5 | 1 |
+| `monster-tamers-clubs-auth:latest` | `6dd881b36e90` | 0 | 0 | 5 | 1 |
+| `monster-tamers-clubs-players:latest` | `44f171b2cd7a` | 0 | 0 | 5 | 1 |
+| `monster-tamers-clubs-us06-collection:latest` | `46f339e2024c` | 0 | 0 | 5 | 1 |
+| `monster-tamers-clubs-us10-catalog:latest` | `6359ca8582a6` | 0 | 0 | 5 | 1 |
+| `monster-tamers-clubs-us14-encounters:latest` | `c12625976a17` | 0 | 0 | 5 | 1 |
+| `monster-tamers-frontend:latest` | `0bdc72ae602d` | 0 | 0 | 0 | 0 |
+| `monster-tamers-mysql:26.10.0.1` | `cc15a3ffb7d7` | 0 | 0 | 0 | 0 |
+
+Prima delle correzioni, Scout riportava 7 High per ciascun servizio Python,
+8 High per il frontend e 4 Critical e 32 High per MySQL. Le immagini Python
+e Apache sono state ricostruite su Alpine 3.25 con versioni aggiornate di
+BusyBox e musl. Per MySQL sono stati aggiornati anche `zstd` e `libzstd`.
+La build in due fasi copia il filesystem aggiornato nell'immagine finale,
+escludendo gli strati che contenevano il binario `gosu` rimosso.
+
+Per ripetere la scansione con Docker Desktop attivo e Docker Scout autenticato,
+costruire le immagini con i tag della tabella ed eseguire questo blocco in PowerShell.
+
+```powershell
+$images = @(
+    'monster-tamers-clubs-api-gateway:latest'
+    'monster-tamers-clubs-auth:latest'
+    'monster-tamers-clubs-players:latest'
+    'monster-tamers-clubs-us06-collection:latest'
+    'monster-tamers-clubs-us10-catalog:latest'
+    'monster-tamers-clubs-us14-encounters:latest'
+    'monster-tamers-frontend:latest'
+    'monster-tamers-mysql:26.10.0.1'
+)
+foreach ($image in $images) {
+    docker scout quickview $image
+    if ($LASTEXITCODE -ne 0) { throw "Scansione non completata per $image" }
+}
+```
+
+Per ogni riga `Target` verificare che compaiano `0C` e `0H`. Il codice di uscita
+controllato nello script segnala solo eventuali errori di esecuzione. Gli ID
+permettono di distinguere build diverse con lo stesso tag. I risultati possono
+variare anche dopo un aggiornamento degli avvisi di sicurezza.
+
+**Trivy.** Il 13 dicembre la verifica locale è stata interrotta durante il
+download del database. Il controllo sulle immagini aggiornate è quindi in attesa
+della prossima esecuzione della [pipeline GitHub Actions](../.github/workflows/ci.yml)
+su push o pull request.
+
+## Verifiche precedenti — novembre 2026
+
+Il 26 novembre sono stati riportati 464 test unitari, 123 richieste di componente,
+94 di integrazione e 28 di sicurezza API. Le sezioni successive descrivono le
+prove del **22 novembre 2026**.
+
+Le prove sono state eseguite con Docker Desktop Linux e Python 3.12.
 I progetti di prova hanno database e porte propri. Le verifiche non modificano i
 volumi del progetto ordinario. I report locali sono in `security-reports/`, esclusi
 da Git; per rigenerarli usare i comandi del [README](../README.md).
@@ -38,7 +131,7 @@ inclusa l'esecuzione dalla cartella Google Drive. La copia esclude i metadati
 `desktop.ini` di Windows e passa da una directory temporanea locale. Una seconda
 generazione conserva chiavi, certificati e password MySQL gia presenti.
 
-## Persistenza e trasporto
+### Persistenza e trasporto
 
 Dopo la suite di integrazione, `backend/tests/verify-storage.py` ha verificato:
 
@@ -58,12 +151,12 @@ Il probe TLS su Gateway e Apache ha accettato il certificato attendibile e rifiu
 un certificato non attendibile o un hostname errato. Il frontend e stato controllato
 via HTTPS; questi esiti non costituiscono una prova automatizzata completa nel browser.
 
-## Analisi automatica
+### Analisi automatica del 22 novembre 2026
 
 - **Bandit:** nessun rilievo medio/alto nel codice Python del backend e degli script,
   compresi strumenti e test. Le sole annotazioni locali riguardano ascolto nel
   container (B104), URL HTTPS costanti o validati dei probe (B310), e parsing di SVG
-  prodotti dalle fixture locali (B314). Ogni annotazione spiega il contesto.
+  prodotti dalle fixture locali (B314).
 - **pip-audit:** nessuna vulnerabilita segnalata nei sei insiemi di requisiti runtime e nei
   tre insiemi di requisiti per test, sicurezza e carico, comprese le transitive.
 - **ESLint e npm audit:** gate superati. Il frontend non presenta advisory; il runner
@@ -103,11 +196,6 @@ dipendenze durante la build, poi rimuove npm prima della scansione dell'immagine
 Le immagini dei sei servizi sono costruite con il prefisso del progetto di scansione;
 le immagini MySQL sono condivise come contenuto, mentre ogni servizio continua ad
 avere un container, un database, credenziali e una rete dati distinti.
-
-La pipeline GitHub Actions e Dependabot sono configurati nei sorgenti. Questa
-verifica e locale: non e stata eseguita una pipeline remota su GitHub, ne Docker
-Scout. I risultati dipendono dagli Image ID e dal database degli advisory di questa
-esecuzione; ripetere i controlli dopo aggiornamenti e prima della consegna.
 
 I limiti architetturali e i rischi residui sono descritti nel
 [modello delle minacce](../THREAT_MODEL.md) e nel README.

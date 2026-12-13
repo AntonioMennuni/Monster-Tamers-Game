@@ -138,7 +138,7 @@
           "name": "05 Dettagli Diavolo di Manchester pubblico",
           "request": {
             "method": "GET",
-            "url": "{{catalogUrl}}/monsters/diavolo-di-manchester",
+            "url": "{{catalogUrl}}/monsters/braciacoda",
             "description": "Scopo: Dettagli Diavolo di Manchester pubblico.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nStesse attese del test di componente, raggiunte attraverso il Gateway.\nEseguire nell'ordine numerico della fase indicata nella guida."
           },
           "event": [
@@ -149,12 +149,12 @@
                 "exec": [
                   "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
                   "pm.test(\"Dettagli Diavolo di Manchester pubblico\", function(){",
-                  "pm.expect(pm.response.json().id).to.equal(\"diavolo-di-manchester\");",
+                  "pm.expect(pm.response.json().id).to.equal(\"braciacoda\");",
                   "pm.expect(pm.response.json().name).to.equal(\"Diavolo di Manchester\");",
                   "pm.expect(pm.response.json().club).to.equal(\"Manchester United\");",
                   "pm.expect(pm.response.json().club_rank).to.equal(24);",
                   "pm.expect(pm.response.json().stats).to.deep.equal({forza:95, salute:170, velocita:70, resistenza:260});",
-                  "pm.expect(pm.response.json().image_url).to.include(\"diavolo-di-manchester/image\");",
+                  "pm.expect(pm.response.json().image_url).to.include(\"braciacoda/image\");",
                   "});"
                 ]
               }
@@ -187,7 +187,7 @@
           "name": "07 Immagine JPEG comune pubblico",
           "request": {
             "method": "GET",
-            "url": "{{catalogUrl}}/monsters/diavolo-di-manchester/image",
+            "url": "{{catalogUrl}}/monsters/braciacoda/image",
             "description": "Scopo: Immagine JPEG comune pubblico.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nStesse attese del test di componente, raggiunte attraverso il Gateway.\nEseguire nell'ordine numerico della fase indicata nella guida."
           },
           "event": [
@@ -209,7 +209,7 @@
           "name": "08 Immagine JPEG epico pubblico",
           "request": {
             "method": "GET",
-            "url": "{{catalogUrl}}/monsters/leone-bavarese/image",
+            "url": "{{catalogUrl}}/monsters/leviatano-cremisi/image",
             "description": "Scopo: Immagine JPEG epico pubblico.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nStesse attese del test di componente, raggiunte attraverso il Gateway.\nEseguire nell'ordine numerico della fase indicata nella guida."
           },
           "event": [
@@ -231,7 +231,7 @@
           "name": "09 Immagine JPEG raro pubblico",
           "request": {
             "method": "GET",
-            "url": "{{catalogUrl}}/monsters/basilisco-blaugrana/image",
+            "url": "{{catalogUrl}}/monsters/frostalto/image",
             "description": "Scopo: Immagine JPEG raro pubblico.\nAttesa HTTP 200.\nDestinatario: Gateway reale, con servizi e database reali.\nStesse attese del test di componente, raggiunte attraverso il Gateway.\nEseguire nell'ordine numerico della fase indicata nella guida."
           },
           "event": [

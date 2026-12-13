@@ -38,7 +38,7 @@ def catalog():
 
 def test_weighted_score_against_hand_calculation():
     # Compare the score with 152, calculated manually before running the test.
-    item = monster("diavolo-di-manchester")
+    item = monster("braciacoda")
     item["stats"] = {"forza": 95, "salute": 170, "velocita": 70, "resistenza": 260}
     # Expected: (665 + 1020 + 210 + 1300) / 21 = 152.142857... -> 152.
     assert rules.score(item) == 152

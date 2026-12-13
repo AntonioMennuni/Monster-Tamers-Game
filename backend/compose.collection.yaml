@@ -4,7 +4,7 @@ name: "monster-component-collection"
 services:
   # The component's real MySQL database; these credentials are for tests only.
   database:
-    image: "monster-tamers-mysql:8.4.13"
+    image: "monster-tamers-mysql:26.10.0.1"
     environment:
       MYSQL_DATABASE: "component_db"
       MYSQL_USER: "component"

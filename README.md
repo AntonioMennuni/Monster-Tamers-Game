@@ -247,17 +247,15 @@ Al primo login vengono preparati profilo e tre comuni iniziali. E possibile
 consultare catalogo/collezione, preparare la squadra, avviare incontri, leggere XP, storico e recuperare un incontro pendente. Dopo cinque minuti occorre rifare il login.
 
 
-### Progressi indipendenti di due giocatori
+### Progressi di due giocatori
 
-Alice e Bob registrano due account. Al login ciascuno riceve un token associato al proprio `player_id` e, al primo accesso, un profilo e una collezione iniziale. Ciascuno salva una squadra scegliendo fino a tre ID dalla propria collezione. Due giocatori possono possedere lo stesso tipo di mostro.
+Dopo la registrazione e il primo accesso, ciascun giocatore ha un profilo, tre mostri comuni e uno storico vuoto. I due giocatori possono salvare squadre diverse, ciascuno scegliendo dalla propria collezione. Se il primo prova a inserire un mostro posseduto solo dal secondo, il servizio risponde con HTTP 400 (`invalid_team`) e conserva la squadra precedente.
 
-Se Alice prova a schierare un mostro posseduto soltanto da Bob, il servizio risponde con `400 invalid_team` e conserva la squadra precedente. Quando Alice termina un incontro, il risultato entra nel suo storico e gli XP vengono accreditati al suo profilo. Alla prima soglia di 150 XP riceve un nuovo mostro se disponibile. Bob mantiene la propria squadra, i propri XP e il proprio storico e ottiene il premio quando raggiunge la soglia con i suoi incontri.
+Quando il primo giocatore conclude un incontro, l'esito compare nel suo storico. Una vittoria assegna 50 XP, un pareggio 25 e una sconfitta 0. Al raggiungimento di 150 XP il giocatore riceve un nuovo mostro, conserva gli XP e vede la prossima soglia a 300. Il secondo giocatore conserva la propria squadra, la propria collezione, gli XP e lo storico fino a quando gioca a sua volta.
 
-Dopo un nuovo login ciascuno ritrova i progressi associati al proprio account. Il Gateway espone profilo, collezione, squadra e storico sotto `/api/v1/players/{player_id}`, con i suffissi `/collection`, `/team` e `/encounters` per le rispettive risorse. Una richiesta di un giocatore ai dati personali dell'altro viene rifiutata con `403`.
+Al successivo accesso, ciascuno ritrova nel profilo i propri XP e la prossima soglia, nella collezione i premi ricevuti, nella squadra la formazione salvata e nello storico i propri incontri.
 
-Gli ID dei mostri sono definiti in `backend/us10/club-identities.json`.
-
-## 6. Test e analisi di sicurezza
+## 6. Test
 
 ### Unit tests
 

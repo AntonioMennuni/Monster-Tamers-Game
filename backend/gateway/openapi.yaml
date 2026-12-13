@@ -107,7 +107,7 @@
                   "player_id": "demo-player",
                   "items": [
                     {
-                      "id": "diavolo-di-manchester",
+                      "id": "braciacoda",
                       "name": "Diavolo di Manchester",
                       "rarity": "comune",
                       "stats": {
@@ -116,7 +116,7 @@
                         "velocita": 70,
                         "resistenza": 260
                       },
-                      "image_url": "https://localhost:8000/api/v1/catalog/monsters/diavolo-di-manchester/image"
+                      "image_url": "https://localhost:8000/api/v1/catalog/monsters/braciacoda/image"
                     }
                   ],
                   "count": 1

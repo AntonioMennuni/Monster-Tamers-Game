@@ -1,5 +1,5 @@
 # Build a standalone static-site image; it is run separately from the backend Compose stack.
-FROM httpd:2.4.71-alpine3.24
+FROM httpd:2.4-alpine@sha256:d56f7c9ec6781bb0b96170115dab2dc88bebfa6e24122594622af19877fc3175
 
 # Upgrade Alpine packages, switch Apache to an unprivileged listening port, and enable
 # the modules and virtual host needed for HTTPS. Prepare only Apache's runtime log

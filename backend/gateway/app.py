@@ -128,7 +128,7 @@ def list_catalog():
 
 
 # <monster_id> is a dynamic path parameter. For example, in the request
-# /api/v1/catalog/monsters/diavolo-di-manchester Flask passes "diavolo-di-manchester" to the function.
+# /api/v1/catalog/monsters/braciacoda Flask passes "braciacoda" to the function.
 # This public route maps to US-10's internal GET /monsters/<id> endpoint;
 # the two paths do not have to be identical.
 @app.get("/api/v1/catalog/monsters/<monster_id>")
