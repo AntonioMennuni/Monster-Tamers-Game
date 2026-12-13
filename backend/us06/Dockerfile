@@ -1,5 +1,5 @@
 # Build context is the repository root so this image can copy the shared backend modules.
-FROM python:3.12.16-alpine3.24@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89
+FROM python:3.12-alpine@sha256:bc21b0346f531d55bcf3759f1f03df668fa0f0ba6bb1f5fa50f395f9dd680ea7
 WORKDIR /app
 # Install dependencies used by collection persistence and downstream HTTP calls.
 COPY backend/us06/requirements.txt .

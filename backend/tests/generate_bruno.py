@@ -99,16 +99,16 @@ for (const monster of res.body.items) {
 }''')
     add(g, "Filtro raro pubblico", "GET", "/monsters?rarity=raro", checks='expect(res.body.count).to.equal(12); expect(res.body.items.every(m => m.rarity === "raro")).to.equal(true);')
     error(g, "Rarita non valida pubblico", "GET", "/monsters?rarity=leggendario", "invalid_rarity")
-    add(g, "Dettagli Diavolo di Manchester pubblico", "GET", "/monsters/diavolo-di-manchester", checks='''expect(res.body.id).to.equal("diavolo-di-manchester");
+    add(g, "Dettagli Diavolo di Manchester pubblico", "GET", "/monsters/braciacoda", checks='''expect(res.body.id).to.equal("braciacoda");
 expect(res.body.name).to.equal("Diavolo di Manchester");
 expect(res.body.club).to.equal("Manchester United");
 expect(res.body.club_rank).to.equal(24);
 expect(res.body.stats).to.deep.equal({forza:95, salute:170, velocita:70, resistenza:260});
-expect(res.body.image_url).to.include("diavolo-di-manchester/image");''')
+expect(res.body.image_url).to.include("braciacoda/image");''')
     error(g, "Mostro assente pubblico", "GET", "/monsters/non-esiste", "monster_not_found", 404)
     # Check binary signatures in headers; JPEG bytes must not be interpreted as JSON or SVG.
     jpeg_checks = 'expect(res.headers["content-type"]).to.include("image/jpeg"); expect(Number(res.headers["content-length"])).to.be.greaterThan(1000);'
-    for monster_id, rarity in (("diavolo-di-manchester", "comune"), ("leone-bavarese", "epico"), ("basilisco-blaugrana", "raro")):
+    for monster_id, rarity in (("braciacoda", "comune"), ("leviatano-cremisi", "epico"), ("frostalto", "raro")):
         add(g, f"Immagine JPEG {rarity} pubblico", "GET", f"/monsters/{monster_id}/image", checks=jpeg_checks)
     error(g, "Immagine assente pubblico", "GET", "/monsters/non-esiste/image", "monster_not_found", 404)
 
@@ -440,7 +440,7 @@ def generate():
             req = {"method": case["method"], "url": url, "description": explanation, "header": [{"key": "Content-Type", "value": "application/json"}]}
             if case["body"] is not None:
                 req["body"] = {"mode": "raw", "raw": json.dumps(case["body"])}
-tests = '// The expected status belongs to this case: even 400 or 202 can indicate a passing test.\n' + f'pm.test("HTTP {case["status"]}", function() {{ pm.response.to.have.status({case["status"]}); }});'
+            tests = '// The expected status belongs to this case: even 400 or 202 can indicate a passing test.\n' + f'pm.test("HTTP {case["status"]}", function() {{ pm.response.to.have.status({case["status"]}); }});'
             if case["checks"]:
                 # Inspect JPEG headers without attempting to parse the binary body as JSON.
                 checks = convert(comment_script(case["checks"])).replace("String(pm.response.json())", "pm.response.text()")

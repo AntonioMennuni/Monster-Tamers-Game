@@ -3,9 +3,9 @@
   "snapshot": "2026-11-25",
   "source": "https://it.uefa.com/nationalassociations/uefarankings/club/?year=2027",
   "cross_reference": "https://footstat.net/uefa/team_ranking/2027",
-  "note": "Stable IDs use the current card names. Rarities and base stats follow docs/monsters.txt.",
+  "note": "Ordine concordato per la presentazione; ID, rarita e valori restano quelli del catalogo originale.",
   "monsters": {
-    "leone-bavarese": {
+    "leviatano-cremisi": {
       "rank": 1,
       "club": "Bayern Monaco",
       "name": "Leone Bavarese",
@@ -16,9 +16,10 @@
       ],
       "pattern": "solid",
       "monogram": "FCB",
-      "country": "GER"
+      "country": "GER",
+      "legacy_name": "Leviatano Cremisi"
     },
-    "golem-cannoniere": {
+    "astradrago": {
       "rank": 2,
       "club": "Arsenal",
       "name": "Golem Cannoniere",
@@ -29,9 +30,10 @@
       ],
       "pattern": "solid",
       "monogram": "ARS",
-      "country": "ENG"
+      "country": "ENG",
+      "legacy_name": "Astradrago"
     },
-    "drago-reale": {
+    "titano-abissale": {
       "rank": 3,
       "club": "Real Madrid",
       "name": "Drago Reale",
@@ -42,9 +44,10 @@
       ],
       "pattern": "solid",
       "monogram": "RMA",
-      "country": "ESP"
+      "country": "ESP",
+      "legacy_name": "Titano Abissale"
     },
-    "grifone-parigino": {
+    "colosso-tempesta": {
       "rank": 4,
       "club": "Paris Saint-Germain",
       "name": "Grifone Parigino",
@@ -55,9 +58,10 @@
       ],
       "pattern": "stripes",
       "monogram": "PSG",
-      "country": "FRA"
+      "country": "FRA",
+      "legacy_name": "Colosso Tempesta"
     },
-    "toro-nerazzurro": {
+    "drago-solare": {
       "rank": 5,
       "club": "Inter",
       "name": "Toro Nerazzurro",
@@ -68,9 +72,10 @@
       ],
       "pattern": "stripes",
       "monogram": "INT",
-      "country": "ITA"
+      "country": "ITA",
+      "legacy_name": "Drago Solare"
     },
-    "drago-celeste": {
+    "fenice-astrale": {
       "rank": 6,
       "club": "Manchester City",
       "name": "Drago Celeste",
@@ -81,9 +86,10 @@
       ],
       "pattern": "solid",
       "monogram": "MCI",
-      "country": "ENG"
+      "country": "ENG",
+      "legacy_name": "Fenice Astrale"
     },
-    "basilisco-blaugrana": {
+    "frostalto": {
       "rank": 7,
       "club": "Barcellona",
       "name": "Basilisco Blaugrana",
@@ -94,9 +100,10 @@
       ],
       "pattern": "stripes",
       "monogram": "BAR",
-      "country": "ESP"
+      "country": "ESP",
+      "legacy_name": "Frostalto"
     },
-    "fenice-di-anfield": {
+    "corazzalto": {
       "rank": 8,
       "club": "Liverpool",
       "name": "Fenice di Anfield",
@@ -107,9 +114,10 @@
       ],
       "pattern": "solid",
       "monogram": "LIV",
-      "country": "ENG"
+      "country": "ENG",
+      "legacy_name": "Corazzalto"
     },
-    "grifone-giallonero": {
+    "rocciare": {
       "rank": 9,
       "club": "Borussia Dortmund",
       "name": "Grifone Giallonero",
@@ -120,9 +128,10 @@
       ],
       "pattern": "stripes",
       "monogram": "BVB",
-      "country": "GER"
+      "country": "GER",
+      "legacy_name": "Rocciare"
     },
-    "chimera-di-leverkusen": {
+    "vulcanide": {
       "rank": 10,
       "club": "Bayer Leverkusen",
       "name": "Chimera di Leverkusen",
@@ -133,9 +142,10 @@
       ],
       "pattern": "sash",
       "monogram": "B04",
-      "country": "GER"
+      "country": "GER",
+      "legacy_name": "Vulcanide"
     },
-    "leone-di-birmingham": {
+    "abissale": {
       "rank": 11,
       "club": "Aston Villa",
       "name": "Leone di Birmingham",
@@ -146,9 +156,10 @@
       ],
       "pattern": "solid",
       "monogram": "AVL",
-      "country": "ENG"
+      "country": "ENG",
+      "legacy_name": "Abissale"
     },
-    "orso-colchonero": {
+    "coralombra": {
       "rank": 12,
       "club": "Atletico Madrid",
       "name": "Orso Colchonero",
@@ -159,9 +170,10 @@
       ],
       "pattern": "stripes",
       "monogram": "ATM",
-      "country": "ESP"
+      "country": "ESP",
+      "legacy_name": "Coralombra"
     },
-    "lupa-capitolina": {
+    "cristalupo": {
       "rank": 13,
       "club": "Roma",
       "name": "Lupa Capitolina",
@@ -172,9 +184,10 @@
       ],
       "pattern": "solid",
       "monogram": "ROM",
-      "country": "ITA"
+      "country": "ITA",
+      "legacy_name": "Cristalupo"
     },
-    "drago-do-porto": {
+    "auralince": {
       "rank": 14,
       "club": "Porto",
       "name": "Drago do Porto",
@@ -185,9 +198,10 @@
       ],
       "pattern": "stripes",
       "monogram": "FCP",
-      "country": "POR"
+      "country": "POR",
+      "legacy_name": "Auralince"
     },
-    "gufo-delle-fiandre": {
+    "sylvafiamma": {
       "rank": 15,
       "club": "Club Brugge",
       "name": "Gufo delle Fiandre",
@@ -198,9 +212,10 @@
       ],
       "pattern": "stripes",
       "monogram": "BRU",
-      "country": "BEL"
+      "country": "BEL",
+      "legacy_name": "Sylvafiamma"
     },
-    "leone-di-lisbona": {
+    "lunacorno": {
       "rank": 16,
       "club": "Sporting CP",
       "name": "Leone di Lisbona",
@@ -211,9 +226,10 @@
       ],
       "pattern": "hoops",
       "monogram": "SCP",
-      "country": "POR"
+      "country": "POR",
+      "legacy_name": "Lunacorno"
     },
-    "aquila-vermiglia": {
+    "tempestaro": {
       "rank": 17,
       "club": "Benfica",
       "name": "Aquila Vermiglia",
@@ -224,9 +240,10 @@
       ],
       "pattern": "solid",
       "monogram": "SLB",
-      "country": "POR"
+      "country": "POR",
+      "legacy_name": "Tempestaro"
     },
-    "basilisco-verdiblanco": {
+    "folgorex": {
       "rank": 18,
       "club": "Real Betis",
       "name": "Basilisco Verdiblanco",
@@ -237,9 +254,10 @@
       ],
       "pattern": "stripes",
       "monogram": "BET",
-      "country": "ESP"
+      "country": "ESP",
+      "legacy_name": "Folgorex"
     },
-    "gallo-degli-spurs": {
+    "pietrino": {
       "rank": 19,
       "club": "Tottenham",
       "name": "Gallo degli Spurs",
@@ -250,9 +268,10 @@
       ],
       "pattern": "solid",
       "monogram": "TOT",
-      "country": "ENG"
+      "country": "ENG",
+      "legacy_name": "Pietrino"
     },
-    "grifone-viola": {
+    "gusciotto": {
       "rank": 20,
       "club": "Fiorentina",
       "name": "Grifone Viola",
@@ -263,9 +282,10 @@
       ],
       "pattern": "solid",
       "monogram": "FIO",
-      "country": "ITA"
+      "country": "ITA",
+      "legacy_name": "Gusciotto"
     },
-    "leone-di-stamford": {
+    "nottolo": {
       "rank": 21,
       "club": "Chelsea",
       "name": "Leone di Stamford",
@@ -276,9 +296,10 @@
       ],
       "pattern": "solid",
       "monogram": "CHE",
-      "country": "ENG"
+      "country": "ENG",
+      "legacy_name": "Nottolo"
     },
-    "titano-bergamasco": {
+    "sassicchio": {
       "rank": 22,
       "club": "Atalanta",
       "name": "Titano Bergamasco",
@@ -289,9 +310,10 @@
       ],
       "pattern": "stripes",
       "monogram": "ATA",
-      "country": "ITA"
+      "country": "ITA",
+      "legacy_name": "Sassicchio"
     },
-    "golem-di-eindhoven": {
+    "boscetto": {
       "rank": 23,
       "club": "PSV",
       "name": "Golem di Eindhoven",
@@ -302,9 +324,10 @@
       ],
       "pattern": "stripes",
       "monogram": "PSV",
-      "country": "NED"
+      "country": "NED",
+      "legacy_name": "Boscetto"
     },
-    "diavolo-di-manchester": {
+    "braciacoda": {
       "rank": 24,
       "club": "Manchester United",
       "name": "Diavolo di Manchester",
@@ -315,9 +338,10 @@
       ],
       "pattern": "solid",
       "monogram": "MUN",
-      "country": "ENG"
+      "country": "ENG",
+      "legacy_name": "Braciacoda"
     },
-    "drago-partenopeo": {
+    "tizzicoda": {
       "rank": 25,
       "club": "Napoli",
       "name": "Drago Partenopeo",
@@ -328,9 +352,10 @@
       ],
       "pattern": "solid",
       "monogram": "NAP",
-      "country": "ITA"
+      "country": "ITA",
+      "legacy_name": "Tizzicoda"
     },
-    "canarino-del-bosforo": {
+    "argillino": {
       "rank": 26,
       "club": "Fenerbahce",
       "name": "Canarino del Bosforo",
@@ -341,9 +366,10 @@
       ],
       "pattern": "stripes",
       "monogram": "FEN",
-      "country": "TUR"
+      "country": "TUR",
+      "legacy_name": "Argillino"
     },
-    "diavolo-rossonero": {
+    "nebbiolo": {
       "rank": 27,
       "club": "Milan",
       "name": "Diavolo Rossonero",
@@ -354,9 +380,10 @@
       ],
       "pattern": "stripes",
       "monogram": "MIL",
-      "country": "ITA"
+      "country": "ITA",
+      "legacy_name": "Nebbiolo"
     },
-    "colosso-del-pireo": {
+    "cuorprato": {
       "rank": 28,
       "club": "Olympiacos",
       "name": "Colosso del Pireo",
@@ -367,9 +394,10 @@
       ],
       "pattern": "stripes",
       "monogram": "OLY",
-      "country": "GRE"
+      "country": "GRE",
+      "legacy_name": "Cuorprato"
     },
-    "grifone-della-foresta": {
+    "lombraluce": {
       "rank": 29,
       "club": "Friburgo",
       "name": "Grifone della Foresta",
@@ -380,9 +408,10 @@
       ],
       "pattern": "stripes",
       "monogram": "SCF",
-      "country": "GER"
+      "country": "GER",
+      "legacy_name": "Lombraluce"
     },
-    "lupo-artico": {
+    "goccia": {
       "rank": 30,
       "club": "Bodo/Glimt",
       "name": "Lupo Artico",
@@ -393,9 +422,10 @@
       ],
       "pattern": "solid",
       "monogram": "BOD",
-      "country": "NOR"
+      "country": "NOR",
+      "legacy_name": "Goccia"
     },
-    "titano-della-miniera": {
+    "mossolino": {
       "rank": 31,
       "club": "Shakhtar Donetsk",
       "name": "Titano della Miniera",
@@ -406,9 +436,10 @@
       ],
       "pattern": "stripes",
       "monogram": "SHA",
-      "country": "UKR"
+      "country": "UKR",
+      "legacy_name": "Mossolino"
     },
-    "zebra-d-acciaio": {
+    "fiammorso": {
       "rank": 32,
       "club": "Juventus",
       "name": "Zebra d'Acciaio",
@@ -419,9 +450,10 @@
       ],
       "pattern": "stripes",
       "monogram": "JUV",
-      "country": "ITA"
+      "country": "ITA",
+      "legacy_name": "Fiammorso"
     },
-    "mastino-delle-fiandre": {
+    "spinarco": {
       "rank": 33,
       "club": "Lille",
       "name": "Mastino delle Fiandre",
@@ -432,9 +464,10 @@
       ],
       "pattern": "solid",
       "monogram": "LOSC",
-      "country": "FRA"
+      "country": "FRA",
+      "legacy_name": "Spinarco"
     },
-    "drago-del-danubio": {
+    "rovetto": {
       "rank": 34,
       "club": "Ferencvaros",
       "name": "Drago del Danubio",
@@ -445,9 +478,10 @@
       ],
       "pattern": "stripes",
       "monogram": "FTC",
-      "country": "HUN"
+      "country": "HUN",
+      "legacy_name": "Rovetto"
     },
-    "titano-di-rotterdam": {
+    "scintillo": {
       "rank": 35,
       "club": "Feyenoord",
       "name": "Titano di Rotterdam",
@@ -458,9 +492,10 @@
       ],
       "pattern": "half",
       "monogram": "FEY",
-      "country": "NED"
+      "country": "NED",
+      "legacy_name": "Scintillo"
     },
-    "leone-di-bruxelles": {
+    "ruscello": {
       "rank": 36,
       "club": "Union Saint-Gilloise",
       "name": "Leone di Bruxelles",
@@ -471,9 +506,10 @@
       ],
       "pattern": "solid",
       "monogram": "USG",
-      "country": "BEL"
+      "country": "BEL",
+      "legacy_name": "Ruscello"
     },
-    "aquila-di-francoforte": {
+    "zampalesta": {
       "rank": 37,
       "club": "Eintracht Francoforte",
       "name": "Aquila di Francoforte",
@@ -484,9 +520,10 @@
       ],
       "pattern": "stripes",
       "monogram": "SGE",
-      "country": "GER"
+      "country": "GER",
+      "legacy_name": "Zampalesta"
     },
-    "toro-di-lipsia": {
+    "fruscialuce": {
       "rank": 38,
       "club": "RB Lipsia",
       "name": "Toro di Lipsia",
@@ -497,9 +534,10 @@
       ],
       "pattern": "solid",
       "monogram": "RBL",
-      "country": "GER"
+      "country": "GER",
+      "legacy_name": "Fruscialuce"
     },
-    "lupo-di-alkmaar": {
+    "ventolino": {
       "rank": 39,
       "club": "AZ Alkmaar",
       "name": "Lupo di Alkmaar",
@@ -510,9 +548,10 @@
       ],
       "pattern": "solid",
       "monogram": "AZ",
-      "country": "NED"
+      "country": "NED",
+      "legacy_name": "Ventolino"
     },
-    "drago-di-donostia": {
+    "piumarco": {
       "rank": 40,
       "club": "Real Sociedad",
       "name": "Drago di Donostia",
@@ -523,7 +562,8 @@
       ],
       "pattern": "stripes",
       "monogram": "RSO",
-      "country": "ESP"
+      "country": "ESP",
+      "legacy_name": "Piumarco"
     }
   }
 }

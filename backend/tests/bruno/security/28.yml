@@ -10,7 +10,7 @@ info:
 # Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
 http:
   method: "GET"
-  url: "{{gatewayUrl}}/api/v1/catalog/monsters/diavolo-di-manchester/image"
+  url: "{{gatewayUrl}}/api/v1/catalog/monsters/braciacoda/image"
   headers:
     -
       name: "Authorization"

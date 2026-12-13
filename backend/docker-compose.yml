@@ -6,7 +6,7 @@ services:
   # US-06 owns this database. Only the Collection service joins its private data network.
   mysql-us06:
     # All database containers use the project's hardened MySQL image.
-    image: monster-tamers-mysql:8.4.13
+    image: monster-tamers-mysql:26.10.0.1
     # Create one schema and one least-privilege application account for US-06.
     # Passwords are read from mounted secret files instead of being stored in this YAML.
     environment:
@@ -49,7 +49,7 @@ services:
       dockerfile: backend/mysql/Dockerfile
   # US-10 owns its catalog database on a separate private data network.
   mysql-us10:
-    image: monster-tamers-mysql:8.4.13
+    image: monster-tamers-mysql:26.10.0.1
     # Use a dedicated schema and application account with file-backed passwords.
     environment:
       MYSQL_DATABASE: us10_db
@@ -214,7 +214,7 @@ services:
     - ALL
   # Players owns player profiles and XP in its own MySQL instance.
   mysql-players:
-    image: monster-tamers-mysql:8.4.13
+    image: monster-tamers-mysql:26.10.0.1
     # Use a dedicated schema/account and secret files for both application and root passwords.
     environment:
       MYSQL_DATABASE: players_db
@@ -255,7 +255,7 @@ services:
       dockerfile: backend/mysql/Dockerfile
   # US-14 owns encounter, team, and history data in a separate MySQL instance.
   mysql-us14:
-    image: monster-tamers-mysql:8.4.13
+    image: monster-tamers-mysql:26.10.0.1
     # Use service-specific schema credentials supplied through Docker secrets.
     environment:
       MYSQL_DATABASE: us14_db
@@ -484,7 +484,7 @@ services:
     - ALL
   # Auth's account database is isolated from all game-service databases.
   mysql-auth:
-    image: monster-tamers-mysql:8.4.13
+    image: monster-tamers-mysql:26.10.0.1
     # Use dedicated Auth credentials supplied through secret files.
     environment:
       MYSQL_DATABASE: auth_db
