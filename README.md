@@ -1,160 +1,110 @@
 # Monster Tamers
 
-## 1. Gruppo
+## 1. Team
 
-**Nome del gruppo:** GASER
+**Team name:** GASER
 
-| Nome    | Cognome       | Email |
-|LUIGI|   |MILONE|        |l.milone@studenti.unipi.it|
-|ANTONIO| |MENNUNI|       |a.mennuni@studenti.unipi.it|
-|CLUDIO|  |CINGILLO|      |c.cingillo@studenti.unipi.it|
-|STEFANO| |SANTOMAGGIO|   |s.santomaggio@studenti.unipi.it|
-
-## 2. Architettura e stato attuale
-
-Il browser usa esclusivamente il Gateway HTTPS su `localhost:8000`. Il frontend Apache e un container separato, sulla rete Docker `bridge`, fuori dalla rete Compose del backend. Le regole, i risultati, gli XP e i premi sono calcolati dal backend.
-
-![Diagramma del progetto](docs/architecture.png)
-
-Il diagramma rappresenta i sei servizi applicativi, incluso Auth, e i cinque database dedicati. Il [modello delle minacce](THREAT_MODEL.md) dettaglia i confini di fiducia e i controlli sui flussi autenticati. Responsabilità e recupero sono descritti in [system-design.md](docs/system-design.md); i flussi di accesso e comunicazione in [ms _architecture_and_comm.txt](<docs/ms _architecture_and_comm.txt>).
-
-| Servizio | Responsabilita e persistenza | Database dedicato |
+| First name | Last name | Email |
 |---|---|---|
-| Gateway | Instradamento, controllo JWT, proprieta, scope e audit | Nessuno |
-| Auth | Registrazione, credenziali, ruoli e JWT | `mysql-auth` |
-| Catalogo US-10 | Catalogo di 40 mostri, caratteristiche e immagini | `mysql-us10` |
-| Collezione US-06 | Mostri posseduti, potenziamenti, premi e ricevute idempotenti | `mysql-us06` |
-| Giocatori | Profilo, XP cumulativi e accrediti idempotenti | `mysql-players` |
-| Incontri US-14 | Squadre, simulazione, snapshot, storico e recupero | `mysql-us14` |
+| LUIGI | MILONE | l.milone@studenti.unipi.it |
+| ANTONIO | MENNUNI | a.mennuni@studenti.unipi.it |
+| CLUDIO | CINGILLO | c.cingillo@studenti.unipi.it |
+| STEFANO | SANTOMAGGIO | s.santomaggio@studenti.unipi.it |
 
-Il backend comprende **sei container applicativi e cinque MySQL**: undici
-container. Solo il Gateway pubblica una porta. Ogni servizio possiede credenziali, volume e rete dati propri; nessun servizio legge il database di un altro. Auth prepara profilo e collezione tramite API HTTPS, senza SQL fra database.
+## 2. Architecture and implementation status
 
-Il gioco mantiene squadre di 1-3 mostri e punteggi con pesi 7/6/3/5.
-Incontri determina l'esito; Giocatori assegna 50/25/0 XP per vittoria/pareggio/
-sconfitta e calcola le soglie premio ogni 150 XP. Gli XP
-non sono consumati. Incontri sceglie il premio; Collezione registra la proprieta. Gli effetti remoti sono idempotenti e un incontro `pending` si riprende con `/resolve`.
+The browser sends all API requests to the HTTPS Gateway at `localhost:8000`. Apache serves the frontend in a separate container on Docker’s `bridge` network, outside the backend Compose network. The backend enforces game rules and calculates outcomes, XP and rewards.
 
-Le card associano 40 club ai mostri esistenti, con immagini 3D e nomi dedicati. Identificativi, caratteristiche, rarità e regole rimangono invariati. La formazione è visibile prima dell'incontro; le card degli avversari compaiono nei risultati, con le caratteristiche iniziali e i progressi separati.
+![Project architecture](docs/architecture.png)
 
-## 3. Sicurezza e autenticazione
+The diagram shows six application services, including Auth, and five dedicated databases. The [threat model](THREAT_MODEL.md) describes trust boundaries and controls for authenticated requests. See [system-design.md](docs/system-design.md) for service responsibilities and recovery, and [access and communication flows](<docs/ms _architecture_and_comm.txt>) for service interactions.
 
-### Trasporto, input e dati
+| Service | Responsibilities and persistent data | Dedicated database |
+|---|---|---|
+| Gateway | Routing, JWT verification, ownership and scope checks, auditing | None |
+| Auth | Registration, credentials, roles and JWTs | `mysql-auth` |
+| Catalog US-10 | Catalog of 40 monsters, stats and images | `mysql-us10` |
+| Collection US-06 | Owned monsters, upgrades, rewards and idempotent receipts | `mysql-us06` |
+| Players | Profiles, cumulative XP and idempotent XP credits | `mysql-players` |
+| Encounters US-14 | Teams, simulation, snapshots, history and recovery | `mysql-us14` |
 
-- HTTPS fra browser, Gateway e microservizi; TLS verificato verso MySQL. Ogni endpoint
-  ha un certificato self-signed con hostname/SAN, e i chiamanti verificano il bundle. Nessuna opzione `verify=False` o TLS disattivato.
-- Controlli in **ogni microservizio**, anche sulle chiamate dirette: dimensione del
-  body 16 KiB, JSON finito e senza chiavi duplicate, profondita e liste limitate, testo stampabile, lunghezze massime, identificativi e parametri ammessi. Gli input ostili sono rifiutati con `400` o `413`, senza correzioni silenziose.
-- Query SQL parametrizzate; nomi, password e altri dati ricevuti non diventano codice.
-- Fernet con chiavi diverse per servizio cifra account Auth (nome utente, hash e ruoli),
-  nomi dei profili, squadre, snapshot degli incontri e ricevute degli effetti.
-  I record cifrati sono verificati prima della lettura; un record corrotto non viene
-  restituito come dato valido. Le API autorizzate ricevono il contenuto decifrato.
-- Password degli utenti con **hash scrypt, salt casuale e confronto a tempo costante**.
-  Non e conservata una password reversibile: nel record cifrato e salvato l'hash.
-  Un utente inesistente e una password errata hanno lo stesso errore; si calcola
-  scrypt anche per l'utente inesistente.
-- Password MySQL, chiavi Fernet, chiavi JWT e credenziali dei servizi sono file Docker
-  secrets. Nessun valore di produzione predefinito nei sorgenti o nel Compose.
-- I dati pubblici del catalogo e i metadati necessari a query/indici, inclusi    identificativi,
-  XP numerici, caratteristiche correnti e stato `pending/completed`, restano in chiaro.
-  La cifratura applicativa non equivale alla cifratura dell'intero volume MySQL.
+The backend runs eleven containers, **six application containers and five MySQL instances**. Only the Gateway publishes a backend port. Each database has its own credentials, volume and data network. Only its owning service can access it. Auth provisions profiles and collections through HTTPS APIs.
 
-### OAuth2 e verifica decentralizzata
+Teams contain one to three monsters. Scoring uses weights of 7/6/3/5. Encounters determines the outcome. Players awards 50 XP for a win, 25 for a draw and 0 for a loss. It reports every 150 XP threshold crossed, and players keep their XP. Encounters selects the reward and Collection records ownership. Remote operations are idempotent. Use `/resolve` to resume a `pending` encounter.
 
-Si usa il **Resource Owner Password Credentials Grant**, come richiesto dal progetto
-(RFC 6749, sezione 4.3). `POST /token` accetta un form
-`application/x-www-form-urlencoded` con `grant_type=password`, `username`, `password`
-e, facoltativamente, `scope`. E disponibile anche il body JSON usato negli esempi didattici.
-Il flusso e adottato per questo progetto; non e un'implementazione OpenID Connect.
+The 40 monster cards feature club-inspired names and 3D portraits. The cards use the catalog’s IDs, stats and rarities and follow the same game rules. Players see their lineup before the encounter. Opponent cards appear in the results, which show starting stats and upgrades separately.
 
-Auth emette access token **JWT RS256 della durata di 300 secondi**, con
-`iss`, `aud`, `sub`, `iat`, `exp`, `roles`, `scope` e `jti`.
-La chiave privata e montata soltanto in Auth. Gateway e servizi verificano
-**localmente** firma, algoritmo fisso RS256, issuer, audience, scadenza, claim,
-ruolo, scope e proprieta dei dati. Non effettuano introspection a ogni richiesta.
-Il Gateway inoltra il bearer originale; i servizi ripetono i controlli.
+## 3. Security and authentication
 
-| Identita | Permessi |
+### Transport, input and data protection
+
+- The browser, Gateway and microservices communicate over HTTPS. MySQL connections use verified TLS. Each endpoint has a self-signed certificate with its hostname in the SAN. Callers verify the certificate bundle and keep TLS verification enabled throughout.
+- **Every microservice** validates input, including direct requests. Checks include a 16 KiB body limit, finite JSON numbers, unique keys, bounded nesting and list sizes, printable text, maximum lengths and allowlists for identifiers and parameters. Services reject invalid input with `400` or `413` instead of silently rewriting it.
+- Parameterized SQL queries keep names, passwords and other inputs separate from executable SQL.
+- Fernet encrypts Auth accounts (username, password hash and roles), profile names, teams, encounter snapshots and effect receipts using separate keys per service. Services verify encrypted records before reading them, reject corrupted records and return decrypted content to authorized callers.
+- Auth uses **scrypt hashing, random salts and constant-time comparisons**. The encrypted record stores the password hash. Unknown usernames and incorrect passwords produce the same error. Auth runs scrypt even for unknown usernames.
+- Docker secret files hold MySQL passwords, Fernet keys, JWT keys and service credentials. Source code and Compose files provide no default production credentials.
+- Public catalog data and metadata needed for queries and indexes remain in plaintext. These include IDs, numeric XP, current stats and `pending/completed` status. Application encryption covers selected fields rather than entire MySQL volumes.
+
+### OAuth2 and decentralized verification
+
+The project requires the **Resource Owner Password Credentials Grant** (RFC 6749, section 4.3). `POST /token` accepts an `application/x-www-form-urlencoded` form with `grant_type=password`, `username`, `password` and optional `scope`. It also accepts the JSON body used in the teaching examples. OpenID Connect is outside the scope of this implementation.
+
+Auth issues **RS256 JWT access tokens valid for 300 seconds** with `iss`, `aud`, `sub`, `iat`, `exp`, `roles`, `scope` and `jti`. Only Auth mounts the private key. The Gateway and services **locally** verify the signature, fixed RS256 algorithm, issuer, audience, expiration, claims, role, scope and resource ownership. This avoids token introspection on every request. The Gateway forwards the original bearer token and the destination service repeats the checks.
+
+| Identity | Permissions |
 |---|---|
-| `player` | Catalogo e operazioni sui propri progressi |
-| `viewer` | Consultazione del catalogo; nessun accesso al gioco |
-| `admin` | Provisioning e fixture, assegnabile soltanto dalla CLI amministrativa |
-| `service:us06` | Lettura del catalogo per assegnare i mostri iniziali |
-| `service:us14` | Lettura del catalogo e applicazione degli effetti in Giocatori/Collezione |
-| `service:auth` | Provisioning idempotente di profilo e collezione al login |
+| `player` | Browse the catalog and manage personal game progress |
+| `viewer` | Browse the catalog only |
+| `admin` | Provision accounts and fixtures. Only the administrative CLI can assign this role |
+| `service:us06` | Read the catalog to assign starter monsters |
+| `service:us14` | Read the catalog and apply effects through Players and Collection |
+| `service:auth` | Provision profiles and collections idempotently at login |
 
-US-10 usa le stesse route (`/monsters`, `/monsters/{monster_id}` e la route
-dell'immagine) per Gateway, US-06 e US-14. La policy autorizza `player`/`viewer`
-per la consultazione utente e `service:us06`/`service:us14` per le chiamate
-interne; non esistono route duplicate sotto `/internal/monsters`.
+US-10 shares the same routes (`/monsters`, `/monsters/{monster_id}` and the image route) across the Gateway, US-06 and US-14. The policy authorizes `player` and `viewer` for user requests and `service:us06` and `service:us14` for internal calls, avoiding duplicate routes under `/internal/monsters`.
 
-La registrazione pubblica assegna sempre `player`: il client non sceglie i ruoli.
-Un giocatore non puo cambiare ID nel percorso per leggere o modificare un altro
-account, ne usare le API interne per attribuirsi XP, mostri o potenziamenti.
-`401` indica token/credenziali mancanti o non validi, con challenge Bearer;
-`403` indica permessi, scope o proprieta insufficienti. Il token endpoint restituisce
-`401 invalid_grant` per credenziali errate, secondo la convenzione del laboratorio.
+Public registration always assigns the `player` role. Clients cannot select roles. Changing the ID in a URL cannot grant access to another account. Players cannot call internal APIs to award themselves XP, monsters or upgrades. Missing or invalid credentials or tokens produce `401` with a Bearer challenge. Insufficient permissions, scope or ownership produce `403`. The token endpoint follows the lab convention of returning `401 invalid_grant` for incorrect credentials.
 
-Le identita us06/us14 ottengono un token di servizio con `client_credentials` e
-credenziale casuale propria; lo conservano fino al rinnovo. Anche questi JWT sono
-verificati localmente. I ruoli interni non possono essere richiesti da un giocatore.
+US-06 and US-14 each use their own random credential with `client_credentials` to obtain a service token and cache it until renewal. Services verify these JWTs locally. Players cannot request internal roles.
 
-Il frontend invia la password solo per registrazione/login e conserva il JWT in
-`sessionStorage`, limitato alla scheda. Anche le immagini protette sono scaricate
-con un bearer header. **Esci** elimina il token dalla scheda; senza refresh token o
-lista di revoca, un access token gia emesso resta valido fino alla scadenza di cinque
-minuti. Lo stesso limite vale per cambi di ruolo o cancellazioni dell'account.
+The frontend sends the password only during registration and login. It stores the JWT in the current tab’s `sessionStorage` and includes a bearer header even when fetching protected images. **Sign out** removes the token from the tab. There are no refresh tokens or revocation list. Issued access tokens remain valid until their five-minute expiration, including after a role change or account deletion.
 
-### Audit e controlli automatici
+### Auditing and automated checks
 
-Gateway e Auth registrano eventi JSON con tempo UTC, identita verificata, operazione
-ed esito. I log non includono body, password, token o query string; caratteri esterni
-sono limitati/escapati. Il log HTTP grezzo e disattivato. Giocatori registra una lettura
-profilo strutturata, usata anche dal coordinatore del test di guasto.
+Gateway and Auth log JSON events with a UTC timestamp, verified identity, operation and outcome. Logs exclude request bodies, passwords, tokens and query strings. Services limit and escape external input and disable raw HTTP logging. Players records a structured profile read event that the fault test coordinator also uses.
 
-Il login ha un limite locale di richieste (`429`, `Retry-After`); non sostituisce una
-protezione distribuita contro gli attacchi volumetrici. I container applicativi,
-frontend e database girano con utenti non root.
+Login requests are rate-limited locally (`429`, `Retry-After`). Distributed protection against volumetric attacks requires additional controls. Application, frontend and database containers run as non-root users.
 
-La pipeline [ci.yml](.github/workflows/ci.yml), copiata anche in
-[docs/workflows](docs/workflows/ci.yml), esegue:
+The [CI workflow](.github/workflows/ci.yml), also available in [docs/workflows](docs/workflows/ci.yml), runs the following checks.
 
-1. Test pytest e suite Bruno. Per T12, [verify-audit-logs.py](backend/tests/verify-audit-logs.py) esegue registrazione, login riuscito e rifiutato, letture consentite e negate. Cerca le password di prova e il JWT emesso nei log degli undici container del backend.
-2. Bandit sul codice Python, pip-audit su dipendenze dirette e transitive di ogni servizio.
-3. ESLint con controlli di sicurezza sul JavaScript e `npm audit`.
-4. Per T14 la CI rifiuta qualsiasi file tracciato da Git sotto `backend/secrets/`, anche se aggiunto forzatamente. Trivy analizza il repository e cerca separatamente segreti riconoscibili nelle immagini costruite, a tutte le severità.
-5. **Gate HIGH/CRITICAL senza `--ignore-unfixed`**: una scansione fallita blocca il job.
+1. pytest and Bruno suites. For T12, [verify-audit-logs.py](backend/tests/verify-audit-logs.py) exercises registration, successful and rejected logins, and allowed and denied reads. It searches all eleven backend containers’ logs for test passwords and the issued JWT.
+2. Bandit scans Python code. pip-audit checks direct and transitive dependencies for each service.
+3. ESLint runs JavaScript security checks alongside `npm audit`.
+4. For T14, CI rejects any Git-tracked file under `backend/secrets/`, including files added by force. Trivy scans the repository and separately checks built images for recognizable secrets at every severity level.
+5. The **HIGH/CRITICAL image check** fails the job on a failed scan and includes vulnerabilities without a fix by omitting `--ignore-unfixed`.
 
-Per T17 il workflow ripete le scansioni ogni lunedì alle 04:17 UTC sul branch predefinito. Nelle esecuzioni pianificate o manuali, la variabile GitHub `DEPLOYED_IMAGES` permette di verificare anche le immagini distribuite da un registry, indicando un riferimento scaricabile `immagine@sha256:digest` per riga. Se la variabile è vuota, la scansione riguarda le immagini ricostruite dal progetto.
+For T17, the workflow repeats the scans every Monday at 04:17 UTC on the default branch. For scheduled or manual runs, set the GitHub variable `DEPLOYED_IMAGES` to scan images deployed from a registry. Use one pullable `image@sha256:digest` reference per line. With an empty variable, the scan covers images rebuilt from the project.
 
-Le dipendenze sono fissate nei requirements e nel package lock. Dependabot e
-configurato in [.github/dependabot.yml](.github/dependabot.yml); gli alert e gli
-aggiornamenti di sicurezza vanno abilitati nelle impostazioni del repository GitHub.
-Un report positivo vale per immagini e database delle vulnerabilita usati in quella
-esecuzione: le analisi vanno ripetute dopo aggiornamenti e prima della consegna.
+Requirements files and the package lockfile pin dependencies. See the [Dependabot configuration](.github/dependabot.yml). Enable alerts and security updates in the GitHub repository settings. Scan results apply to the images and vulnerability database used in that run. Repeat the checks after updates and before submission.
 
 ## 4. OpenAPI
 
-Le specifiche OpenAPI 3.1 sono JSON validi anche come YAML e descrivono bearer JWT,
-errori di autorizzazione, registrazione e password grant:
+The OpenAPI 3.1 specifications use JSON syntax compatible with YAML. They cover bearer JWTs, authorization errors, registration and the password grant.
 
 - [Gateway](backend/gateway/openapi.yaml)
 - [Auth](backend/auth/openapi.yaml)
-- [Catalogo](backend/us10/openapi.yaml)
-- [Collezione](backend/us06/openapi.yaml)
-- [Giocatori](backend/players/openapi.yaml)
-- [Incontri](backend/us14/openapi.yaml)  
+- [Catalog](backend/us10/openapi.yaml)
+- [Collection](backend/us06/openapi.yaml)
+- [Players](backend/players/openapi.yaml)
+- [Encounters](backend/us14/openapi.yaml)
 
-Le API del gioco hanno prefisso `/api/v1`; `/register`, `/token` e `/health` sono separati. Auth e le API interne
-non pubblicano porte sull'host.
+Game APIs use the `/api/v1` prefix. The `/register`, `/token` and `/health` routes are separate. Auth and internal APIs expose no host ports.
 
-## 5. Get Started
+## 5. Getting started
 
-Requisiti: Docker Desktop/Engine Linux attivo, Compose >= 2.24.4, connessione Internet alla prima build. Python >= 3.12 serve per pytest e analisi locali.
-I comandi partono dalla radice del progetto. Docker Compose e gli altri comandi Docker sono multipiattaforma; gli esempi Windows e Linux/macOS sono distinti quando cambia la sintassi della shell.
+Start Docker Desktop or Docker Engine with Linux containers. Use Compose >= 2.24.4 and an internet connection for the first build. Local pytest runs and security analysis require Python >= 3.12. Run commands from the project root. Docker commands work across platforms. Separate examples cover differences in Windows and Linux/macOS shell syntax.
 
-### Certificati, chiavi e password
+### Certificates, keys and passwords
 
 Windows:
 ```powershell
@@ -166,19 +116,13 @@ Linux/macOS:
 sh scripts/make-secrets.sh
 ```
 
-Lo script usa Python con cryptography, se disponibile, oppure un helper Docker.
-Funziona anche su Google Drive tramite `docker cp`. Genera segreti casuali e preserva le chiavi dei dati gia presenti. La cartella `backend/secrets` e esclusa da Git e dalle immagini.
+The script uses Python with cryptography when available and a Docker helper otherwise. It supports Google Drive through `docker cp`, generates random secrets and preserves existing data keys. Git and Docker images exclude `backend/secrets`.
 
-**Non eliminare o rigenerare le chiavi Fernet/lookup senza migrare i dati.** Farne una
-copia protetta insieme ai backup. `make-secrets.ps1 -Force` ruota soltanto i certificati
-TLS; su Linux/macOS usare `sh scripts/make-secrets.sh --rotate-tls`. Le chiavi JWT e
-quelle dei dati esistenti sono conservate. Per una rotazione JWT
-pianificata occorre sostituire la coppia, ricreare i servizi e rifare il login.
+**Migrate the data before deleting or regenerating Fernet or lookup keys.** Store protected copies with your backups. Use `make-secrets.ps1 -Force` on Windows or `sh scripts/make-secrets.sh --rotate-tls` on Linux/macOS to rotate TLS certificates only. Both commands preserve JWT and data keys. Planned JWT rotation requires replacing the key pair, recreating the services and logging in again.
 
-I volumi Docker usano nomi di progetto
-espliciti, quindi non dipendono dal percorso della copia locale.
+Explicit project names keep Docker volume names independent of the local copy’s path.
 
-Per il browser locale fidarsi dei soli certificati del progetto:
+For local browser access, trust only the project certificates.
 
 Windows:
 ```powershell
@@ -186,7 +130,7 @@ Import-Certificate -FilePath .\backend\secrets\apache\server.crt -CertStoreLocat
 Import-Certificate -FilePath .\backend\secrets\gateway\server.crt -CertStoreLocation Cert:\CurrentUser\Root
 ```
 
-Su macOS:
+macOS
 
 ```sh
 sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain backend/secrets/apache/server.crt
@@ -202,20 +146,23 @@ sudo update-ca-certificates
 
 ### Backend
 
+```sh
 docker compose -f backend/docker-compose.yml up --build -d --wait --wait-timeout 240
 docker compose -f backend/docker-compose.yml ps
+```
 
+Expect eleven `healthy` containers and a health response of `status: ok`. MySQL runs in Docker. The backend initializes the schemas and catalog automatically. Registration creates an account and login provisions the profile and starter collection. Startup creates no demo players. Any demo records already stored on persistent volumes remain until an explicit database reset.
 
-Attesi undici container `healthy` e `status: ok`. MySQL non deve essere installato sul PC. Schemi e catalogo sono inizializzati automaticamente; l'account vero si crea da registrazione e il provisioning crea profilo e collezione iniziale. Il backend non crea più giocatori demo all'avvio. Eventuali record demo già presenti nei volumi persistenti restano lì finché non si azzerano esplicitamente i database.
+Older volumes retain their original MySQL passwords. Moving credentials into secret files leaves existing database accounts unchanged. Before reusing an older deployment, update the MySQL account passwords while preserving the keys and data. Avoid `down --volumes` when troubleshooting credentials for data you want to keep.
 
-I vecchi volumi mantengono le vecchie password MySQL: spostare le credenziali nel secret file non cambia automaticamente un account gia nel database. Prima di riutilizzare un deployment precedente occorre aggiornare le password dei suoi account MySQL, mantenendo chiavi e dati. Non usare `down --volumes` per risolvere un problema di credenziali sui dati che si vogliono conservare.
+**Resetting all backend databases permanently deletes accounts, collections, XP and history.** To reset the databases and rebuild the backend, run the following commands.
 
-Per azzerare tutti i database del backend, eliminare i dati persistenti ed eseguire poi la build:
-
+```sh
 docker compose -f backend/docker-compose.yml down --volumes --remove-orphans
 docker compose -f backend/docker-compose.yml up --build -d --wait --wait-timeout 240
+```
 
-Il primo comando elimina i volumi MySQL: account, collezioni, XP e storico vengono cancellati definitivamente. Il secondo ricrea e avvia il backend; schemi e catalogo vengono inizializzati nuovamente. Certificati, secrets locali e frontend separato non vengono eliminati.
+The first command deletes the MySQL volumes. The second rebuilds and starts the backend and initializes the schemas and catalog again. The reset preserves certificates, local secrets and the separate frontend.
 
 ### Frontend
 
@@ -228,10 +175,9 @@ docker run --rm --name monster-tamers-frontend --network bridge -p 127.0.0.1:808
   monster-tamers-frontend
 ```
 
-Su Windows PowerShell il comando Docker usa il carattere di continuazione `` ` ``
-e il percorso `$PWD.Path`.
+On Windows PowerShell, the Docker command uses the backtick (`` ` ``) for line continuation and `$PWD.Path` for the current directory.
 
-Su Linux/macOS:
+Linux/macOS:
 ```sh
 docker build -t monster-tamers-frontend ./frontend
 docker run --rm --name monster-tamers-frontend --network bridge \
@@ -241,60 +187,51 @@ docker run --rm --name monster-tamers-frontend --network bridge \
   monster-tamers-frontend
 ```
 
-Aprire **https://localhost:8080**, registrarsi e accedere. Username di 3-32 caratteri
-ASCII (`A-Z`, `a-z`, numeri, `_`, `.`, `-`); password di 15-128 caratteri stampabili, con spazi ammessi e senza obbligo di maiuscole, numeri o simboli. Auth rifiuta password comuni, uguali allo username o composte da brevi sequenze ripetute. Il controllo usa una blocklist locale; dettagli e fonte in [PASSWORD_POLICY.md](backend/auth/PASSWORD_POLICY.md).
-Al primo login vengono preparati profilo e tre comuni iniziali. E possibile
-consultare catalogo/collezione, preparare la squadra, avviare incontri, leggere XP, storico e recuperare un incontro pendente. Dopo cinque minuti occorre rifare il login.
+Open **https://localhost:8080**, register and sign in. Usernames must contain 3–32 ASCII characters (`A-Z`, `a-z`, digits, `_`, `.` or `-`). Passwords must contain 15–128 printable characters. Spaces are allowed. Uppercase letters, digits and symbols are optional. Auth rejects common passwords, passwords matching the username and short repeated sequences. See [PASSWORD_POLICY.md](backend/auth/PASSWORD_POLICY.md) for the local blocklist and its source.
 
+The first login provisions a profile and three common monsters. Players can browse the catalog and collection, build a team, start encounters, check XP and history, and recover a pending encounter. Sign in again after five minutes.
 
-### Progressi di due giocatori
+### Progress for two players
 
-Dopo la registrazione e il primo accesso, ciascun giocatore ha un profilo, tre mostri comuni e uno storico vuoto. I due giocatori possono salvare squadre diverse, ciascuno scegliendo dalla propria collezione. Se il primo prova a inserire un mostro posseduto solo dal secondo, il servizio risponde con HTTP 400 (`invalid_team`) e conserva la squadra precedente.
+After registration and first login, each player has a profile, three common monsters and an empty history. Each can save a different team using monsters from their own collection. If the first player tries to select a monster owned only by the second, the service returns HTTP 400 (`invalid_team`) and preserves the previous team.
 
-Quando il primo giocatore conclude un incontro, l'esito compare nel suo storico. Una vittoria assegna 50 XP, un pareggio 25 e una sconfitta 0. Al raggiungimento di 150 XP il giocatore riceve un nuovo mostro, conserva gli XP e vede la prossima soglia a 300. Il secondo giocatore conserva la propria squadra, la propria collezione, gli XP e lo storico fino a quando gioca a sua volta.
+When the first player completes an encounter, the result appears in their history. A win earns 50 XP, a draw 25 and a loss 0. At 150 XP, the player receives a new monster, keeps the XP and sees the next threshold at 300. The second player’s team, collection, XP and history remain independent until they play their own encounters.
 
-Al successivo accesso, ciascuno ritrova nel profilo i propri XP e la prossima soglia, nella collezione i premi ricevuti, nella squadra la formazione salvata e nello storico i propri incontri.
+After signing in again, each player can check their XP and next threshold in the profile, rewards in the collection, saved lineup in the team view and past encounters in the history.
 
-## 6. Test
+## 6. Testing
 
 ### Unit tests
 
-Guida agli unit test: [UNIT_TESTS.md](backend/tests/test_guides/UNIT_TESTS.md).  
-
+See the [unit test guide](backend/tests/test_guides/UNIT_TESTS.md).
 
 ### Component tests
 
-Guida ai test di componente: [COMPONENT_TESTS.md](backend/tests/test_guides/COMPONENT_TESTS.md).
-
+See the [component test guide](backend/tests/test_guides/COMPONENT_TESTS.md).
 
 ### Integration tests
 
-Guida ai test di integrazione: [INTEGRATION_TESTS.md](backend/tests/test_guides/INTEGRATION_TESTS.md).
+See the [integration test guide](backend/tests/test_guides/INTEGRATION_TESTS.md).
 
+### Attack scenarios and access control with Bruno
 
-### Attacchi e controlli di accesso con Bruno
-
-Guida ai test di sicurezza (esclusi unit test di sicurezza): [SECURITY_TESTS.md](backend/tests/test_guides/SECURITY_TESTS.md). 
-
+See the [API security test guide](backend/tests/test_guides/SECURITY_TESTS.md). The unit test guide covers security unit tests.
 
 ### Load tests
 
-Guida ai load test: [LOAD_TESTS.md](backend/tests/test_guides/LOAD_TESTS.md).  
+See the [load test guide](backend/tests/test_guides/LOAD_TESTS.md).
 
+### Local and CI security analysis
 
-### Analisi automatica locale e CI
+See the [security analysis guide](backend/tests/test_guides/SECURITY_ANALYSIS.md) for code, dependency and Docker image checks.
 
-Guida all'analisi di codice, dipendenze e immagini Docker: [SECURITY_ANALYSIS.md](backend/tests/test_guides/SECURITY_ANALYSIS.md).
+## 7. Limitations and design decisions
 
+The STRIDE model classifies 15 scenarios as `Covered` within the verified scope and 3 as `Partial`. The partial scenarios concern token revocation (T15), login availability (T13) and log integrity (T11).
 
-## 7. Limiti e scelte documentate
-
-Il modello STRIDE classifica 15 scenari come `Covered` nel perimetro verificato e 3 come `Partial`. I tre scenari parziali riguardano la revoca dei token (T15), la disponibilità del login (T13) e l’integrità dei log (T11).
-
-- La verifica JWT è decentralizzata: niente revoca immediata o refresh token.
-- I limiti di login sono locali al processo; distribuzione e difesa volumetrica richiedono controlli aggiuntivi dimensionati su misure reali.
-- I log restano nello stdout Docker: un amministratore dell'host puo modificarli.
-- Le chiavi sono secret file locali, senza KMS: proteggere PC, backup e directory dei segreti.
-- La consistenza degli incontri e recuperabile: durante `pending` alcuni effetti possono
-  essere gia visibili; ricevute e snapshot evitano duplicazioni nei tentativi successivi.
-- [THREAT_MODEL.md](THREAT_MODEL.md) elenca minacce STRIDE, controlli, test e rischi residui.
+- JWT verification is decentralized. The system has no immediate revocation or refresh tokens.
+- Login limits apply per process. Distributed protection and defenses against volumetric attacks require additional controls sized using real measurements.
+- Docker captures logs on standard output. A host administrator can modify them.
+- Keys reside in local secret files without a KMS. Protect the host, backups and secrets directory.
+- Encounters support recovery. Some effects may already be visible during `pending`. Receipts and snapshots prevent duplicates on retry.
+- [THREAT_MODEL.md](THREAT_MODEL.md) lists STRIDE threats, controls, tests and residual risks.

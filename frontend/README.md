@@ -1,40 +1,42 @@
-# Frontend Monster Tamers
+# Monster Tamers frontend
 
-Applicazione statica HTML/CSS/JavaScript servita da Apache HTTPS in un container
-separato sulla rete `bridge`. Il browser chiama soltanto il Gateway su
-`https://localhost:8000`; il container Apache non accede alle reti dei database.
+Apache serves this static HTML/CSS/JavaScript application over HTTPS in a
+separate container on the `bridge` network. The browser sends API calls only
+to the Gateway at `https://localhost:8000`. The Apache container has no access
+to the database networks.
 
-Per i comandi completi di build, certificati e avvio consultare il
-[README principale](../README.md). La pagina e su `https://localhost:8080`.
+See the [main README](../README.md) for build, certificate and startup commands.
+Open the application at `https://localhost:8080`.
 
-La pagina iniziale consente registrazione e login reali. `auth.js` invia le
-credenziali tramite HTTPS al Gateway, usa il password grant OAuth2 e conserva
-il JWT in `sessionStorage` della scheda. La password viene cancellata dai campi.
-`api-client.js` e `gameplay.js` inviano il bearer per catalogo, immagini, profilo,
-collezione, squadre e incontri del giocatore autenticato. Un `401` richiede un
-nuovo login; **Esci** elimina il token locale. Il backend decide gli esiti.
+The landing page supports account registration and login. `auth.js` sends
+credentials to the Gateway over HTTPS using the OAuth2 password grant, stores
+the JWT in the tab’s `sessionStorage` and clears the password fields.
+`api-client.js` and `gameplay.js` send the bearer token when requesting the
+catalog, images, profile, collection, teams and encounters. A `401` response
+requires a new login. **Sign out** clears the local token. The
+backend determines encounter outcomes.
 
-I token scadono dopo cinque minuti. Non sono implementati refresh token o revoca
-immediata. Le protezioni CSP, CORS e gli header sono configurati lato server.
-`app.js` e un vecchio file non caricato dalle pagine e non incluso nell'immagine.
+Tokens expire after five minutes. The system supports neither refresh tokens
+nor immediate revocation. The server configures CSP, CORS and response headers.
+The pages and the Docker image exclude the legacy `app.js` file.
 
-ESLint con plugin di sicurezza e `npm audit` sono eseguiti dal controllo
-`scripts/security-checks.py --code`. Le versioni sono fissate nel lockfile.
+`scripts/security-checks.py --code` runs ESLint with its security plugin and
+`npm audit`. The lockfile pins dependency versions.
 
+## Club Edition visual design
 
-## Club edition: revisione grafica
+The catalog features 40 creatures inspired by clubs in the selected ranking,
+including 6 epic, 12 rare and 22 common monsters. Cards use the catalog’s IDs
+and stats. `club-cards.css` defines metallic frames and midnight-blue card
+backgrounds. `club-theme.css` gives the site and login page slate-blue panels
+and gold accents. Three local illustrations accompany the original login form.
 
-Il catalogo mostra 40 creature ispirate ai club della graduatoria concordata:
-6 epici, 12 rari e 22 comuni. I valori numerici e gli identificativi sono quelli
-originali. `club-cards.css` applica le cornici metalliche e la presentazione
-blu notte alle card. `club-theme.css` coordina sito e login con pannelli blu ardesia e accenti oro. La pagina di accesso presenta tre illustrazioni decorative locali e mantiene il modulo di autenticazione originale.
+Players see their lineup before starting an encounter. Opponents appear on
+the results screen only after completion. Cards show the stats captured at
+the start of the encounter, with upgrades listed separately. Images come
+from the authenticated Catalog endpoint. Fonts and their licenses are bundled
+locally in `assets/fonts`.
 
-La formazione selezionata si vede prima di iniziare; gli avversari sono mostrati
-nella schermata separata dei risultati soltanto dopo il completamento. Le card
-nel risultato usano i valori dello snapshot iniziale, mentre i potenziamenti
-sono indicati separatamente. Le immagini passano dall'endpoint autenticato del
-Catalogo. I font sono locali, con licenze in `assets/fonts`.
-
-Le verifiche aggiornate di catalogo, JPEG e policy delle password sono descritte
-in `backend/tests/test_guides/AGGIORNAMENTO_CLUB_EDITION.md`. Le suite API non
-misurano la resa visiva dei CSS: la checklist del frontend è separata.
+See the [test guides](../backend/tests/test_guides/) for catalog, JPEG and
+password policy checks. A separate frontend checklist covers visual CSS
+rendering beyond the scope of the API suites.

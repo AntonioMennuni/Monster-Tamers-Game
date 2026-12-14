@@ -51,8 +51,8 @@ container and verifies the certificates. The Bruno GUI is not required.
 
 The suite uses a temporary MySQL database and does not modify volumes or data
 from the regular `monster-tamers-project`. At the end, the script removes the test
-environment and its volumes, including after a failure. On success it prints
-`Tutte le prove Bruno di sicurezza sono passate.`; a failure stops the suite and
+environment and its volumes, including after a failure. On success, it reports
+in Italian that all Bruno security tests passed. A failure stops the suite and
 displays the Auth and Gateway logs. Failed requests and assertions appear in the
 terminal output.
 

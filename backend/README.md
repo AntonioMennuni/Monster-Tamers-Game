@@ -1,30 +1,30 @@
-# Backend Monster Tamers
+# Monster Tamers backend
 
-Le istruzioni aggiornate sono nel [README principale](../README.md): preparazione
-dei segreti, avvio, autenticazione, OpenAPI e comandi per tutte le suite.
+See the [main README](../README.md) for secret generation, startup,
+authentication, OpenAPI and commands for all test suites.
 
-Il backend comprende Gateway, Auth, Catalogo, Collezione, Giocatori e Incontri,
-con cinque MySQL dedicati. Solo il Gateway pubblica HTTPS sulla porta 8000.
-Ogni servizio verifica localmente i JWT RS256 e i permessi. Le chiamate fra
-servizi usano identita tecniche; i dati privati sono cifrati con chiavi separate.
-US-10 condivide le route `/monsters`, `/monsters/{monster_id}` e
-`/monsters/{monster_id}/image` tra richieste inoltrate dal Gateway e chiamate
-interne di US-06/US-14; la policy distingue i rispettivi ruoli senza duplicare
-gli endpoint sotto `/internal/monsters`.
+The backend includes Gateway, Auth, Catalog, Collection, Players and Encounters,
+with five dedicated MySQL instances. Only the Gateway publishes HTTPS on port 8000.
+Each service verifies RS256 JWTs and permissions locally. Service accounts
+authenticate internal calls. Separate keys protect private data.
+US-10 shares the `/monsters`, `/monsters/{monster_id}` and
+`/monsters/{monster_id}/image` routes between requests forwarded by the Gateway
+and internal calls from US-06 and US-14. Role checks distinguish callers,
+avoiding duplicate endpoints under `/internal/monsters`.
 
-Dalla radice del progetto, dopo aver avviato Docker Desktop:
+Start Docker Desktop and run these commands from the project root.
 
 ```powershell
 .\scripts\make-secrets.ps1
 docker compose -p monster-tamers-project -f backend/docker-compose.yml up --build -d --wait
 ```
 
-Su unita virtuali Drive/OneDrive, usare prima `scripts/prepare-workspace.ps1`
-come spiegato nel README principale. Il backend funziona senza frontend.
+On virtual drives such as Google Drive or OneDrive, run `scripts/prepare-workspace.ps1`
+first as described in the main README. The backend can run independently of the frontend.
 
-I vecchi volumi con password predefinite richiedono una migrazione delle
-credenziali MySQL; le nuove credenziali non modificano automaticamente gli
-account gia presenti. Conservare volumi e chiavi dei dati esistenti.
+Older volumes with default passwords require a MySQL credential migration.
+Generating new credentials leaves existing accounts unchanged. Preserve the
+volumes and encryption keys for existing data.
 
-Le guide dettagliate dei test sono in [tests/test_guides](tests/test_guides).
-Le scansioni si eseguono con `scripts/security-checks.py` dalla radice.
+See [tests/test_guides](tests/test_guides) for detailed testing instructions.
+Run `scripts/security-checks.py` from the repository root to perform security scans.

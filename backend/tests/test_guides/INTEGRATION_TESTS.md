@@ -58,8 +58,8 @@ bash backend/tests/run_integration.sh
 ```
 
 The script builds the images, starts the environment, prepares the players, and
-runs the four Bruno phases in order. On success it prints
-`Tutte le fasi di integrazione sono superate.` and exits with code `0`.
+runs the four Bruno phases in order. On success, the script reports in Italian that
+all integration phases passed and exits with code `0`.
 A failed request or check stops execution with a nonzero exit code. The
 integration environment is removed even if a test fails; in that case, the
 Gateway, Encounters, and Players logs are displayed.

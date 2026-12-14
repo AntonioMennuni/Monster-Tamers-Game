@@ -1,6 +1,6 @@
-# Component test commands, procedure and expected results
+# Load test commands, procedure and expected results
 
-This guide explains how to start, monitor, and stop the load tests using locust. Run the
+This guide explains how to start, monitor, and stop the load tests using Locust. Run the
 commands from the `lab_project` root directory. PowerShell procedures for
 Windows and Bash procedures for Linux are provided.  
   
