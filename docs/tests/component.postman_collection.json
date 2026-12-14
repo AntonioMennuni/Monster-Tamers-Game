@@ -223,7 +223,7 @@
           "name": "06 Dettagli Diavolo di Manchester pubblico",
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/monsters/braciacoda",
+            "url": "{{baseUrl}}/monsters/diavolo-di-manchester",
             "description": "Scopo: Dettagli Diavolo di Manchester pubblico.\nAttesa HTTP 200: la richiesta viene gestita correttamente.\nDestinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.",
             "header": [
               {
@@ -242,13 +242,13 @@
                   "pm.test(\"HTTP 200\", function() { pm.response.to.have.status(200); });",
                   "pm.test(\"Dettagli Diavolo di Manchester pubblico\", function(){",
                   "// Controlli sulla risposta: expect confronta i dati ricevuti con le attese del caso.",
-                  "pm.expect(pm.response.json().id).to.equal(\"braciacoda\");",
+                  "pm.expect(pm.response.json().id).to.equal(\"diavolo-di-manchester\");",
                   "pm.expect(pm.response.json().name).to.equal(\"Diavolo di Manchester\");",
                   "pm.expect(pm.response.json().club).to.equal(\"Manchester United\");",
                   "pm.expect(pm.response.json().club_rank).to.equal(24);",
                   "// Confronto completo del contenuto di liste o oggetti, compresi valori e ordine degli elementi.",
                   "pm.expect(pm.response.json().stats).to.deep.equal({forza:95, salute:170, velocita:70, resistenza:260});",
-                  "pm.expect(pm.response.json().image_url).to.include(\"braciacoda/image\");",
+                  "pm.expect(pm.response.json().image_url).to.include(\"diavolo-di-manchester/image\");",
                   "});"
                 ]
               }
@@ -289,7 +289,7 @@
           "name": "08 Immagine JPEG comune pubblico",
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/monsters/braciacoda/image",
+            "url": "{{baseUrl}}/monsters/diavolo-di-manchester/image",
             "description": "Scopo: Immagine JPEG comune pubblico.\nAttesa HTTP 200: la richiesta viene gestita correttamente.\nDestinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.",
             "header": [
               {
@@ -319,7 +319,7 @@
           "name": "09 Immagine JPEG epico pubblico",
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/monsters/leviatano-cremisi/image",
+            "url": "{{baseUrl}}/monsters/leone-bavarese/image",
             "description": "Scopo: Immagine JPEG epico pubblico.\nAttesa HTTP 200: la richiesta viene gestita correttamente.\nDestinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.",
             "header": [
               {
@@ -349,7 +349,7 @@
           "name": "10 Immagine JPEG raro pubblico",
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/monsters/frostalto/image",
+            "url": "{{baseUrl}}/monsters/basilisco-blaugrana/image",
             "description": "Scopo: Immagine JPEG raro pubblico.\nAttesa HTTP 200: la richiesta viene gestita correttamente.\nDestinatario: microservizio reale sotto prova, raggiunto direttamente senza Gateway.",
             "header": [
               {

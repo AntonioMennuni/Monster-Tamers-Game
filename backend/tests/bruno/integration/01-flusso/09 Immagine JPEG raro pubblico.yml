@@ -13,7 +13,7 @@ info:
 # Chiamata da inviare: le variabili {{...}} vengono sostituite con i valori dell'ambiente o della sequenza.
 http:
   method: "GET"
-  url: "{{catalogUrl}}/monsters/frostalto/image"
+  url: "{{catalogUrl}}/monsters/basilisco-blaugrana/image"
   auth: "inherit"
   headers:
     -
