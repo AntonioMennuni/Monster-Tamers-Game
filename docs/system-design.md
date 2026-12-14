@@ -1,182 +1,71 @@
-# Responsabilità, dati e recupero degli incontri
+# Service responsibilities, data and encounter recovery
 
-Il backend contiene sei container applicativi (Gateway, Auth, Catalogo US-10,
-Collezione US-06, Incontri US-14, Giocatori) e cinque container MySQL, per un
-totale di undici container backend. Il Gateway non ha un database proprio.
-Il frontend Apache viene costruito e avviato separatamente, sulla rete Docker
-`bridge`, e non appartiene ad alcuna rete del backend. Il browser chiama solo
-il Gateway su `https://localhost:8000`. Il frontend è disponibile separatamente
-su `https://localhost:8080`.
+The backend runs eleven containers. Six host the application services (Gateway, Auth, Catalog US-10, Collection US-06, Encounters US-14 and Players) and five run MySQL. The Gateway has no database. Apache is built and started separately on Docker’s `bridge` network and belongs to no backend network. The browser sends all API calls to the Gateway at `https://localhost:8000`. The frontend is available at `https://localhost:8080`.
 
-| Servizio | Database/container | Rete dati | Volume |
+| Service | Container / database | Data network | Volume |
 |---|---|---|---|
 | Auth | `mysql-auth` / `auth_db` | `auth-data` | `mysql-auth-data` |
 | US-06 | `mysql-us06` / `us06_db` | `us06-data` | `mysql-us06-data` |
 | US-10 | `mysql-us10` / `us10_db` | `us10-data` | `mysql-us10-data` |
 | US-14 | `mysql-us14` / `us14_db` | `us14-data` | `mysql-us14-data` |
-| Giocatori | `mysql-players` / `players_db` | `players-data` | `mysql-players-data` |
+| Players | `mysql-players` / `players_db` | `players-data` | `mysql-players-data` |
 
-Ogni rete dati è interna ed è condivisa soltanto dal servizio proprietario e dal
-suo MySQL. Il Gateway è collegato soltanto alla rete REST `services`. Soltanto
-la sua porta è pubblicata sull'host. Non esistono query o foreign key tra database
-di servizi diversi; gli ID esterni vengono scambiati tramite API.
+Each internal data network connects only the owning service and its MySQL instance. The Gateway connects only to the `services` REST network and publishes the only backend port on the host. Services exchange external IDs through APIs. There are no cross-service database queries or foreign keys.
 
-## Responsabilità
+## Responsibilities
 
-- Gateway espone le API pubbliche, verifica il JWT e inoltra il bearer originale
-  al servizio destinatario. Anche i microservizi verificano localmente il token,
-  il ruolo, lo scope e la proprietà della risorsa. Il Gateway non calcola gli
-  effetti di gioco e non conserva sessioni di autenticazione.
-- Auth possiede account, hash delle password e ruoli nel proprio MySQL. Implementa
-  registrazione, verifica delle credenziali e password grant OAuth2. Firma JWT
-  RS256 da 300 secondi e fornisce token di servizio per le comunicazioni interne.
-  Solo Auth custodisce la chiave privata; gli altri servizi verificano i token
-  con la chiave pubblica, senza introspection a ogni richiesta.
-- US-10 possiede i 40 mostri e i valori iniziali. Nomi e ritratti dei club sono
-  presentazione: ID, rarità e statistiche originali sono conservati. Il database
-  contiene i dati e gli SVG di fallback; i JPEG sono inclusi nell’immagine del
-  servizio e distribuiti dal suo endpoint protetto. Il file sorgente del catalogo
-  è incluso nell'immagine durante la build per evitare bind mount di file su
-  percorsi Google Drive. Per modificarlo occorre ricostruire l'immagine. Gateway,
-  US-06 e US-14 usano le stesse route del catalogo; i ruoli ammessi distinguono
-  la consultazione utente dalle chiamate interne, senza route duplicate.
-- US-06 possiede le collezioni e i valori attuali dei mostri del giocatore.
-  La route di inizializzazione è riservata ad Auth e non è esposta dal Gateway.
-  Applica premi e potenziamenti soltanto tramite operazioni interne con ricevuta.
-  Per un incontro, applica tutti i potenziamenti in un'unica chiamata e transazione,
-  conservando una ricevuta idempotente per ciascun mostro.
-- US-14 possiede squadre, incontri, snapshot storici e stato di consegna dei
-  premi. Verifica proprietà e dimensione delle squadre, estrae gli avversari dal
-  catalogo e determina esito e incrementi. Chiede a Giocatori di calcolare e
-  registrare gli XP; sceglie i mostri premio e coordina la consegna tramite US-06.
-- Giocatori possiede profili, XP cumulativi e il registro idempotente degli
-  accrediti. È l'unico servizio che converte l'esito in XP (vittoria 50, pareggio
-  25, sconfitta 0) e segnala a US-14 le soglie premio attraversate; non tiene lo stato
-  di selezione o consegna dei premi. Non crea giocatori all'avvio: Auth crea il
-  profilo e richiede a US-06 la collezione iniziale durante il provisioning al login.
-  Password e autenticazione appartengono ad Auth, non a Giocatori.
+- **Gateway** exposes public APIs, verifies the JWT and forwards the original bearer token to the destination service. Each service also verifies the token, role, scope and resource ownership locally. The Gateway neither calculates game effects nor stores authentication sessions.
+- **Auth** stores accounts, password hashes and roles in its own MySQL database. It handles registration, credential verification and the OAuth2 password grant. It signs RS256 JWTs valid for 300 seconds and issues service tokens for internal communication. Only Auth holds the private key. Other services verify tokens using the public key without per-request introspection.
+- **Catalog (US-10)** owns the 40 monsters and their base stats. Club names and portraits provide the visual identity for each catalog entry. The database holds monster data and fallback SVGs. The service image bundles JPEGs served by a protected endpoint. The build includes the catalog source file to avoid file bind mounts on Google Drive paths. Rebuild the image after editing that file. Gateway, US-06 and US-14 share the same catalog routes. Roles distinguish user requests from internal calls.
+- **Collection (US-06)** owns player collections and current monster stats. Only Auth can call its initialization route, which the Gateway does not expose. Internal operations apply rewards and upgrades and record receipts. US-06 applies all upgrades from one encounter in a single request and transaction, keeping an idempotency receipt for each monster.
+- **Encounters (US-14)** owns teams, encounters, historical snapshots and reward delivery status. It validates team size and ownership, draws opponents from the catalog and determines outcomes and upgrades. It asks Players to calculate and credit XP, selects reward monsters and coordinates delivery through US-06.
+- **Players** owns profiles, cumulative XP and the idempotent credit ledger. It alone converts results to XP (50 for a win, 25 for a draw, 0 for a loss) and reports newly crossed reward thresholds to US-14. US-14 tracks reward selection and delivery. Players creates no profiles at startup. During login, Auth provisions the profile and requests a starter collection from US-06. Auth handles passwords and authentication.
 
-Le comunicazioni REST usano HTTPS con certificati self-signed; le connessioni
-MySQL usano TLS con verifica del certificato e dell'identità del server. Ogni
-servizio accede solo al proprio archivio; le operazioni sugli altri dati passano
-attraverso API autorizzate.
+REST calls use HTTPS with self-signed certificates. MySQL connections use TLS with certificate and server identity verification. Each service accesses only its own data store and uses authorized APIs for operations on other data.
 
-L'API interna di creazione profili serve al provisioning e ai test, è riservata
-ai ruoli autorizzati e non è esposta dal Gateway. Non coincide con la registrazione
-pubblica dell'account. Gli ID nei percorsi pubblici non costituiscono autorizzazione.
+The internal profile creation API supports provisioning and tests. Only authorized roles can call it. The Gateway exposes public account registration separately and keeps the profile creation API private. IDs in public paths grant no permissions.
 
-## Accesso e verifica decentralizzata
+## Login and decentralized verification
 
-`POST /register`, inoltrato dal Gateway ad Auth, crea soltanto l'account. Al primo
-`POST /token`, Auth verifica le credenziali, prepara profilo e collezione con tre
-comuni tramite Giocatori e US-06, poi emette il token. Le stesse chiamate di
-provisioning nei login successivi riconoscono i dati esistenti senza azzerarli.
-Il frontend esegue automaticamente il login dopo la registrazione riuscita:
-sono due richieste API distinte, pur senza un secondo inserimento delle credenziali.
+The Gateway forwards `POST /register` to Auth, which creates the account only. On the first `POST /token`, Auth verifies credentials, provisions the profile through Players and a collection of three common monsters through US-06, then issues the token. On subsequent logins the same provisioning calls recognize existing data and preserve progress. The frontend automatically signs the player in after successful registration. These are two separate API calls with a single credential entry.
 
-Il browser conserva JWT e player_id nel `sessionStorage` della scheda e invia
-`Authorization: Bearer <JWT>` al Gateway. Non usa cookie per autenticarsi.
-Gateway e servizio destinatario verificano localmente firma, claim e permessi;
-un giocatore può operare solo sui propri progressi. Le chiamate interne di US-06
-e US-14 usano token ottenuti da Auth con `client_credentials`; Auth firma il token
-che usa per creare profilo e collezione. Un token utente non autorizza accrediti
-arbitrari di XP o premi.
+The browser stores the JWT and `player_id` in the tab’s `sessionStorage` and sends `Authorization: Bearer <JWT>` to the Gateway. Authentication uses no cookies. Both the Gateway and the destination service verify signatures, claims and permissions locally. Players can only manage their own progress. US-06 and US-14 obtain internal tokens from Auth through `client_credentials`. Auth signs its own token for profile and collection provisioning. User tokens cannot authorize arbitrary XP credits or rewards.
 
-Un token assente, non valido o scaduto restituisce `401`; permessi insufficienti
-restituiscono `403`. Esci elimina i dati di accesso locali e torna al login.
-Non sono presenti revoca immediata o refresh token: il JWT già emesso rimane valido
-fino alla scadenza di cinque minuti. Il logout non elimina i progressi salvati.
+A missing, invalid or expired token produces `401`. Insufficient permissions produce `403`. **Sign out** clears local credentials and returns to the login page while preserving saved progress. The system has no immediate token revocation or refresh tokens. An issued JWT remains valid until its five-minute expiration.
 
-## Squadre e regole
+## Teams and game rules
 
-Le route di gioco indicate sotto sono quelle del servizio Incontri. Dal browser
-passano dal Gateway con prefisso `/api/v1`; le route `/internal` restano riservate.
+The game routes below belong to Encounters. Browser requests go through the Gateway with the `/api/v1` prefix. The `/internal` routes remain private.
 
-`PUT /players/{player_id}/team` sostituisce l'intera squadra: consente di
-aggiungere, rimuovere e sostituire mostri. Una bozza vuota è salvabile, ma non
-può avviare un incontro. Il backend rifiuta più di tre elementi, duplicati e mostri
-non posseduti. Ogni nuovo incontro rilegge i valori attuali da US-06.
+`PUT /players/{player_id}/team` replaces the entire lineup, allowing players to add, remove or replace monsters. Players can save an empty draft but need at least one monster to start an encounter. The backend rejects teams with more than three entries, duplicates or unowned monsters. Every new encounter reads the current stats from US-06.
 
-Per simulare la durata di una sfida, US-14 attende un numero casuale di secondi
-da 0 a 1 prima di calcolare un nuovo esito. Una ripetizione della stessa richiesta
-recupera l'incontro già salvato senza introdurre una seconda attesa. Gli ambienti
-Compose dei test di componente impostano il ritardo a zero.
+To simulate a match, US-14 waits a random interval between zero and one second before calculating a new outcome. Replaying a request retrieves the stored encounter without another delay. Component test Compose environments set this delay to zero.
 
-Gli avversari sono distinti, tanti quanti i mostri schierati e diversi da quelli
-del team del giocatore. Il matchmaking confronta i totali delle squadre e sceglie
-casualmente fra quelle entro il 25% del punteggio del team del giocatore. La
-soglia è arrotondata half-up e vale almeno 1; se nessuna squadra rientra nella
-fascia, sceglie fra quelle più vicine per punteggio. Il punteggio di ogni mostro è la media con pesi 7,6,3,5,
-arrotondata prima di sommare i punteggi della squadra. Gli arrotondamenti sono
-all'intero più vicino con i mezzi verso l'alto, usando aritmetica intera.
+The opposing team has the same size as the player’s team. Its monsters are distinct and exclude all members of the player’s team. Matchmaking compares team totals and randomly selects a team within 25% of the player’s score. The tolerance rounds half up and has a minimum of 1. If no team qualifies, matchmaking chooses among the closest teams by score. Each monster’s score is a weighted average with weights 7, 6, 3 and 5. The service rounds each score before adding the team total. All rounding uses integer arithmetic and rounds ties up.
 
-Giocatori assegna 50 XP per una vittoria, 25 per un pareggio e zero per una
-sconfitta. Incontri determina l'esito e calcola gli incrementi del 10%, 5% o 2%
-della differenza dei punteggi, in base alla rarità del mostro del giocatore.
-US-06 limita ciascun valore al massimale della rarità. Pareggio e sconfitta non
-producono incrementi.
+Players awards 50 XP for a win, 25 for a draw and 0 for a loss. Encounters determines the outcome and calculates upgrades as 10%, 5% or 2% of the score difference, depending on the rarity of the player’s monster. US-06 caps each stat at the maximum for its rarity. Draws and losses grant no upgrades.
 
-## Soglie premio
+## Reward thresholds
 
-Giocatori confronta `XP_prima // 150` con `XP_dopo // 150` e restituisce a US-14
-le soglie appena attraversate. Gli XP non vengono consumati. Questo gestisce
-anche 125 -> 175 XP e 125 -> 150 XP con un pareggio; il solo controllo
-`XP % 150 == 0` non sarebbe sufficiente. La nota sui multipli nelle regole va
-letta alla luce del requisito di premiare ogni nuova soglia raggiunta.
+Players compares `xp_before // 150` with `xp_after // 150` and reports newly crossed thresholds to US-14. Players keep their XP. Both a win from 125 to 175 XP and a draw from 125 to 150 XP earn the first reward. Checking only `XP % 150 == 0` would miss the first case. The reference to multiples in the rules means that each newly reached or crossed threshold earns a reward.
 
-La stessa transazione MySQL blocca la riga del giocatore, registra l'evento XP
-e aggiorna il totale. La chiave dell'evento è `(player_id, encounter_id)`.
-Quando US-14 ripete l'accredito per lo stesso incontro, Giocatori non aggiunge
-nuovamente XP e ricostruisce le stesse soglie dalla registrazione dell'evento.
-Non esiste una tabella di premi pendenti in Giocatori.
+One MySQL transaction locks the player row, records the XP event and updates the total. The event key is `(player_id, encounter_id)`. When US-14 retries the same credit, Players reconstructs the original thresholds from the event record without granting XP again. Players has no pending rewards table.
 
-Quando riceve una nuova soglia, US-14 sceglie la rarità con pesi 70/25/5
-limitati alle rarità con mostri non posseduti. Poi sceglie uniformemente un
-mostro disponibile di quella rarità. Se l'intero catalogo è posseduto, registra
-localmente il premio come `exhausted`, senza duplicati. Salva la scelta nel
-proprio database PRIMA di chiederne la consegna a US-06.
+For each new threshold, US-14 selects a rarity using weights of 70/25/5, considering only rarities with unowned monsters. It then draws uniformly from the available monsters of that rarity. If the player owns the full catalog, US-14 records the reward as `exhausted` locally to avoid duplicates. It saves the selection in its database **before** requesting delivery from US-06.
 
-## Ciclo di vita e richieste ripetute
+## Encounter lifecycle and retries
 
-1. Il client può salvare la squadra con Salva squadra; la salva anche prima di
-   avviare un nuovo incontro. Poi invia `POST /players/{id}/encounters` con un
-   `request_id` univoco. Non invia punteggi, esiti, XP, avversari o premi.
-2. US-14 serializza le operazioni per giocatore usando un lock MySQL nominativo
-   legato alla connessione; il lock si libera anche se il processo termina.
-3. Prima degli effetti remoti salva un incontro `pending`, con snapshot delle
-   squadre, punteggi, esito, incrementi e identificativo della richiesta.
-4. Invia a US-06 tutti i potenziamenti in una sola richiesta, che li applica
-   insieme nella stessa transazione. Chiede poi a Giocatori il calcolo e l'accredito XP,
-   inviando solo l'esito e l'ID dell'incontro. Giocatori restituisce gli XP
-   assegnati e le soglie appena attraversate; non conserva lo stato dei premi e
-   non aspetta una conferma di consegna. Ogni richiesta usa un identificativo
-   stabile; ciascun servizio registra l'effetto e la relativa ricevuta nella
-   stessa transazione del proprio database.
-5. Per ogni soglia restituita da Giocatori, salva in US-14 la scelta del premio
-   e lo consegna tramite US-06. L'ID dell'operazione è stabile e consente a
-   US-06 di riconoscere una consegna ripetuta. Giocatori non riceve una conferma.
-6. Solo dopo aver completato gli effetti marca l'incontro `completed` e restituisce 201
-   alla prima creazione, 200 alle ripetizioni.
+1. Players can select **Save team**. The client also saves the team before starting an encounter. It then sends `POST /players/{id}/encounters` with a unique `request_id`. The client supplies no scores, outcomes, XP, opponents or rewards.
+2. US-14 serializes operations per player with a named MySQL lock tied to the connection. The lock is also released if the process exits.
+3. Before requesting remote effects, US-14 saves a `pending` encounter with team snapshots, scores, outcome, upgrades and request ID.
+4. US-14 sends all upgrades to US-06 in one request. US-06 applies them together in one transaction. US-14 then sends only the outcome and encounter ID to Players to calculate and credit XP. Players returns the XP awarded and newly crossed thresholds. It neither tracks reward status nor waits for delivery confirmation. Each request uses a stable identifier. Each service records the effect and receipt in the same local transaction.
+5. For each threshold returned by Players, US-14 saves the reward selection and requests delivery through US-06. The stable operation ID lets US-06 recognize duplicate deliveries. Players receives no confirmation.
+6. Once all effects are complete, US-14 marks the encounter `completed` and returns 201 on creation or 200 on replay.
 
-Se una dipendenza fallisce dopo il salvataggio, la risposta è 202 con incontro
-`pending` e `last_error`. Non si può iniziare un altro incontro né cambiare la
-squadra finché quello pendente non viene completato. Ripetere il POST iniziale
-con lo stesso `request_id`, oppure `POST /encounters/{id}/resolve` con `{}`,
-continua gli effetti senza riestrarre avversari o premi. GET non modifica dati.
+If a dependency fails after the encounter is saved, the service returns 202 with a `pending` encounter and `last_error`. Players must complete that encounter before starting another or changing their team. Repeat the original POST with the same `request_id` or send `POST /encounters/{id}/resolve` with `{}` to resume processing without redrawing opponents or rewards. GET requests leave data unchanged.
 
-Una risposta persa dopo una consegna già avvenuta viene gestita dalla ricevuta
-idempotente di US-06. Se un accredito XP viene ripetuto con lo stesso
-`encounter_id`, Giocatori restituisce lo stesso totale e le stesse soglie senza
-riaccreditare XP. US-14 conserva la scelta del premio e il suo stato di consegna
-per il recupero esplicito tramite API/UI; non c'è un worker in background. La
-consistenza tra servizi è recuperabile, non una singola transazione distribuita:
-durante `pending` alcuni aggiornamenti possono essere già visibili. Il client non
-deve considerarli un incontro completato.
+If a response is lost after delivery, US-06 recognizes the retry through its idempotency receipt. For a repeated XP credit with the same `encounter_id`, Players returns the same total and thresholds without crediting XP twice. US-14 stores the reward choice and delivery status for explicit recovery through the API or UI. Recovery requires a request because there is no background worker. Each service commits locally, so some effects may already be visible during `pending`. Clients must wait for completion before treating the encounter as finished.
 
-## Contratti API
+## API contracts
 
-Ogni servizio conserva la propria specifica OpenAPI in `backend/<servizio>/openapi.yaml`
-(in sintassi JSON valida anche come YAML). Il [README](../README.md) contiene
-i comandi di avvio e test.
-Il diagramma `architecture.png` e il modello delle minacce descrivono
-servizi e confini di fiducia; `ms _architecture_and_comm.txt` dettaglia i flussi.
+Each service keeps its OpenAPI specification in `backend/<service>/openapi.yaml` using JSON syntax that is also valid YAML. The [README](../README.md) contains startup and test commands. The `architecture.png` diagram and threat model describe services and trust boundaries. See `ms _architecture_and_comm.txt` for detailed flows.

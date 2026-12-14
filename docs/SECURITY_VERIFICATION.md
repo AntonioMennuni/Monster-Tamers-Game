@@ -1,50 +1,49 @@
-# Verifiche di sicurezza
+# Security verification
 
-## Bandit, Docker Scout e Trivy — 13 dicembre 2026
+## Bandit, Docker Scout and Trivy — 13 December 2026
 
-### Analisi statica con Bandit
+### Static analysis with Bandit
 
-Bandit 1.9.4, eseguito con Python 3.14.2, ha analizzato **5.274 righe di codice**
-in `backend/` e `scripts/`, compresi i test. Ha letto tutti i file e ha applicato
-14 esclusioni puntuali tramite commenti `# nosec` con il codice della regola.
-Nessuna riga è stata esclusa per intero.
+Bandit 1.9.4 running on Python 3.14.2 analyzed **5,274 lines of code**
+in `backend/` and `scripts/`, including tests. It read every file and skipped
+14 individual checks through `# nosec` comments that specify the rule ID.
+No entire lines were excluded.
 
-| Esecuzione | High | Medium | Low | Controlli esclusi |
+| Run | High | Medium | Low | Checks skipped |
 |---|---:|---:|---:|---:|
-| Con le esclusioni del progetto | 0 | 0 | 356 | 14 |
-| Con `--ignore-nosec` | 0 | 14 | 356 | 0 |
+| With project exclusions | 0 | 0 | 356 | 14 |
+| With `--ignore-nosec` | 0 | 14 | 356 | 0 |
 
-La soglia della pipeline è **Medium**. La prima esecuzione supera il controllo
-perché tutte le segnalazioni sono di gravità Low. La voce *Confidence* indica
-quanto Bandit è certo del rilievo. Delle 356 segnalazioni, 343 hanno confidenza
-alta e 13 media.
+The pipeline threshold is **Medium**. The first run passes because all
+findings have Low severity. *Confidence* describes how certain Bandit is
+about a finding. Of the 356 findings, 343 had high confidence and 13 had
+medium confidence.
 
-La seconda esecuzione ha permesso di verificare quali segnalazioni Medium
-vengono escluse e di esaminarne il contesto.
+The second run identified the excluded Medium findings for review.
 
-| Regola | Occorrenze | Contesto e motivazione |
+| Rule | Occurrences | Context and rationale |
 |---|---:|---|
-| B104 | 7 | I sei servizi Python e lo stub di test ascoltano su `0.0.0.0` per ricevere richieste dagli altri container. Le reti e le porte pubblicate in Compose determinano la raggiungibilità dei servizi. |
-| B310 | 5 | Le chiamate a `urlopen()` nel controllo TLS e nella preparazione dei test di integrazione e di carico usano URL HTTPS predefiniti o validati prima della richiesta. |
-| B314 | 2 | I test unitari del catalogo usano `ElementTree.fromstring()` per leggere SVG generati localmente dai test. |
+| B104 | 7 | The six Python services and the test stub listen on `0.0.0.0` to receive requests from other containers. Compose networks and published ports determine service reachability. |
+| B310 | 5 | Calls to `urlopen()` in the TLS probe and in integration and load test setup use predefined HTTPS URLs or validate them before sending the request. |
+| B314 | 2 | Catalog unit tests use `ElementTree.fromstring()` to read SVGs generated locally by the tests. |
 
-Per ripetere le due verifiche dalla radice del progetto in PowerShell, eseguire
-i comandi seguenti. La seconda esecuzione restituisce un codice di uscita diverso
-da zero per i 14 rilievi Medium.
+To reproduce both runs, execute the following commands in PowerShell from the
+project root. The second command returns a nonzero exit code because of the
+14 Medium findings.
 
 ```powershell
 py -m bandit -r backend scripts --severity-level medium
 py -m bandit -r backend scripts --severity-level medium --ignore-nosec
 ```
 
-### Immagini di gioco con Docker Scout
+### Runtime images scanned with Docker Scout
 
-Docker Scout 1.28.0 ha rilevato **0 vulnerabilità Critical e 0 High in ciascuna
-delle otto immagini**. Tutte soddisfano la soglia richiesta dal progetto. I dati
-provengono dalla riga `Target` di `docker scout quickview` per ogni immagine
-locale. I cinque container MySQL usano la stessa immagine, conteggiata una volta.
+Docker Scout 1.28.0 reported **0 Critical and 0 High vulnerabilities in each
+of the eight images**. All eight meet the project threshold. The figures come
+from the `Target` row of `docker scout quickview` for each local image.
+The five MySQL containers share one image, counted once.
 
-| Immagine | ID abbreviato | Critical | High | Medium | Low |
+| Image | Short ID | Critical | High | Medium | Low |
 |---|---|---:|---:|---:|---:|
 | `monster-tamers-clubs-api-gateway:latest` | `f4e4824997eb` | 0 | 0 | 5 | 1 |
 | `monster-tamers-clubs-auth:latest` | `6dd881b36e90` | 0 | 0 | 5 | 1 |
@@ -55,15 +54,15 @@ locale. I cinque container MySQL usano la stessa immagine, conteggiata una volta
 | `monster-tamers-frontend:latest` | `0bdc72ae602d` | 0 | 0 | 0 | 0 |
 | `monster-tamers-mysql:26.10.0.1` | `cc15a3ffb7d7` | 0 | 0 | 0 | 0 |
 
-Prima delle correzioni, Scout riportava 7 High per ciascun servizio Python,
-8 High per il frontend e 4 Critical e 32 High per MySQL. Le immagini Python
-e Apache sono state ricostruite su Alpine 3.25 con versioni aggiornate di
-BusyBox e musl. Per MySQL sono stati aggiornati anche `zstd` e `libzstd`.
-La build in due fasi copia il filesystem aggiornato nell'immagine finale,
-escludendo gli strati che contenevano il binario `gosu` rimosso.
+Before remediation, Scout reported 7 High findings per Python service,
+8 High for the frontend and 4 Critical and 32 High for MySQL. The team rebuilt
+the Python and Apache images on Alpine 3.25 with updated BusyBox and musl
+packages. The MySQL build also updated `zstd` and `libzstd`. Its two-stage
+build copies the patched filesystem into the final image, excluding the
+layers that contained the removed `gosu` binary.
 
-Per ripetere la scansione con Docker Desktop attivo e Docker Scout autenticato,
-costruire le immagini con i tag della tabella ed eseguire questo blocco in PowerShell.
+To repeat the scan, start Docker Desktop, sign in to Docker Scout, build the
+images with the tags in the table and run this PowerShell block.
 
 ```powershell
 $images = @(
@@ -78,41 +77,38 @@ $images = @(
 )
 foreach ($image in $images) {
     docker scout quickview $image
-    if ($LASTEXITCODE -ne 0) { throw "Scansione non completata per $image" }
+    if ($LASTEXITCODE -ne 0) { throw "Scan failed for $image" }
 }
 ```
 
-Per ogni riga `Target` verificare che compaiano `0C` e `0H`. Il codice di uscita
-controllato nello script segnala solo eventuali errori di esecuzione. Gli ID
-permettono di distinguere build diverse con lo stesso tag. I risultati possono
-variare anche dopo un aggiornamento degli avvisi di sicurezza.
+Check for `0C` and `0H` in every `Target` row. The script checks the exit code
+only for execution errors. Image IDs distinguish builds that share a tag.
+Results may also change when security advisories are updated.
 
-### Trivy su GitHub Actions
+### Trivy on GitHub Actions
 
-I cinque job Trivy hanno superato i controlli sia sulla [PR #44, commit
-`c8a7a9e`](https://github.com/AntonioMennuni/Monster-Tamers-Game/actions/runs/49139395491)
-sia dopo il merge su [`main`, commit `45193aa`](https://github.com/AntonioMennuni/Monster-Tamers-Game/actions/runs/49140109957).
-Il job [`trivy-source-analysis`](https://github.com/AntonioMennuni/Monster-Tamers-Game/actions/runs/49140109957/job/151162812471)
-ha superato le verifiche sui segreti nei sorgenti e sugli errori di configurazione.
+All five Trivy jobs passed on [PR #44, commit `c8a7a9e`](https://github.com/AntonioMennuni/Monster-Tamers-Game/actions/runs/49139395491)
+and after the merge into [`main`, commit `45193aa`](https://github.com/AntonioMennuni/Monster-Tamers-Game/actions/runs/49140109957).
+The [`trivy-source-analysis` job](https://github.com/AntonioMennuni/Monster-Tamers-Game/actions/runs/49140109957/job/151162812471)
+passed the checks for secrets in source files and configuration errors.
 
-Gli altri quattro job hanno analizzato **15 immagini costruite in CI**. Trivy ha
-rilevato **0 vulnerabilità High e 0 Critical**. Tutte le immagini hanno superato
-anche il controllo separato sui segreti incorporati.
+The other four jobs scanned **15 images built in CI**. Trivy reported
+**0 High and 0 Critical vulnerabilities**. All images also passed the
+separate check for embedded secrets.
 
-| Job su `main` | Immagini controllate | Numero | High | Critical |
+| Job on `main` | Images scanned | Count | High | Critical |
 |---|---|---:|---:|---:|
-| [Backend](https://github.com/AntonioMennuni/Monster-Tamers-Game/actions/runs/49140109957/job/151162812597) | Gateway, Auth, Giocatori, Collezione, Catalogo e Incontri | 6 | 0 | 0 |
-| [Frontend](https://github.com/AntonioMennuni/Monster-Tamers-Game/actions/runs/49140109957/job/151162812428) | Frontend Apache e analisi JavaScript | 2 | 0 | 0 |
-| [Database](https://github.com/AntonioMennuni/Monster-Tamers-Game/actions/runs/49140109957/job/151162812585) | `monster-tamers-mysql:26.10.0.1`, condivisa dai cinque database | 1 | 0 | 0 |
-| [Strumenti di test](https://github.com/AntonioMennuni/Monster-Tamers-Game/actions/runs/49140109957/job/151162812598) | Bruno, Locust, preparazione dei test di carico e integrazione, stub e generatore di segreti | 6 | 0 | 0 |
+| [Backend](https://github.com/AntonioMennuni/Monster-Tamers-Game/actions/runs/49140109957/job/151162812597) | Gateway, Auth, Players, Collection, Catalog and Encounters | 6 | 0 | 0 |
+| [Frontend](https://github.com/AntonioMennuni/Monster-Tamers-Game/actions/runs/49140109957/job/151162812428) | Apache frontend and JavaScript analysis | 2 | 0 | 0 |
+| [Database](https://github.com/AntonioMennuni/Monster-Tamers-Game/actions/runs/49140109957/job/151162812585) | `monster-tamers-mysql:26.10.0.1`, shared by the five databases | 1 | 0 | 0 |
+| [Test tools](https://github.com/AntonioMennuni/Monster-Tamers-Game/actions/runs/49140109957/job/151162812598) | Bruno, Locust, load and integration test setup, dependency stub and secret generator | 6 | 0 | 0 |
 
-Rispetto alle otto immagini di gioco esaminate localmente con Docker Scout,
-la CI include anche l'immagine per l'analisi JavaScript e sei immagini di supporto.
-Lo [script di verifica](../scripts/security-checks.py) applica il filtro
-`--severity HIGH,CRITICAL` e fa fallire il job anche se una vulnerabilità di
-questi livelli è ancora priva di correzione. La scansione delle immagini
-pubblicate nel registro viene eseguita solo quando la [pipeline](../.github/workflows/ci.yml)
-parte su pianificazione o con avvio manuale.
+In addition to the eight runtime images scanned locally with Docker Scout,
+CI covers the JavaScript analysis image and six supporting images.
+The [verification script](../scripts/security-checks.py) applies
+`--severity HIGH,CRITICAL` and fails the job even when a finding at either
+level has no available fix. Only scheduled and manually triggered
+[workflow runs](../.github/workflows/ci.yml) scan images published to the registry.
 
-I limiti architetturali e i rischi residui sono descritti nel
-[modello delle minacce](../THREAT_MODEL.md) e nel README.
+The [threat model](../THREAT_MODEL.md) and README describe architectural
+limitations and residual risks.
