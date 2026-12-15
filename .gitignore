@@ -9,7 +9,6 @@
 # Specifiche del progetto mantenute fuori dal repository.
 /project_specifications/
 
-
 # Impostazioni locali di Visual Studio Code.
 /.vscode/
 
@@ -32,6 +31,4 @@ security-reports/
 
 frontend/node_modules/
 
-GASER.txt
-
-note.txt
+docs/ms_architecture_and_comm.txt
