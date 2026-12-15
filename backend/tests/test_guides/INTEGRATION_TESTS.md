@@ -11,7 +11,7 @@ profile. On Linux, manual commands specify the CA bundle explicitly. On both
 systems, the Bruno runner receives the CA bundle from Compose:
 
 ```powershell
-.\scripts\make-secrets.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\make-secrets.ps1
 Import-Certificate -FilePath .\backend\secrets\gateway\server.crt -CertStoreLocation Cert:\CurrentUser\Root
 ```
 

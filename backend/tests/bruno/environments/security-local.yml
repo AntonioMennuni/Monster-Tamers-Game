@@ -1,6 +1,10 @@
 name: security-local
 variables:
   - name: gatewayUrl
-    value: https://localhost:5400
+    value: https://localhost:5101
+    description: ""
+  - name: accessToken
+    value: eyJhbGciOiAiUlMyNTYiLCAidHlwIjogIkpXVCJ9.eyJpc3MiOiAibW9uc3Rlci10YW1lcnMtYXV0aCIsICJhdWQiOiAibW9uc3Rlci10YW1lcnMtYXBpIiwgInN1YiI6ICJjb21wb25lbnQtYWRtaW4iLCAiaWF0IjogMTc5NzM0OTY4NSwgImV4cCI6IDE3OTczNTY4ODUsICJyb2xlcyI6IFsiYWRtaW4iXSwgInNjb3BlIjogImNhdGFsb2c6cmVhZCBnYW1lOnBsYXkifQ.EOHc0zG_loWKqNl59l_dJQH_iSnr2TioeGkGU3NGJf0oiPQs2AUyHAqBLMwKRWPnJmhLGnUTByuNmJ2V8B5ZYw5662WBpEV0RmwcYRhcjzVPhhX3IyHFbiWcv0sgU1Su5Nhn4dlXhjQLVj7_y7MF2rCn5k2l1OM8_81zhKMiWpAylEcRZXF-etyYy-HqHn4j7k0Sk9BgzITIYKNC92Vhrd79x02_cD1EkFkNe7uodBi-PHpgfTNGpof6UkkwtAtdvEkjjx2FBAkvLmuethAdxrUpagvRWRt8LT0-MdxVql__mvppQvR4geua8yg-fyhonB23jHUcyRDIBAmrvEZTUU8UjIcyZKTsJ7YXYqKlUWywdG7nWlBTWdAWgB3nPIsmcyJrZjgNA2YkxWgeYpr7KHmHMbzV7Iu-reP3alh1FG1LUOn90FjDCl1x5WyX4To-Dkz6kYhKTE9npMNvpEF6MMHBMrYjjoPFTcp-5Uyqsy7fq_bJNrUnPDh6iD1gWtwT
+    description: ""
   - secret: true
     name: expiredToken
