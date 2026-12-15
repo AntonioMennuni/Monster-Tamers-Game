@@ -71,7 +71,7 @@ For the first run, generate the secrets from the project root and import the
 self-signed certificates required by manual PowerShell health checks:
 
 ```powershell
-.\scripts\make-secrets.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\make-secrets.ps1
 Get-ChildItem .\backend\secrets -Filter server.crt -Recurse | ForEach-Object {
   Import-Certificate -FilePath $_.FullName -CertStoreLocation Cert:\CurrentUser\Root
 }

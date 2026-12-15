@@ -114,7 +114,7 @@ Before the first run, generate the secrets using the command for your platform.
 Windows (PowerShell):
 
 ```powershell
-.\scripts\make-secrets.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\make-secrets.ps1
 ```
 
 Linux (Bash):

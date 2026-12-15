@@ -158,7 +158,7 @@ I comandi partono dalla radice del progetto. Docker Compose e gli altri comandi 
 
 Windows:
 ```powershell
-.\scripts\make-secrets.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\make-secrets.ps1
 ```
 
 Linux/macOS:
@@ -170,7 +170,7 @@ Lo script usa Python con cryptography, se disponibile, oppure un helper Docker.
 Funziona anche su Google Drive tramite `docker cp`. Genera segreti casuali e preserva le chiavi dei dati gia presenti. La cartella `backend/secrets` e esclusa da Git e dalle immagini.
 
 **Non eliminare o rigenerare le chiavi Fernet/lookup senza migrare i dati.** Farne una
-copia protetta insieme ai backup. `make-secrets.ps1 -Force` ruota soltanto i certificati
+copia protetta insieme ai backup. `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\make-secrets.ps1 -Force` ruota soltanto i certificati
 TLS; su Linux/macOS usare `sh scripts/make-secrets.sh --rotate-tls`. Le chiavi JWT e
 quelle dei dati esistenti sono conservate. Per una rotazione JWT
 pianificata occorre sostituire la coppia, ricreare i servizi e rifare il login.
@@ -200,11 +200,12 @@ sudo install -m 0644 backend/secrets/gateway/server.crt /usr/local/share/ca-cert
 sudo update-ca-certificates
 ```
 
-### Backend
+### Backend  
 
+```
 docker compose -f backend/docker-compose.yml up --build -d --wait --wait-timeout 240
 docker compose -f backend/docker-compose.yml ps
-
+```
 
 Attesi undici container `healthy` e `status: ok`. MySQL non deve essere installato sul PC. Schemi e catalogo sono inizializzati automaticamente; l'account vero si crea da registrazione e il provisioning crea profilo e collezione iniziale. Il backend non crea più giocatori demo all'avvio. Eventuali record demo già presenti nei volumi persistenti restano lì finché non si azzerano esplicitamente i database.
 
