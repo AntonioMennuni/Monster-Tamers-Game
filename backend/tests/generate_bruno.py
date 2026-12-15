@@ -440,7 +440,7 @@ def generate():
             req = {"method": case["method"], "url": url, "description": explanation, "header": [{"key": "Content-Type", "value": "application/json"}]}
             if case["body"] is not None:
                 req["body"] = {"mode": "raw", "raw": json.dumps(case["body"])}
-            tests = '// The expected status belongs to this case: even 400 or 202 can indicate a passing test.\n' + f'pm.test("HTTP {case["status"]}", function() {{ pm.response.to.have.status({case["status"]}); }});'
+tests = '// The expected status belongs to this case: even 400 or 202 can indicate a passing test.\n' + f'pm.test("HTTP {case["status"]}", function() {{ pm.response.to.have.status({case["status"]}); }});'
             if case["checks"]:
                 # Inspect JPEG headers without attempting to parse the binary body as JSON.
                 checks = convert(comment_script(case["checks"])).replace("String(pm.response.json())", "pm.response.text()")
