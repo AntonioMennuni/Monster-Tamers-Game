@@ -51,8 +51,8 @@ container and verifies the certificates. The Bruno GUI is not required.
 
 The suite uses a temporary MySQL database and does not modify volumes or data
 from the regular `monster-tamers-project`. At the end, the script removes the test
-environment and its volumes, including after a failure. On success, it reports
-in Italian that all Bruno security tests passed. A failure stops the suite and
+environment and its volumes, including after a failure. On success it prints
+`Tutte le prove Bruno di sicurezza sono passate.`; a failure stops the suite and
 displays the Auth and Gateway logs. Failed requests and assertions appear in the
 terminal output.
 
@@ -92,7 +92,7 @@ An expected error response counts as a pass when it matches the assertion.
 | [25.yml](../bruno/security/25.yml) `POST /token` | Log in with the same passphrase, including its spaces. | `200` with the registered player ID and an access token of type string. |
 | [26.yml](../bruno/security/26.yml) `GET /api/v1/players/{id}` | Use the passphrase account’s token to read its newly created profile. | `200` with the same player ID and `0` XP. |
 | [27.yml](../bruno/security/27.yml) `GET /api/v1/catalog/monsters/diavolo-di-manchester/image` | Request the monster portrait without a bearer token. | `401 Unauthorized`. |
-| [28.yml](../bruno/security/28.yml) `GET /api/v1/catalog/monsters/diavolo-di-manchester/image` | Repeat the portrait request with a valid bearer token. | `200` with `image/jpeg` in `Content-Type` and `Content-Length` greater than 1,000 bytes. |
+| [28.yml](../bruno/security/28.yml) `GET /api/v1/catalog/monsters/diavolo-di-manchester/image` | Repeat the portrait request with a valid bearer token. | `200` with `image/jpeg` in `Content-Type` and `Content-Length` greater than 1,000 bytes. |  
   
 
   FROM NOW ON, FOR THE SAKE OF SEMPLICITY THERE WILL BE ILLUSTRATED ONLY WINDOWS COMMANDS
